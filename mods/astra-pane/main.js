@@ -20,6 +20,10 @@ import { button as drawButton, radiusOf, GROUP_GAP } from "./button.js";
 
 // The list as the layout's other menus (the sort menu, the right-click menu): 4 around 28px rows.
 const KIDS_WIDTH = 280, KIDS_SHOWN = 10, KIDS_CLOSED = closedKey("astra-pane", "kids");
+// What the four controls take at the folder's end: the 12 they stand in from, four 24px `xs` buttons and three gaps between
+// them. The folder stops short of that while they show, so nothing has to be painted over it and a see-through theme's glass
+// stays one piece.
+const TOOLS_WIDTH = 12 + 4 * 24 + 3 * GROUP_GAP;
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 const kidName = (k) => k.name || k.template || k.program?.name || k.address;
 
@@ -178,7 +182,7 @@ export default class Pane extends View {
     const kids = subAgents(every, all)(p.terminal);
     const pane = p.pane;
     // The buttons show with the keyboard on the header or one of them, as they do hovered: the header's the stop that gets there.
-    const head = `pane-head-${pane}`, tools = ["r", "d", "z", "x"].map((k) => `ph-${k}-${pane}`);
+    const head = `pane-head-${pane}`, tools = ["r", "d", "z", "x"].map((k) => `ph-${k}-${pane}`), shown = this.hovered || within(this, [head, ...tools]);
     // The rounded frame paints the background; rectangular child fills would cover its corners.
     return focusRoot(this, stop(this, t, head, h_flex()
       .id(head)
@@ -197,9 +201,10 @@ export default class Pane extends View {
       .child(div().id(`ph-icon-${pane}`).size(16).mr(-4).flex_none().flex().items_center().justify_center().when(quiet, (el) => el.opacity(0.5)).when(Boolean(pic), (el) => el.child(pic)))
       .when(Boolean(name), (el) => el.child(div().id(`ph-name-${pane}`).min_w(0).truncate().font_medium().text_color(p.focused ? t.foreground : t.muted).when(quiet, (e) => e.opacity(0.5)).child(name)))
       .child(div().relative().flex_1().min_w(0).h_full().ml(6).flex().items_center()
-        .child(div().id(`ph-folder-${pane}`).flex_1().min_w(0).truncate().pr(12).text_color(t.dim).when(quiet, (el) => el.opacity(0.5)).child(folder(p.cwd)))
-        // Over the folder's end, so hovering moves nothing else, as in the agents list and the inbox.
-        .when(this.hovered || within(this, [head, ...tools]), el => el.child(h_flex().absolute().top(0).bottom(0).right(0).pl(12).flex_none().gap(GROUP_GAP).items_center().bg(t.background)
+        .child(div().id(`ph-folder-${pane}`).flex_1().min_w(0).truncate().pr(shown ? TOOLS_WIDTH : 12).text_color(t.dim).when(quiet, (el) => el.opacity(0.5)).child(folder(p.cwd)))
+        // Over the folder's end, so hovering moves nothing else, as in the agents list and the inbox. It paints nothing: the folder
+        // stops short of it, as a see-through theme's `background` is the glass they both stand on.
+        .when(shown, el => el.child(h_flex().id(`ph-tools-${pane}`).absolute().top(0).bottom(0).right(0).pl(12).flex_none().gap(GROUP_GAP).items_center()
           .child(this.button(t, `ph-r-${pane}`, "mods/astra-pane/icons/square-split-horizontal.svg", "Split right", () => run("pane.split", { direction: "right", pane }), "pane.split:right"))
           .child(this.button(t, `ph-d-${pane}`, "mods/astra-pane/icons/square-split-vertical.svg", "Split down", () => run("pane.split", { direction: "down", pane }), "pane.split:down"))
           .child(this.button(t, `ph-z-${pane}`, `mods/astra-pane/icons/${p.zoomed ? "minimize-2" : "maximize-2"}.svg`, p.zoomed ? "Unzoom pane" : "Zoom pane", () => run("pane.zoom", { pane }), "pane.zoom"))

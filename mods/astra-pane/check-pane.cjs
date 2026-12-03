@@ -162,6 +162,18 @@ pane.status = "done";
   assert.equal(find(hover.render(), "ph-x-p2"), null);
 }
 
+// The folder stops short of the controls while they show, and the cover over them paints nothing: a theme with a transparent
+// `background` has only the glass they both stand on.
+{
+  const wide = load(...parts);
+  props = { pane: "p2" };
+  assert.equal(find(wide.render(), "ph-folder-p2").style.pr, 12, "without them the folder keeps its 12");
+  wide.hovered = true;
+  const drawn = wide.render();
+  assert.equal(find(drawn, "ph-folder-p2").style.pr, 120, "with them it stops short of the four controls");
+  assert.equal("bg" in find(drawn, "ph-tools-p2").style, false, "and the cover over them paints nothing");
+}
+
 // The mode's owner closing ends the mode: a pane's × can close the pane it's on.
 {
   const owner = load(...parts);

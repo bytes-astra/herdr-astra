@@ -4,6 +4,7 @@
 
 ## 2026-12-04
 
+- 窗格标题里的目录路径不再伸到分屏、zoom、关闭按钮下面：按钮出现时路径在它们前面截断，也不再有东西盖在上面，透明主题下那里不会出现色块。Files 的内容区和搜索框仍然取主题的 `background`，在 Astra 的主题里就是面板的玻璃：内容区和树列同在 `chrome` 上，搜索框聚焦时只有 accent 边框和 ring，没有填充。
 - Home 行恢复成玻璃了。整个 Home 上方那 40px 的行原本画主题的 `background`，下面那条 light 修复把它变成透明后，这一行直接把桌面透了出来。现在它画 `chrome`（`home-surface` 所在的底），Undo 通知的圆角块改成 `raised`，在上面仍然看得清。
 - light 外观现在协调了：两个主题各自带透明的 `background` 和 `canvas`（浅色 `#fcfcfc00`、深色 `#00000000`），布局自己不再写 `colors`。之前 `minimum_contrast` 大于 1 时，light 下终端文字会被改写成近白，项目 monogram 一直停在 dark 调色板；现在两者都跟随主题自己的背景。浅色主题的文字用终端的 `#2f2f32`，`blocked` 用 `#b45309`，在玻璃上够深。
 - 透明设计现在是唯一的 `astra` 布局：`astra` 开毛玻璃、canvas 和面板透明，space 面板里带 Herdr 自带的 Changes。自带主题是 T3 Code 配色、chrome 70%（`astra-dark`、`astra-light`）；不透明那对、`astra-blur` 和 `astra-*-glass` 都去掉了。面板的尺寸计算现在认得布局里 12px 的头部垫片，`+` 菜单和 Details 落在正确位置。从旧版本更新的目录会留着旧文件，请自行删掉 `layouts/astra-blur.json` 和 `themes/astra-*-glass.json`。
