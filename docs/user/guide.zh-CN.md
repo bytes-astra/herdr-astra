@@ -101,10 +101,10 @@ Insert 拒绝包含控制字符的路径；可改用 Copy path。
 Herdr 不会更新别人做的 mod 和布局。再添加一次也不行：安装从不覆盖已有文件，只会装出一份改了名的副本（如 `astra-inbox-2`）。更新要靠覆盖：
 
 ```sh
-git clone --depth 1 https://github.com/bytes-astra/Astra && Astra/scripts/update.sh
+git clone --depth 1 https://github.com/bytes-astra/herdr-astra && herdr-astra/scripts/update.sh
 ```
 
-也可以对你的 Herdr agent 说：「更新 Astra：clone github.com/bytes-astra/Astra，运行里面的 `scripts/update.sh`，然后对每个 `mods/astra-*` 跑 `herdr-app check`。」mod 保存后自动重载，不用重启。脚本需要 `jq` 和 `rsync`；缺少其中之一，或者你的 `keys.json`、布局不是有效的 JSON 时，它会在改动任何文件前停下。
+也可以对你的 Herdr agent 说：「更新 Astra：clone github.com/bytes-astra/herdr-astra，运行里面的 `scripts/update.sh`，然后对每个 `mods/astra-*` 跑 `herdr-app check`。」mod 保存后自动重载，不用重启。脚本需要 `jq` 和 `rsync`；缺少其中之一，或者你的 `keys.json`、布局不是有效的 JSON 时，它会在改动任何文件前停下。
 
 - 覆盖：`mods/astra-*` 和 `layouts/astra.*`（并删掉已移除的文件），以及你已安装的主题导出扩展和附带主题。没安装的扩展不会被装上。
 - 合并 `keys.json`：仓库的按键写进你的 `layout:astra` 分区和弹窗的 `mod:…` 分区，相同的键被替换，并逐条打印被替换的，方便你改回去；其他按键和分区不动。你的分区里有、仓库没有的键也会打印出来：旧键（比如 `"cmd-shift-a": "astra-tabs.view"`）可以删掉。

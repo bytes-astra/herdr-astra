@@ -38,7 +38,7 @@ Each in detail: [the guide](docs/user/guide.md).
 Requires Herdr 0.1.16 or newer.
 
 ```sh
-git clone --depth 1 https://github.com/bytes-astra/Astra && Astra/scripts/update.sh
+git clone --depth 1 https://github.com/bytes-astra/herdr-astra && herdr-astra/scripts/update.sh
 ```
 
 `scripts/update.sh` needs `jq` and `rsync`, and copies the layout, its mods and `keys.json` into `~/.config/herdr-app/`; then switch to it with `herdr-app do layout.switch '{"name":"astra"}'`. By hand: copy `layouts/astra.json`, `layouts/astra.svg` and every `mods/astra-*` into `~/.config/herdr-app/`, and merge `keys.json` into yours.
@@ -71,7 +71,7 @@ All of them: [Keys](docs/user/guide.md#keys).
 ## Update
 
 ```sh
-git clone --depth 1 https://github.com/bytes-astra/Astra && Astra/scripts/update.sh
+git clone --depth 1 https://github.com/bytes-astra/herdr-astra && herdr-astra/scripts/update.sh
 ```
 
 It checks your configuration and required mod entry points before copying files. It updates the layout and its mods and merges `keys.json`. Your pins, settled agents, actions, theme and focus ring stay. Uninstalled extras lose their layout blocks. See [Update](docs/user/guide.md#update).

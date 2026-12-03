@@ -38,7 +38,7 @@
 需要 Herdr 0.1.16 或更新版本。
 
 ```sh
-git clone --depth 1 https://github.com/bytes-astra/Astra && Astra/scripts/update.sh
+git clone --depth 1 https://github.com/bytes-astra/herdr-astra && herdr-astra/scripts/update.sh
 ```
 
 `scripts/update.sh` 需要 `jq` 和 `rsync`，会把布局、mod 和 `keys.json` 装进 `~/.config/herdr-app/`；然后切过去：`herdr-app do layout.switch '{"name":"astra"}'`。手动安装：把 `layouts/astra.json`、`layouts/astra.svg` 和所有 `mods/astra-*` 复制进 `~/.config/herdr-app/`，再把 `keys.json` 合并进你自己的。
@@ -71,7 +71,7 @@ git clone --depth 1 https://github.com/bytes-astra/Astra && Astra/scripts/update
 ## 更新
 
 ```sh
-git clone --depth 1 https://github.com/bytes-astra/Astra && Astra/scripts/update.sh
+git clone --depth 1 https://github.com/bytes-astra/herdr-astra && herdr-astra/scripts/update.sh
 ```
 
 脚本先检查配置和必需 mod 的加载入口，再更新布局和 mod，合并 `keys.json`。你的置顶、已收起的 agent、动作、主题和聚焦边框都会保留。已卸载扩展的布局块会移除。详见[更新](docs/user/guide.zh-CN.md#更新)。

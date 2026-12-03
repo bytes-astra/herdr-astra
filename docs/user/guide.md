@@ -101,10 +101,10 @@ Only one update runs per app home. If an interrupted update leaves `.astra-updat
 Herdr doesn't update mods or layouts from others, and adding this again would install a renamed second copy (`astra-inbox-2`), since an install never overwrites. Update by overwriting instead:
 
 ```sh
-git clone --depth 1 https://github.com/bytes-astra/Astra && Astra/scripts/update.sh
+git clone --depth 1 https://github.com/bytes-astra/herdr-astra && herdr-astra/scripts/update.sh
 ```
 
-Or tell your Herdr agent: "Update Astra: clone github.com/bytes-astra/Astra, run its `scripts/update.sh`, then run `herdr-app check` on each `mods/astra-*`." Mods reload by themselves on save; no restart. It needs `jq` and `rsync`, and stops before changing anything if one is missing or your `keys.json` or layout isn't valid JSON.
+Or tell your Herdr agent: "Update Astra: clone github.com/bytes-astra/herdr-astra, run its `scripts/update.sh`, then run `herdr-app check` on each `mods/astra-*`." Mods reload by themselves on save; no restart. It needs `jq` and `rsync`, and stops before changing anything if one is missing or your `keys.json` or layout isn't valid JSON.
 
 - It overwrites `mods/astra-*` and `layouts/astra.*`, deleting files that are gone, and the theme-export extra and the extra themes you've installed. Extras you haven't are left out.
 - It merges `keys.json`: the repo's keys go into your `layout:astra` section and the popups' `mod:…` sections, replacing the same key, and it prints each one it replaced so a remap can go back. Your other keys and sections stay. It also prints keys of yours that aren't in the repo: an old one (`"cmd-shift-a": "astra-tabs.view"`, say) can be deleted.
