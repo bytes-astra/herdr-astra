@@ -22,7 +22,8 @@
     "#e5e5e5"
   ],
   "colors": {
-    "canvas": "#000000",
+    "background": "#00000000",
+    "canvas": "#00000000",
     "chrome": "#000000b3",
     "surface": "#111111",
     "popover": "#111111",

@@ -39,7 +39,7 @@ Install: copy `extras/mods/asciicn-wallpaper` into `~/.config/herdr-app/mods/`, 
 The layout draws with its own pair, `astra-dark` and `astra-light`; `extras/themes/` also has a Catppuccin pair.
 
 - `catppuccin-mocha` and `catppuccin-latte`: [Catppuccin](https://catppuccin.com)'s official palette, terminal colors as its spec gives them and the panels in Catppuccin's own surfaces (mantle behind, base for cards, surface0 for selection and borders), with blue as the accent.
-- `astra-dark` and `astra-light`: the colors T3 Code's web app draws by default, a true black canvas with accent `#346bf1` and a `#fcfcfc` canvas with accent `#1b4ed8`, with the VS Code terminal palette T3 Code uses. Terminal text takes the chat's 90% foreground, so an agent's replies read like T3 Code's. The chrome is see-through (`#000000b3` and `#fcfcfcb3`).
+- `astra-dark` and `astra-light`: the colors T3 Code's web app draws by default, a true black canvas with accent `#346bf1` and a `#fcfcfc` canvas with accent `#1b4ed8`, with the VS Code terminal palette T3 Code uses. Terminal text takes the chat's 90% foreground, so an agent's replies read like T3 Code's. The chrome is see-through (`#000000b3` and `#fcfcfcb3`), and each theme's `background` and `canvas` are transparent (`#00000000` and `#fcfcfc00`), which is what lets the desktop show through the layout. The light one writes its text in the terminal's `#2f2f32` and its `blocked` in `#b45309`, dark enough to read on glass.
 Copy the files you want into `~/.config/herdr-app/themes/` and pick one in Settings, or set a pair in `settings.json` so it follows the system's light and dark mode, for example `"theme": { "light": "catppuccin-latte", "dark": "catppuccin-mocha" }`. The preview's other settings:
 
 ```json

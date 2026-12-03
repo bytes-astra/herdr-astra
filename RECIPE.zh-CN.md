@@ -24,7 +24,7 @@ Herdr App 的一个安静、近似 T3 Code 的窗口，在 agent 越开越多时
 | space 面板 | 最右全高列；初始隐藏，默认 540 逻辑 px、最小 360；外部分隔线可拖；没有卡片：面板头和页面同为 `chrome` 一整面，从顶到窗口底，靠分隔线与工作区分开；内容离列边 12 |
 | 分隔线 | 1px `border` |
 
-无标题栏，terminal opacity 0、padding `[8, 0]`。窗口透明：开着 `window_blur`，canvas、侧栏、工作区、标签行和面板都画 `#00000000`，透出桌面；面板头两端各垫一个 12px 的 `chrome` 块。配色是 `astra-dark`、`astra-light`，即 T3 Code 的色板、chrome 70%（`#000000b3` 和 `#fcfcfcb3`）。窗格聚焦边框是 2px `background`，默认不可见且不改变终端尺寸；把布局的 `focus.color` 改成 `accent` 即可显示。分屏时非聚焦窗格的标题降为 50%，悬停恢复。布局保留但隐藏自带 `workspace-status`。
+无标题栏，terminal opacity 0、padding `[8, 0]`。窗口透明：开着 `window_blur`，侧栏、工作区、标签行和面板都画 `#00000000`，两个主题各自的 `background` 和 `canvas` 也是透明的（深色 `#00000000`、浅色 `#fcfcfc00`），透出桌面；面板头两端各垫一个 12px 的 `chrome` 块。配色是 `astra-dark`、`astra-light`，即 T3 Code 的色板、chrome 70%（`#000000b3` 和 `#fcfcfcb3`）；浅色那套的文字用终端的 `#2f2f32`，`blocked` 用 `#b45309`，在玻璃上够深。窗格聚焦边框是 2px `background`，默认不可见且不改变终端尺寸；把布局的 `focus.color` 改成 `accent` 即可显示。分屏时非聚焦窗格的标题降为 50%，悬停恢复。布局保留但隐藏自带 `workspace-status`。
 
 ### 侧栏框架
 
@@ -267,6 +267,7 @@ mod 用 `spaces/panes/agents/terminals/focused/layout/settings/window/keys`、`r
 - Home 的严格认领保护普通 space：释放 Home 里的 agent space 时原地释放，不移动或删除进程。外部原生关闭可能闪一下邻居；重启丢关闭历史；原生 Home 分屏拦不住；zoom 组不能拖。
 - 保留确认：关闭和 Clean up 会停终端、清历史，Remove worktree 会删除，壁纸 Delete 删源文件和缓存。Actions 运行任意 `sh -c`。窗口按钮位置只按预期内容写那一个字段；`layout.set` 会丢掉布局记住的状态。
 - 图标路径写错时什么都不画也不报错；运行时拼出的路径要在 demo 窗口里看。宿主没有 blur、缩放动画和字距，用实色代替；透明 popup 仍挡输入。补上漏掉的指针离开和松开；关闭 popup 不能重新打开它，也不能关掉下面的标签。
+- 布局自己不再写 `colors`：Herdr 按主题的 `background` 算终端文字对比度，根节点统一覆盖成透明黑会让 light 下的文字变成近白（`minimum_contrast` 大于 1 时），项目 monogram 也一直停在 dark 调色板。透明 `background` 和 `canvas` 由两个主题各自带。
 - 改 render 或计时器、焦点或悬停、测量或滚动或壁纸转换前，读 [layout implementation](docs/internals/layout-implementation.md)。
 - 本文与[英文版](RECIPE.md)保持一致，各 ≤60,000 UTF-8 字节（Gallery 跳过更大的 RECIPE）。只有重建出来的结果会变时才改它；数值和边界规则写进 specs 和 t3-tokens。
 
