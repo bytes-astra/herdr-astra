@@ -4,6 +4,7 @@
 
 ## 2026-12-04
 
+- Home 行恢复成玻璃了。整个 Home 上方那 40px 的行原本画主题的 `background`，下面那条 light 修复把它变成透明后，这一行直接把桌面透了出来。现在它画 `chrome`（`home-surface` 所在的底），Undo 通知的圆角块改成 `raised`，在上面仍然看得清。
 - light 外观现在协调了：两个主题各自带透明的 `background` 和 `canvas`（浅色 `#fcfcfc00`、深色 `#00000000`），布局自己不再写 `colors`。之前 `minimum_contrast` 大于 1 时，light 下终端文字会被改写成近白，项目 monogram 一直停在 dark 调色板；现在两者都跟随主题自己的背景。浅色主题的文字用终端的 `#2f2f32`，`blocked` 用 `#b45309`，在玻璃上够深。
 - 透明设计现在是唯一的 `astra` 布局：`astra` 开毛玻璃、canvas 和面板透明，space 面板里带 Herdr 自带的 Changes。自带主题是 T3 Code 配色、chrome 70%（`astra-dark`、`astra-light`）；不透明那对、`astra-blur` 和 `astra-*-glass` 都去掉了。面板的尺寸计算现在认得布局里 12px 的头部垫片，`+` 菜单和 Details 落在正确位置。从旧版本更新的目录会留着旧文件，请自行删掉 `layouts/astra-blur.json` 和 `themes/astra-*-glass.json`。
 - 布局改名为 Astra，脱离原来的仓库独立维护：布局是 `astra`（`layouts/astra.json`），所有 mod 是 `astra-*`，主题是 `astra-dark` 和 `astra-light`，共享 key 是 `astra.<name>` 和 `astra-<mod>.<name>`。从 `github.com/bytes-astra/herdr-astra` 安装。已经装过旧名字的目录会保留旧名字：`scripts/update.sh` 把新名字装在旁边，切到 `astra` 布局后可以删掉旧的布局、mod 和主题；旧的按键分区要自己删。布局自己记住的内容（置顶、行顺序、面板标签、设置、记住的项目、动作）仍在旧 key 下，在 Astra 里从头开始；已 Settle 和 Snooze 的 agent 是 Herdr 的 label，不受影响。

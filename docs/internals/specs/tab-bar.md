@@ -50,9 +50,9 @@ The bar and the Inbox share one rule (`navigation.js` `inViewAgent`), recomputed
 
 ## Home row
 
-- `home-row`, astra-tabs part `home`: the row over a whole Home (`work-home`, [home](home.md#look)), always 40, a window drag. Its ground is Home's `background`.
+- `home-row`, astra-tabs part `home`: the row over a whole Home (`work-home`, [home](home.md#look)), always 40, a window drag. Its ground is Home's `chrome`, what `home-surface` sits on.
 - When Home's tab is one `asciicn-wallpaper` pane and `astra.homeShown` names this Home ([storage](../storage.md)), it draws the same picture at the same size and `right`, `top + 40`, at its opacity, cut to the row, so row and Home read as one picture. Otherwise no picture: never another Home's or a mod's no longer there.
-- Sidebar shown: nothing of its own but window buttons. Hidden: `toggleLeft`, the toggle alone, then the Undo notice on a `chrome` pill (28 high, 8 in, radius 8), as it has a ground over the picture; settling at Home lands here, so Undo must show in this row too.
+- Sidebar shown: nothing of its own but window buttons. Hidden: `toggleLeft`, the toggle alone, then the Undo notice on a `raised` pill (28 high, 8 in, radius 8), as it has a ground over the picture; settling at Home lands here, so Undo must show in this row too.
 - Window buttons of the layout's own (Windows, Linux) at the right end, drawn as `window-end`'s, and as there none while the space panel is open: its head has them (unverified: the demo runs on macOS). `check-home-row.cjs` holds it.
 
 ## Tab tooltips

@@ -1,6 +1,7 @@
-// The Home row (astra-tabs part "home", `home-row` in the layout's `work-home` branch, docs/adr/0021): Home's `background`, and
-// when Home is the wallpaper, the part of its shown picture over the row, so Home reads as one picture up to the window's top.
-// With the sidebar hidden: its toggle alone, and an Undo notice on a `chrome` pill; window buttons of the layout's own.
+// The Home row (astra-tabs part "home", `home-row` in the layout's `work-home` branch, docs/adr/0021): Home's ground, the `chrome`
+// that `home-surface` sits on, and when Home is the wallpaper, the part of its shown picture over the row, so Home reads as one
+// picture up to the window's top. With the sidebar hidden: its toggle alone, and an Undo notice on a `raised` pill; window buttons
+// of the layout's own.
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
@@ -49,7 +50,7 @@ const picture = (root) => find(root, "home-picture");
 // Home's colour, whatever is or isn't over it: the row and Home are one surface.
 let root = row.render();
 assert.equal(root.key, "home-row");
-assert.equal(root.style.bg, t.background, "Home's background, not the tab bar's chrome");
+assert.equal(root.style.bg, t.chrome, "Home's ground, the chrome home-surface sits on");
 assert.equal(picture(root), null, "nothing shown yet, no picture");
 
 // The wallpaper's picture, as Home has it: the same right, its top 40 lower as the row sits 40 above Home; cut to the row.
@@ -79,7 +80,7 @@ state[KEY.notice] = { at: Date.now(), gen: 1, action: "Settled", count: 1, live:
 root = row.render();
 for (const id of ["sidebar-toggle", "home", "home-notice"]) assert.equal(find(root, id), null, `sidebar shown: no ${id}`);
 
-// Sidebar hidden: the toggle, then the Undo notice on a chrome pill, as a toast has a ground; no brand, as the tab row's.
+// Sidebar hidden: the toggle, then the Undo notice on a raised pill, as a toast has a ground; no brand, as the tab row's.
 hidden = true;
 root = row.render();
 const items = root.items.filter(Boolean).map(n => n.key).filter(k => typeof k === "string" && k !== "home-picture");
@@ -87,7 +88,7 @@ assert.deepEqual(items.slice(0, 2), ["sidebar-toggle", "home-notice"]);
 assert.equal(find(root, "home"), null, "no brand");
 assert.equal(find(root, "sidebar-toggle").style.bg, undefined, "the toggle floats on the picture");
 const pill = find(root, "home-notice");
-assert.deepEqual([pill.style.bg, pill.style.rounded], [t.chrome, 8], "the notice on a chrome pill");
+assert.deepEqual([pill.style.bg, pill.style.rounded], [t.raised, 8], "the notice on a raised pill");
 assert.ok(find(pill, "undo-notice-1"), "the Undo notice in it");
 delete state[KEY.notice];
 assert.equal(find(row.render(), "home-notice"), null, "no notice, no pill");
@@ -102,4 +103,4 @@ panelOpen = true;
 assert.equal(find(row.render(), "close-window"), null, "panel open: the panel head's window buttons, not the row's");
 panelOpen = false;
 
-console.log("ok: home row: Home's background and its picture's part, only Home's own; the toggle alone and the Undo pill hidden; window buttons unless the panel head has them.");
+console.log("ok: home row: Home's ground and its picture's part, only Home's own; the toggle alone and the Undo pill hidden; window buttons unless the panel head has them.");

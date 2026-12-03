@@ -266,19 +266,20 @@ export default class Tabs extends View {
       .on_mouse_down("left", stopPress).on_click(() => { this.hot = null; run("astra-tabs.toggle-sidebar"); }), radiusOf("sm")), { action: "astra-tabs.toggle-sidebar", below: true });
   }
 
-  // Home's row (`home-row` in `work-home`) wears Home's colour so the two are one surface; with the wallpaper as Home it draws the
-  // same picture, offset by the row's height and cut to itself, from where Home reports it (KEY.homeShown). Another Home's value,
-  // or Home now another mod or split, draws nothing. Sidebar hidden, the toggle floats here and the Undo notice gets a chrome pill.
+  // Home's row (`home-row` in `work-home`) wears Home's ground, the `chrome` that `home-surface` sits on, so the two are one surface;
+  // with the wallpaper as Home it draws the same picture, offset by the row's height and cut to itself, from where Home reports it
+  // (KEY.homeShown). Another Home's value, or Home now another mod or split, draws nothing. Sidebar hidden, the toggle floats here and
+  // the Undo notice gets a raised pill, as a toast has a ground.
   homeRow(t, w, stopPress, windowButtons) {
     const home = shared(KEY.home), shown = shared(KEY.homeShown), lone = homeLone(home);
     const pic = shown?.path && shown.home === home && lone?.mod === "asciicn-wallpaper" ? shown : null;
     const root = layout(), hidden = Boolean(sidebarParts(root).rail?.hidden), notice = hidden && this.undoNotice(t);
     return focusRoot(this, h_flex().id("home-row").size_full().min_w(0).relative().overflow_hidden()
-      .pl(hidden ? toggleLeft(w, root, settings().zoom) : 8).pr(4).gap(4).items_center().bg(t.background)
+      .pl(hidden ? toggleLeft(w, root, settings().zoom) : 8).pr(4).gap(4).items_center().bg(t.chrome)
       .when(Boolean(pic), el => el.child(div().id("home-picture").absolute().right(pic.right).top(pic.top + ROW_PX).w(pic.w).h(pic.h)
         .opacity(pic.opacity).child(image(pic.path).size_full())))
       .when(hidden, el => el.child(this.sidebarToggle(t, stopPress)))
-      .when(Boolean(notice), el => el.child(h_flex().id("home-notice").flex_none().h(28).px(8).items_center().rounded(8).bg(t.chrome).child(notice)))
+      .when(Boolean(notice), el => el.child(h_flex().id("home-notice").flex_none().h(28).px(8).items_center().rounded(8).bg(t.raised).child(notice)))
       .child(div().flex_1())
       // The panel open, its head has the window buttons, as away (`window-end`).
       .when(Boolean(w?.buttons) && !panelState().open, el => el.child(windowButtons())));
