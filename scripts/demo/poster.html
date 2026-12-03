@@ -43,12 +43,12 @@ const text = (tag, cls, html, style = "") => { const el = document.createElement
 const accent = (a, b, gx, gy) => { P.style.setProperty("--a", a); P.style.setProperty("--b", b); P.style.setProperty("--gx", gx); P.style.setProperty("--gy", gy); };
 
 const posters = {
-  // herdr-t3's: the layout is the whole window, so the whole window, with the macOS buttons a shot leaves out.
+  // astra's: the layout is the whole window, so the whole window, with the macOS buttons a shot leaves out.
   layout() {
     const s = 750 / H, win = shot("layout.png", { left: (1200 - W * s) / 2, top: 0, cssW: W * s, style: "border: 0; border-radius: 0;" });
     ["#ed6a5e", "#f5bf4f", "#61c554"].forEach((c, i) => { const d = document.createElement("div"); d.style.cssText = "position:absolute;left:" + (32 + i * 40) * s + "px;top:" + 28 * s + "px;width:" + 24 * s + "px;height:" + 24 * s + "px;border-radius:50%;background:" + c + ";"; win.append(d); });
   },
-  // The cover of herdr-t3 and herdr-t3-inbox both: the real sidebar, with fourteen agents out of sight. The room is the point.
+  // The cover of astra and astra-inbox both: the real sidebar, with fourteen agents out of sight. The room is the point.
   inbox() {
     accent("#f0a33a", "#6b93ff", "76%", "34%");
     // Without the title bar's row: a shot has no window buttons, and the toggle would float beside the room they leave.
@@ -58,7 +58,7 @@ const posters = {
     const piece = (y, ph, t) => { const p = document.createElement("div"); p.style.cssText = "position:absolute;left:0;top:" + t + "px;width:" + w + "px;height:" + ph * s + "px;background:url(../inbox.png) 0 " + -y * s + "px / " + W * s + "px " + H * s + "px no-repeat;"; side.append(p); };
     piece(head, card - head, 0);
     piece(foot, bottom, h - bottom * s - 2);
-    text("div", "kicker", "HERDR T3 · INBOX");
+    text("div", "kicker", "ASTRA · INBOX");
     text("h1", "", "Save your<br><em>attention.</em>", "font-size: 104px;");
     text("div", "sub", "14 agents working.<br>Your <b>Inbox</b> shows just one.", "top: 318px; width: 540px; font-size: 30px;");
   },
@@ -81,7 +81,7 @@ const posters = {
     // The bar's control and the menu it opens, larger.
     shot("actions.png", { x: 3050, y: 10, w: 300, h: 66, left: 910, top: 88, cssW: 240, style: "background-color: #181825;" });
     shot("actions.png", { x: 2726, y: 78, w: 620, h: 350, left: 730, top: 158, cssW: 420, cls: "lift" });
-    text("div", "kicker", "HERDR T3 · ACTIONS");
+    text("div", "kicker", "ASTRA · ACTIONS");
     text("h1", "", "Your commands,<br><em>one click away.</em>", "font-size: 68px;");
     text("div", "sub", "Tests, a dev server, a retro over your agents' sessions.", "top: 232px; width: 620px; font-size: 21px;");
   },

@@ -1,4 +1,4 @@
-# Herdr T3 guide
+# Astra guide
 
 English · [中文](guide.zh-CN.md)
 
@@ -53,36 +53,36 @@ Insert refuses paths containing control characters; use Copy path instead.
   - **After putting away**: Home (the default), or Next card: settling, snoozing, dragging or sweeping away the agent in view opens the next card, and Home once none is left. Closing an agent's tab still goes to Home.
   - **Home shows**: Default, the page with its three buttons; Terminal, a shell in your home folder; or a mod of your own. A mod is offered once its `mod.json` in `~/.config/herdr-app/mods` says `"home": true`. Home swaps at once. Start an agent in Home's terminal and that space becomes an ordinary one, named for its folder, right where you are; the next time you go Home you get a new Home.
   - **Sidebar shows** (on the Sidebar page): Inbox or Lists, the same switch as `cmd-shift-l`.
-- **Focus ring** (off by default): in `~/.config/herdr-app/layouts/herdr-t3.json`, set the pane's `focus.color` from `"background"` to `"accent"` (or any theme color) to ring the focused pane. It applies on save.
+- **Focus ring** (off by default): in `~/.config/herdr-app/layouts/astra.json`, set the pane's `focus.color` from `"background"` to `"accent"` (or any theme color) to ring the focused pane. It applies on save.
 - **Snooze**: hover a card (working ones too, not one that needs you), click the clock and pick a time. It waits on the Snoozed shelf and wakes where it was, marked `Woke` until you look at it with Inbox selected, or click that. It shows meanwhile while it needs you; a failed turn, new work you give it in view (in Lists too), a pin or Settle ends the snooze. `Undo` takes it back for 5 seconds; on the shelf, hover a row for the crossed-out alarm clock (press and move across rows to wake the run), or drag it out.
 
 ## Keys
 
-The layout's bindings live in the `layout:herdr-t3` section of `keys.json` and are merged on install. The table includes the supplied alternatives, such as `ctrl-alt-r` for Clean up. On Linux and Windows, you can also bind Herdr's native keys to the commands below in your own `keys.json` to use the layout's close confirmations and space numbering.
+The layout's bindings live in the `layout:astra` section of `keys.json` and are merged on install. The table includes the supplied alternatives, such as `ctrl-alt-r` for Clean up. On Linux and Windows, you can also bind Herdr's native keys to the commands below in your own `keys.json` to use the layout's close confirmations and space numbering.
 
 | Key | Command | Does |
 | --- | --- | --- |
-| `cmd-shift-b` | `t3-tabs.details` | Toggle Details |
-| `cmd-b` | `t3-tabs.toggle-sidebar` | Hides or shows the sidebar, as its buttons do. In this layout it replaces Herdr's `layout.toggle:sidebar` |
-| `cmd-shift-l` | `t3-tabs.sidebar` | Switches the sidebar between Lists and Inbox; nothing while it is hidden. In this layout it replaces Herdr's `layout.switch` |
-| `cmd-shift-s` | `t3-tabs.settle` | Settles the agent in view and goes to Home, or brings it back if it's settled. With Inbox selected, shown or hidden; in Lists it does nothing. A busy agent stays, a pinned one loses its pin |
-| `cmd-shift-z` | `t3-tabs.undo` | Undo, while the Undo notice offers it |
-| `cmd-shift-h` | `t3-tabs.home` | Goes to Home |
-| `cmd-shift-,` | `t3-tabs.settings` | Opens the layout's settings |
-| `cmd-alt-b` | `t3-tabs.panel` | Shows the space panel on the page last shown, or hides it |
-| `cmd-shift-e` | `t3-tabs.files` | Opens the panel on Files, or closes it if it's already showing Files |
-| `cmd-w`, `ctrl-alt-shift-x` in Files or Changes | `t3-files.close`, `t3-chrome.close` | Close the active panel tab, not the terminal |
-| `cmd-t` in Files or Changes | `t3-chrome.surface-menu` | Open + under it; F / C add Files / Changes |
-| `cmd-t`, `ctrl-alt-c` with terminal focus | `t3-tabs.new` | New terminal tab |
-| `ctrl-1…9`, `ctrl-alt-shift-1…9` | `t3-tabs.space:<n>` | Your nth space, not counting Home |
-| `cmd-alt-]` / `cmd-alt-[`, `ctrl-alt-shift-]` / `ctrl-alt-shift-[` | `t3-tabs.space-next` / `t3-tabs.space-prev` | The next or previous space, going around Home |
-| `cmd-1…9`, `ctrl-alt-1…9` | `t3-tabs.tab:<n>` | The nth tab the bar shows |
-| `cmd-shift-]` / `cmd-shift-[`, `ctrl-tab` / `ctrl-shift-tab`, `ctrl-alt-]` / `ctrl-alt-[` | `t3-tabs.tab-next` / `t3-tabs.tab-prev` | The next or previous tab the bar shows |
-| `cmd-p` | `mod.open:t3-picker` | Go to any pane by its name or program, or back |
-| `cmd-shift-r` / `ctrl-alt-r` | `t3-tabs.cleanup` | Clean up: close idle terminals, stop programs left behind |
-| `cmd-]` / `cmd-[` | `t3-tabs.next` / `t3-tabs.prev` | The next or previous top-level agent, in the selected sidebar's order, stopping at either end, shown or hidden. Inbox walks the rows it draws (a folded shelf only its row in view); Lists walks folded groups too |
-| `cmd-w`, `ctrl-alt-shift-x` | `t3-tabs.close-tab` | Closes the tab, asking first if a program is running in it |
-| `cmd-shift-w`, `ctrl-alt-x` | `t3-tabs.close-pane` | Closes the pane, asking first if a program is running in it |
+| `cmd-shift-b` | `astra-tabs.details` | Toggle Details |
+| `cmd-b` | `astra-tabs.toggle-sidebar` | Hides or shows the sidebar, as its buttons do. In this layout it replaces Herdr's `layout.toggle:sidebar` |
+| `cmd-shift-l` | `astra-tabs.sidebar` | Switches the sidebar between Lists and Inbox; nothing while it is hidden. In this layout it replaces Herdr's `layout.switch` |
+| `cmd-shift-s` | `astra-tabs.settle` | Settles the agent in view and goes to Home, or brings it back if it's settled. With Inbox selected, shown or hidden; in Lists it does nothing. A busy agent stays, a pinned one loses its pin |
+| `cmd-shift-z` | `astra-tabs.undo` | Undo, while the Undo notice offers it |
+| `cmd-shift-h` | `astra-tabs.home` | Goes to Home |
+| `cmd-shift-,` | `astra-tabs.settings` | Opens the layout's settings |
+| `cmd-alt-b` | `astra-tabs.panel` | Shows the space panel on the page last shown, or hides it |
+| `cmd-shift-e` | `astra-tabs.files` | Opens the panel on Files, or closes it if it's already showing Files |
+| `cmd-w`, `ctrl-alt-shift-x` in Files or Changes | `astra-files.close`, `astra-chrome.close` | Close the active panel tab, not the terminal |
+| `cmd-t` in Files or Changes | `astra-chrome.surface-menu` | Open + under it; F / C add Files / Changes |
+| `cmd-t`, `ctrl-alt-c` with terminal focus | `astra-tabs.new` | New terminal tab |
+| `ctrl-1…9`, `ctrl-alt-shift-1…9` | `astra-tabs.space:<n>` | Your nth space, not counting Home |
+| `cmd-alt-]` / `cmd-alt-[`, `ctrl-alt-shift-]` / `ctrl-alt-shift-[` | `astra-tabs.space-next` / `astra-tabs.space-prev` | The next or previous space, going around Home |
+| `cmd-1…9`, `ctrl-alt-1…9` | `astra-tabs.tab:<n>` | The nth tab the bar shows |
+| `cmd-shift-]` / `cmd-shift-[`, `ctrl-tab` / `ctrl-shift-tab`, `ctrl-alt-]` / `ctrl-alt-[` | `astra-tabs.tab-next` / `astra-tabs.tab-prev` | The next or previous tab the bar shows |
+| `cmd-p` | `mod.open:astra-picker` | Go to any pane by its name or program, or back |
+| `cmd-shift-r` / `ctrl-alt-r` | `astra-tabs.cleanup` | Clean up: close idle terminals, stop programs left behind |
+| `cmd-]` / `cmd-[` | `astra-tabs.next` / `astra-tabs.prev` | The next or previous top-level agent, in the selected sidebar's order, stopping at either end, shown or hidden. Inbox walks the rows it draws (a folded shelf only its row in view); Lists walks folded groups too |
+| `cmd-w`, `ctrl-alt-shift-x` | `astra-tabs.close-tab` | Closes the tab, asking first if a program is running in it |
+| `cmd-shift-w`, `ctrl-alt-x` | `astra-tabs.close-pane` | Closes the pane, asking first if a program is running in it |
 
 With a dialog or popup open (Go to, New, a menu, Settings, the command palette, the Actions editor and the like), these close-tab and close-pane keys close it instead, as in Herdr's own layout (the `mod:…` sections of `keys.json`).
 
@@ -96,18 +96,18 @@ By keyboard: move onto a sidebar list with Herdr's `pane.go` and Tab walks every
 
 The updater checks that the layout and key bindings each contain one JSON object and that each required mod has an entry file. If you save either configuration during the copy, it reports the conflict and keeps your edit. Finish saving, then rerun the updater. Its message tells you which files were already updated.
 
-Only one update runs per app home. If an interrupted update leaves `.herdr-t3-update.lock`, wait for its updater and `rsync` processes to exit, remove the empty lock directory with `rmdir`, then retry.
+Only one update runs per app home. If an interrupted update leaves `.astra-update.lock`, wait for its updater and `rsync` processes to exit, remove the empty lock directory with `rmdir`, then retry.
 
-Herdr doesn't update mods or layouts from others, and adding this again would install a renamed second copy (`t3-inbox-2`), since an install never overwrites. Update by overwriting instead:
+Herdr doesn't update mods or layouts from others, and adding this again would install a renamed second copy (`astra-inbox-2`), since an install never overwrites. Update by overwriting instead:
 
 ```sh
-git clone --depth 1 https://github.com/JinJieBeWater/herdr-t3 && herdr-t3/scripts/update.sh
+git clone --depth 1 https://github.com/bytes-astra/Astra && Astra/scripts/update.sh
 ```
 
-Or tell your Herdr agent: "Update Herdr T3: clone github.com/JinJieBeWater/herdr-t3, run its `scripts/update.sh`, then run `herdr-app check` on each `mods/t3-*`." Mods reload by themselves on save; no restart. It needs `jq` and `rsync`, and stops before changing anything if one is missing or your `keys.json` or layout isn't valid JSON.
+Or tell your Herdr agent: "Update Astra: clone github.com/bytes-astra/Astra, run its `scripts/update.sh`, then run `herdr-app check` on each `mods/astra-*`." Mods reload by themselves on save; no restart. It needs `jq` and `rsync`, and stops before changing anything if one is missing or your `keys.json` or layout isn't valid JSON.
 
-- It overwrites `mods/t3-*` and `layouts/herdr-t3.*`, deleting files that are gone, and the theme-export extra and the extra themes you've installed. Extras you haven't are left out.
-- It merges `keys.json`: the repo's keys go into your `layout:herdr-t3` section and the popups' `mod:…` sections, replacing the same key, and it prints each one it replaced so a remap can go back. Your other keys and sections stay. It also prints keys of yours that aren't in the repo: an old one (`"cmd-shift-a": "t3-tabs.view"`, say) can be deleted.
+- It overwrites `mods/astra-*` and `layouts/astra.*`, deleting files that are gone, and the theme-export extra and the extra themes you've installed. Extras you haven't are left out.
+- It merges `keys.json`: the repo's keys go into your `layout:astra` section and the popups' `mod:…` sections, replacing the same key, and it prints each one it replaced so a remap can go back. Your other keys and sections stay. It also prints keys of yours that aren't in the repo: an old one (`"cmd-shift-a": "astra-tabs.view"`, say) can be deleted.
 - Kept: pins, folds, sort, the layout's settings, the Settled shelf, settled agents, projects remembered by New, and your actions. From the installed layout: the theme, the sidebar you were on, the focus ring color and the settings of any theme-export block whose extra is still installed. Uninstalling an extra removes its blocks on the next update.
 - Lost: your other edits to the overwritten files; make those again. Going on to the next card after a Settle is a setting now, not an edit.
 - If the first install renamed something because of a clash, the script doesn't know: it installs the original names, so point the layout back at your copy or delete it.

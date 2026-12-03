@@ -1,6 +1,6 @@
 # Tab bar
 
-Geometry, constants and edge rules of the 40px tab row (`t3-tabs`, plus the `actions` and `window-end` blocks), tab navigation and close safety. The [RECIPE](../../../RECIPE.md) says what the bar shows; shared sizes are in [t3-tokens](../t3-tokens.md); why the Inbox bar follows the agent is [ADR 0010](../../adr/0010-inbox-tab-bar-follows-the-agent.md).
+Geometry, constants and edge rules of the 40px tab row (`astra-tabs`, plus the `actions` and `window-end` blocks), tab navigation and close safety. The [RECIPE](../../../RECIPE.md) says what the bar shows; shared sizes are in [t3-tokens](../t3-tokens.md); why the Inbox bar follows the agent is [ADR 0010](../../adr/0010-inbox-tab-bar-follows-the-agent.md).
 
 ## Lists tabs
 
@@ -36,9 +36,9 @@ The bar and the Inbox share one rule (`navigation.js` `inViewAgent`), recomputed
 | A tab with no agent after a new tab was opened in the space (fresh) | Just the space, until another agent is viewed |
 
 - Two memories, in memory only: `trail` (space → last shown tab) and `lastIn` (tab → last-viewed agent). Each frame drops entries whose tab or agent is gone; a tab then falls back to its first agent. Restart loses both.
-- Only `t3-tabs.new` marks a space fresh, so every way the layout offers to start a new tab runs it, never `tab.new` itself: `cmd-t`, Lists' `+`, Home's button, and, as `t3-tabs.new:<space>`, New's pick and New tab in the space, tab and space switcher menus. At Home, or with no space open, it opens New instead.
+- Only `astra-tabs.new` marks a space fresh, so every way the layout offers to start a new tab runs it, never `tab.new` itself: `cmd-t`, Lists' `+`, Home's button, and, as `astra-tabs.new:<space>`, New's pick and New tab in the space, tab and space switcher menus. At Home, or with no space open, it opens New instead.
 - While a close's landing hasn't shown yet (`going`), the neighbour Herdr picked doesn't count as in view.
-- A held or away title returns to its agent on click and has no chevron. The current title opens the agent menu below, left-aligned, its chevron shown only on hover, focus, or while its menu is open; the space crumb brightens on hover, focus, or while open without a chevron (keeping `/` symmetrical and fixed) and opens the space menu below, left-aligned (`280` wide, `closedKey("t3-menu", "space")`).
+- A held or away title returns to its agent on click and has no chevron. The current title opens the agent menu below, left-aligned, its chevron shown only on hover, focus, or while its menu is open; the space crumb brightens on hover, focus, or while open without a chevron (keeping `/` symmetrical and fixed) and opens the space menu below, left-aligned (`280` wide, `closedKey("astra-menu", "space")`).
 - Right-click on the space, title or parent opens that object's menu, dimmed or not.
 
 ## Hidden sidebar
@@ -50,8 +50,8 @@ The bar and the Inbox share one rule (`navigation.js` `inViewAgent`), recomputed
 
 ## Home row
 
-- `home-row`, t3-tabs part `home`: the row over a whole Home (`work-home`, [home](home.md#look)), always 40, a window drag. Its ground is Home's `background`.
-- When Home's tab is one `asciicn-wallpaper` pane and `t3.homeShown` names this Home ([storage](../storage.md)), it draws the same picture at the same size and `right`, `top + 40`, at its opacity, cut to the row, so row and Home read as one picture. Otherwise no picture: never another Home's or a mod's no longer there.
+- `home-row`, astra-tabs part `home`: the row over a whole Home (`work-home`, [home](home.md#look)), always 40, a window drag. Its ground is Home's `background`.
+- When Home's tab is one `asciicn-wallpaper` pane and `astra.homeShown` names this Home ([storage](../storage.md)), it draws the same picture at the same size and `right`, `top + 40`, at its opacity, cut to the row, so row and Home read as one picture. Otherwise no picture: never another Home's or a mod's no longer there.
 - Sidebar shown: nothing of its own but window buttons. Hidden: `toggleLeft`, the toggle alone, then the Undo notice on a `chrome` pill (28 high, 8 in, radius 8), as it has a ground over the picture; settling at Home lands here, so Undo must show in this row too.
 - Window buttons of the layout's own (Windows, Linux) at the right end, drawn as `window-end`'s, and as there none while the space panel is open: its head has them (unverified: the demo runs on macOS). `check-home-row.cjs` holds it.
 
@@ -71,17 +71,17 @@ The bar and the Inbox share one rule (`navigation.js` `inViewAgent`), recomputed
 
 Shaped as T3 `chat/PanelLayoutControls.tsx`: 28×28 ghost `sm` buttons, 16px `square-menu` and `panel-right`, 4 apart (t3-tokens P3, T3's `gap-1`).
 
-- Order: Lists' new-terminal `+` (`tabs-end`), Details (the `actions` block), then the closed panel's `panel-right` (`window-end`, the `window` part of `t3-tabs`). `+` sits before Details and never moves it; the panel toggle always holds the corner, except at Home, which has neither. Each side carries its 4: `tabs-end` ends with it while `+` shows, `window-end` starts with it while the toggle shows (`panel.js` `windowEndPx` counts it), so the toggle ends 12 from the window edge open or closed and `titlebar.js` `detailsAnchor` computes Details' right edge from `windowEndPx` and the inset, never from a measure a frame behind; only the open panel's width is measured. Windows/Linux window buttons come last, 8 apart from the group.
-- The group's right edge comes from the layout's `tabs-end-inset` (12, owned by no mod), aligned with the pane header's last control (t3-tokens R1). On a Mac with the panel closed, the toggle is 12 from the window edge and Details 44; with the panel open, Details is 12 from the work column's edge, and the panel and window buttons move to the panel head, onto the same screen points: the panel head's padding puts its last button 12 from the window edge too (`check-buttons.cjs` and t3-chrome's `check-surfaces.cjs` hold both at 12).
+- Order: Lists' new-terminal `+` (`tabs-end`), Details (the `actions` block), then the closed panel's `panel-right` (`window-end`, the `window` part of `astra-tabs`). `+` sits before Details and never moves it; the panel toggle always holds the corner, except at Home, which has neither. Each side carries its 4: `tabs-end` ends with it while `+` shows, `window-end` starts with it while the toggle shows (`panel.js` `windowEndPx` counts it), so the toggle ends 12 from the window edge open or closed and `titlebar.js` `detailsAnchor` computes Details' right edge from `windowEndPx` and the inset, never from a measure a frame behind; only the open panel's width is measured. Windows/Linux window buttons come last, 8 apart from the group.
+- The group's right edge comes from the layout's `tabs-end-inset` (12, owned by no mod), aligned with the pane header's last control (t3-tokens R1). On a Mac with the panel closed, the toggle is 12 from the window edge and Details 44; with the panel open, Details is 12 from the work column's edge, and the panel and window buttons move to the panel head, onto the same screen points: the panel head's padding puts its last button 12 from the window edge too (`check-buttons.cjs` and astra-chrome's `check-surfaces.cjs` hold both at 12).
 - The three blocks size themselves with `layout.resize`; leftovers under half a pixel after zoom aren't rounded up, or adjacent blocks gain a 1px gap.
 - That resize follows a frame's measure, so it lands a frame late. Whatever shows or hides the panel (`panel.js` `showPanel`) resizes `window-end` in the same go to what it will draw (`windowEndPx`), so the frame that shows the change already has Details where it ends up. `check-buttons.cjs` holds `windowEndPx` to the drawn width; `check-panel.cjs` checks every open and close sizes it.
 - On the 40px bar they take the `chrome` surface's fills (t3-tokens「按钮」), as the brand bar and panel head do. Details is a `trigger()`; tooltips sit below.
 
 ## Tab interactions
 
-- Lists: click selects, double-click renames, right-click opens the tab menu, middle-click closes (the same `t3-tabs.close-tab:<id>` as `×`, so a running program asks first). Drag starts at 6px; Esc or leaving the bar cancels; keyboard focus is held only while dragging. Wheel only scrolls; it never switches tabs.
+- Lists: click selects, double-click renames, right-click opens the tab menu, middle-click closes (the same `astra-tabs.close-tab:<id>` as `×`, so a running program asks first). Drag starts at 6px; Esc or leaving the bar cancels; keyboard focus is held only while dragging. Wheel only scrolls; it never switches tabs.
 - Inbox: only tabs with no agent can be dragged, among themselves.
-- Clicking the breadcrumb's space opens the space menu (`t3-menu` `tab: "space-switch"`, `closedKey("t3-menu", "space")`): New tab (`t3-tabs.new:<space>`), then the current space's agents (with nested sub-agents) and non-agent terminal panes.
+- Clicking the breadcrumb's space opens the space menu (`astra-menu` `tab: "space-switch"`, `closedKey("astra-menu", "space")`): New tab (`astra-tabs.new:<space>`), then the current space's agents (with nested sub-agents) and non-agent terminal panes.
 
 ## Navigation keys
 
@@ -99,7 +99,7 @@ Shaped as T3 `chat/PanelLayoutControls.tsx`: 28×28 ghost `sm` buttons, 16px `sq
 
    Herdr closes the mods in the branch not shown and starts them again when it shows: at a whole Home the bar's other parts (`tabs`, `tabs-end`, `window-end`, `bar-measure`), Actions and the pane bar are closed, so their commands answer "need the mod loaded" there, and leaving Home starts them with their measures empty. `bar-measure`'s `close()` writes `compact` false; Actions, its only reader, is closed with it and reads it again once `bar-measure` has measured.
 
-   Spaces clicks and keys, Go to, agent jumps and new tabs in an existing space share this arrival step. The first frame with the destination's content uses that frame and its [saved panel](space-panel.md#column). Hiding or showing the sidebar is the same step: `t3-tabs.toggle-sidebar` (`cmd-b` and both sidebar buttons) sends the row's height with `layout.toggle`, since a render after the toggle lands a frame late. Herdr's own `layout.toggle:sidebar` still works, a frame late.
+   Spaces clicks and keys, Go to, agent jumps and new tabs in an existing space share this arrival step. The first frame with the destination's content uses that frame and its [saved panel](space-panel.md#column). Hiding or showing the sidebar is the same step: `astra-tabs.toggle-sidebar` (`cmd-b` and both sidebar buttons) sends the row's height with `layout.toggle`, since a render after the toggle lands a frame late. Herdr's own `layout.toggle:sidebar` still works, a frame late.
 
 ## Close landing
 
@@ -116,12 +116,12 @@ Shaped as T3 `chat/PanelLayoutControls.tsx`: 28×28 ghost `sm` buttons, 16px `sq
 - Enter confirms, Esc cancels. The space's last pane uses Herdr's own Close space. Direct `tab.close` / `pane.close`, palette included, stay native: the palette lists only Herdr's commands, so it can't reach the layout's close.
 - Unlike T3, which asks before closing any terminal (`confirmTerminalClose`) and has a setting to stop asking, a bare shell closes at once and there is no setting: asking about a shell is noise, and turning the question off for running programs isn't a preference worth a switch ([ADR 0009](../../adr/0009-settings-hold-real-preferences.md)).
 
-## t3-tabs commands
+## astra-tabs commands
 
 The floating `tabs-keys` copy handles these even with the sidebar hidden or the panel maximized; the keyed ones are in the RECIPE's key table.
 
-- `t3-tabs.{panel,files,home,settings,new,next,prev,settle,undo,details,cleanup}`, `t3-tabs.new:<space>`
-- `t3-tabs.close-tab:<id>`, `t3-tabs.close-pane:<id>`, `t3-tabs.cleanup-now:<serial>`
-- `t3-tabs.pin:<address>`, `unpin:<address>`, `settle:<address>`, `wake:<address>`, `snooze:<address>:<wake-ms>`, `unread:<address>`. Settle and Wake of a background agent don't go Home; the viewed agent leaves as with the key. Mark unread (`unread:<address>`) is Inbox-only, requires `treeStatus === "idle"` and `turn > 0`, and acts in place without switching routes: it rolls `herdr.seen` back to `turn - 1` and clears `settled` (updating `t3-tabs.unsettled`) and `snoozed`.
-- `t3-tabs.space:<n>`, `space-next`, `space-prev`, `tab:<n>`, `tab-next`, `tab-prev`
-- `t3-tabs` (`keys` block) also records live non-Home spaces into `t3.projects` ([storage](../storage.md)) outside `checking()`, and owns Clean up with its `stop-pane:<pane>` and `go-pane:<pane>` ([dialogs](dialogs.md#clean-up)).
+- `astra-tabs.{panel,files,home,settings,new,next,prev,settle,undo,details,cleanup}`, `astra-tabs.new:<space>`
+- `astra-tabs.close-tab:<id>`, `astra-tabs.close-pane:<id>`, `astra-tabs.cleanup-now:<serial>`
+- `astra-tabs.pin:<address>`, `unpin:<address>`, `settle:<address>`, `wake:<address>`, `snooze:<address>:<wake-ms>`, `unread:<address>`. Settle and Wake of a background agent don't go Home; the viewed agent leaves as with the key. Mark unread (`unread:<address>`) is Inbox-only, requires `treeStatus === "idle"` and `turn > 0`, and acts in place without switching routes: it rolls `herdr.seen` back to `turn - 1` and clears `settled` (updating `astra-tabs.unsettled`) and `snoozed`.
+- `astra-tabs.space:<n>`, `space-next`, `space-prev`, `tab:<n>`, `tab-next`, `tab-prev`
+- `astra-tabs` (`keys` block) also records live non-Home spaces into `astra.projects` ([storage](../storage.md)) outside `checking()`, and owns Clean up with its `stop-pane:<pane>` and `go-pane:<pane>` ([dialogs](dialogs.md#clean-up)).

@@ -12,7 +12,7 @@ trap '
   rm -rf "$tmp"
 ' EXIT
 app="$tmp/home"
-layout="$app/layouts/herdr-t3.json"
+layout="$app/layouts/astra.json"
 fail=0
 ok() { "$@" || { echo "FAIL check-update: $*"; exit 1; }; }
 is() {
@@ -41,11 +41,11 @@ reject_preflight() {
   fi
 }
 
-mkdir -p "$app/mods/t3-tabs" "$app/mods/mine" "$app/layouts" "$app/themes"
-touch "$app/mods/t3-tabs/stale.js" "$app/mods/t3-tabs/check-old.cjs" "$app/mods/t3-tabs/jsconfig.json" "$app/mods/mine/main.js" "$app/themes/t3-code-dark.json"
-echo '{"global":{"a":"b"},"layout:herdr-t3":{"cmd-p":"old","cmd-x":"mine"}}' > "$app/keys.json"
+mkdir -p "$app/mods/astra-tabs" "$app/mods/mine" "$app/layouts" "$app/themes"
+touch "$app/mods/astra-tabs/stale.js" "$app/mods/astra-tabs/check-old.cjs" "$app/mods/astra-tabs/jsconfig.json" "$app/mods/mine/main.js" "$app/themes/astra-dark.json"
+echo '{"global":{"a":"b"},"layout:astra":{"cmd-p":"old","cmd-x":"mine"}}' > "$app/keys.json"
 chmod 640 "$app/keys.json"
-jq '.theme = "win98" | (.. | objects | .focus? | objects | .color) = "accent"' "$src/layouts/herdr-t3.json" > "$layout"
+jq '.theme = "win98" | (.. | objects | .focus? | objects | .color) = "accent"' "$src/layouts/astra.json" > "$layout"
 chmod 644 "$layout"
 mode() { stat -c '%a' "$1" 2>/dev/null || stat -f '%Lp' "$1"; }
 
@@ -67,7 +67,7 @@ for bad in broken empty multi wrong-root bad-section; do
     (empty) : ;;
     (multi) printf '%s\n' '{}' '{}' ;;
     (wrong-root) printf '%s\n' '[]' ;;
-    (bad-section) printf '%s\n' '{"layout:herdr-t3":"mine"}' ;;
+    (bad-section) printf '%s\n' '{"layout:astra":"mine"}' ;;
   esac > "$bad_home/keys.json"
   reject_preflight "$bad_home" keys.json "$bad keys.json"
 done
@@ -78,7 +78,7 @@ cp -R "$app/." "$tmp/no-stage"
 real_mktemp=$(command -v mktemp)
 cat > "$tmp/no-stage-bin/mktemp" <<EOF
 #!/bin/sh
-case "\$*" in (*.herdr-t3-keys.*) echo "mktemp: cannot stage \$*" >&2; exit 1 ;; esac
+case "\$*" in (*.astra-keys.*) echo "mktemp: cannot stage \$*" >&2; exit 1 ;; esac
 exec "$real_mktemp" "\$@"
 EOF
 cat > "$tmp/no-stage-bin/update" <<EOF
@@ -93,23 +93,23 @@ if [ "$(mode "$layout")" != 644 ] || [ "$(mode "$app/keys.json")" != 640 ]; then
   echo 'FAIL check-update: update changed layout or keys permissions'
   fail=1
 fi
-ok test ! -e "$app/mods/t3-tabs/stale.js"
-ok test -f "$app/mods/t3-home/main.js"
+ok test ! -e "$app/mods/astra-tabs/stale.js"
+ok test -f "$app/mods/astra-home/main.js"
 # The checks stay in the repo, and an older update's copies go; gpui-shell's jsconfig.json stays.
 ok test -z "$(find "$app/mods" -name 'check*.cjs')"
-ok test -f "$app/mods/t3-tabs/jsconfig.json"
+ok test -f "$app/mods/astra-tabs/jsconfig.json"
 ok test -f "$app/mods/mine/main.js"
-ok test ! -e "$app/mods/t3-theme-export"
+ok test ! -e "$app/mods/astra-theme-export"
 ok test ! -e "$app/themes/catppuccin-latte.json"
-ok cmp -s "$src/extras/themes/t3-code-dark.json" "$app/themes/t3-code-dark.json"
+ok cmp -s "$src/extras/themes/astra-dark.json" "$app/themes/astra-dark.json"
 is .theme "$layout" win98
 is '[.. | objects | .focus? | objects | .color][0]' "$layout" accent
 # The tab row is the layout's own: no installed extra is carried into it.
 is '[.. | objects | select(.id? == "tabs-row") | .children[].id] | join(",")' "$layout" tabs,tabs-end,actions,window-end,tabs-end-inset
 is .global.a "$app/keys.json" b
-is '.["layout:herdr-t3"]["cmd-p"]' "$app/keys.json" mod.open:t3-picker
-is '.["layout:herdr-t3"]["cmd-x"]' "$app/keys.json" mine
-is '.["mod:t3-picker"]["cmd-w"]' "$app/keys.json" overlay.close
+is '.["layout:astra"]["cmd-p"]' "$app/keys.json" mod.open:astra-picker
+is '.["layout:astra"]["cmd-x"]' "$app/keys.json" mine
+is '.["mod:astra-picker"]["cmd-w"]' "$app/keys.json" overlay.close
 case "$out" in *"replaced: cmd-p = old"*) ;; *) echo "FAIL check-update: no word of the replaced key"; exit 1 ;; esac
 case "$out" in *"kept, not in the repo: cmd-x = mine"*) ;; *) echo "FAIL check-update: no word of the kept key"; exit 1 ;; esac
 
@@ -127,36 +127,36 @@ cp "$src/scripts/update.sh" "$bad_src/scripts/"
 cp -R "$src/layouts" "$src/mods" "$src/extras" "$bad_src/"
 cp "$src/keys.json" "$bad_src/"
 cp -R "$app/." "$bad_src_home"
-rm "$bad_src/mods/t3-tabs/main.js"
-reject_preflight "$bad_src_home" t3-tabs 'missing t3-tabs entry in the copied source' "$bad_src/scripts/update.sh"
+rm "$bad_src/mods/astra-tabs/main.js"
+reject_preflight "$bad_src_home" astra-tabs 'missing astra-tabs entry in the copied source' "$bad_src/scripts/update.sh"
 
 # Run with the export block installed and a page selected that the layout no longer has: the block is kept, the selection goes
 # back to the layout's own.
-export_block='{"id":"theme-export","type":"block","size":{"px":0},"content":{"mod":"t3-theme-export"}}'
-mkdir "$app/mods/t3-theme-export"
+export_block='{"id":"theme-export","type":"block","size":{"px":0},"content":{"mod":"astra-theme-export"}}'
+mkdir "$app/mods/astra-theme-export"
 jq --argjson export "$export_block" '
     (.. | objects | select(.id? == "work") | .children) += [$export]
   | (.. | objects | select(.id? == "panel-body") | .active) = "stale-page"
 ' "$layout" > "$tmp/layout.json"
 mv "$tmp/layout.json" "$layout"
 update >/dev/null
-is '(.. | objects | select(.content?.mod? == "t3-theme-export"))' "$layout" "$(printf '%s\n' "$export_block" | jq -cS .)"
+is '(.. | objects | select(.content?.mod? == "astra-theme-export"))' "$layout" "$(printf '%s\n' "$export_block" | jq -cS .)"
 is '(.. | objects | select(.id? == "panel-body") | .active)' "$layout" panel-empty
 is "$pages" "$layout" files,panel-empty
 is "$unique" "$layout" true
 
 # Uninstall the extra while the layout still names it.
-rm -rf "$app/mods/t3-theme-export"
+rm -rf "$app/mods/astra-theme-export"
 update >/dev/null
-is '[.. | objects | .mod? | strings | select(. == "t3-theme-export")]' "$layout" '[]'
+is '[.. | objects | .mod? | strings | select(. == "astra-theme-export")]' "$layout" '[]'
 is "$pages" "$layout" files,panel-empty
 is '(.. | objects | select(.id? == "panel-body") | .active)' "$layout" panel-empty
-ok test ! -e "$app/mods/t3-theme-export"
+ok test ! -e "$app/mods/astra-theme-export"
 
 # Herdr checks nested mod references too. This one is only in the carried-over block.
-mkdir "$app/mods/t3-theme-export"
-touch "$app/mods/t3-theme-export/main.js"
-touch "$app/mods/t3-tabs/stale.js"
+mkdir "$app/mods/astra-theme-export"
+touch "$app/mods/astra-theme-export/main.js"
+touch "$app/mods/astra-tabs/stale.js"
 jq --argjson export "$export_block" '
   (.. | objects | select(.id? == "work") | .children) += [$export | .content.props.popover.mod = "absent-popover"]
 ' "$layout" > "$tmp/layout.json"
@@ -169,7 +169,7 @@ other="$tmp/other-home"
 mkdir -p "$held/mods/workspace-status" "$other/mods/workspace-status" "$tmp/bin"
 touch "$held/mods/workspace-status/main.js" "$other/mods/workspace-status/main.js"
 mkdir "$held/layouts"
-cp "$src/layouts/herdr-t3.json" "$held/layouts/"
+cp "$src/layouts/astra.json" "$held/layouts/"
 echo '{}' > "$held/keys.json"
 echo '{}' > "$other/keys.json"
 CHECK_UPDATE_REAL_RSYNC=$(command -v rsync)
@@ -193,7 +193,7 @@ cat > "$tmp/bin/mv" <<'EOF'
 set -eu
 "$CHECK_UPDATE_REAL_MV" "$@"
 case "${CHECK_UPDATE_ROLE:-}:$2" in
-  (late:*/layouts/herdr-t3.json) cp "$CHECK_UPDATE_GATE/saved-keys.json" "$HERDR_APP_HOME/keys.json" ;;
+  (late:*/layouts/astra.json) cp "$CHECK_UPDATE_GATE/saved-keys.json" "$HERDR_APP_HOME/keys.json" ;;
 esac
 EOF
 chmod +x "$tmp/bin/rsync" "$tmp/bin/mv"
@@ -250,21 +250,21 @@ if [ -e "$tmp/competed" ]; then
   fail=1
 fi
 HERDR_APP_HOME="$other" "$src/scripts/update.sh" >/dev/null
-ok test -f "$other/layouts/herdr-t3.json"
-is '.["layout:herdr-t3"]["cmd-p"]' "$other/keys.json" mod.open:t3-picker
+ok test -f "$other/layouts/astra.json"
+is '.["layout:astra"]["cmd-p"]' "$other/keys.json" mod.open:astra-picker
 
-# A save stops it, even with t3-chrome's own write (below) riding along.
-jq '.theme = "win98" | (.. | objects | .focus? | objects | .color) = "accent" | .traffic_lights[1] = 14' "$held/layouts/herdr-t3.json" > "$tmp/saved-layout.json"
-cp "$tmp/saved-layout.json" "$held/layouts/herdr-t3.json"
-expect_conflict layouts/herdr-t3.json "$tmp/saved-layout.json" 'Layout and keys were not replaced.'
-ok test -f "$held/mods/t3-home/main.js"
+# A save stops it, even with astra-chrome's own write (below) riding along.
+jq '.theme = "win98" | (.. | objects | .focus? | objects | .color) = "accent" | .traffic_lights[1] = 14' "$held/layouts/astra.json" > "$tmp/saved-layout.json"
+cp "$tmp/saved-layout.json" "$held/layouts/astra.json"
+expect_conflict layouts/astra.json "$tmp/saved-layout.json" 'Layout and keys were not replaced.'
+ok test -f "$held/mods/astra-home/main.js"
 is 'length' "$held/keys.json" 0
 
 hold_update
 echo '{"global":{"new":"binding"}}' > "$tmp/saved-keys.json"
 cp "$tmp/saved-keys.json" "$held/keys.json"
 expect_conflict keys.json "$tmp/saved-keys.json" 'Layout and keys were not replaced.'
-ok cmp -s "$tmp/saved-layout.json" "$held/layouts/herdr-t3.json"
+ok cmp -s "$tmp/saved-layout.json" "$held/layouts/astra.json"
 
 # A save after the layout rename still wins, and the error names the already-published layout.
 echo '{"global":{"new":"late binding"}}' > "$tmp/saved-keys.json"
@@ -274,24 +274,24 @@ expect_conflict keys.json "$tmp/saved-keys.json" 'The layout JSON was also updat
 
 # The next run takes fresh snapshots and retains both saves while updating normally.
 HERDR_APP_HOME="$held" "$src/scripts/update.sh" >/dev/null
-is .theme "$held/layouts/herdr-t3.json" win98
-is '[.. | objects | .focus? | objects | .color][0]' "$held/layouts/herdr-t3.json" accent
+is .theme "$held/layouts/astra.json" win98
+is '[.. | objects | .focus? | objects | .color][0]' "$held/layouts/astra.json" accent
 is .global.new "$held/keys.json" 'late binding'
-is '.["layout:herdr-t3"]["cmd-p"]' "$held/keys.json" mod.open:t3-picker
+is '.["layout:astra"]["cmd-p"]' "$held/keys.json" mod.open:astra-picker
 
-# t3-chrome fits the window buttons and the sidebar's minimum to the brand row itself, as soon as its new copy loads:
+# astra-chrome fits the window buttons and the sidebar's minimum to the brand row itself, as soon as its new copy loads:
 # its write, reformatted here, isn't the person's save. The update goes on and the repo's values go in, which it fits again.
 hold_update
-jq '.traffic_lights[1] = 14 | (.. | objects | select(.id? == "sidebar")) .min = 239' "$held/layouts/herdr-t3.json" > "$tmp/aligned.json"
-cp "$tmp/aligned.json" "$held/layouts/herdr-t3.json"
+jq '.traffic_lights[1] = 14 | (.. | objects | select(.id? == "sidebar")) .min = 239' "$held/layouts/astra.json" > "$tmp/aligned.json"
+cp "$tmp/aligned.json" "$held/layouts/astra.json"
 release
 if ! wait "$worker"; then
-  echo "FAIL check-update: t3-chrome's own layout write stopped the update"
+  echo "FAIL check-update: astra-chrome's own layout write stopped the update"
   cat "$tmp/held.out"
   fail=1
 fi
 worker=
-is '.traffic_lights' "$held/layouts/herdr-t3.json" "$(jq -c .traffic_lights "$src/layouts/herdr-t3.json")"
-is '[.. | objects | select(.id? == "sidebar") | .min][0]' "$held/layouts/herdr-t3.json" 208
-is .theme "$held/layouts/herdr-t3.json" win98
+is '.traffic_lights' "$held/layouts/astra.json" "$(jq -c .traffic_lights "$src/layouts/astra.json")"
+is '[.. | objects | select(.id? == "sidebar") | .min][0]' "$held/layouts/astra.json" 208
+is .theme "$held/layouts/astra.json" win98
 exit "$fail"

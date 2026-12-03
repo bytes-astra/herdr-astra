@@ -10,5 +10,5 @@
 
 ## Consequences
 
-- 状态记在共享状态 `t3.panels`，按 space id。由始终显示的 `t3-tabs` 的 `keys` 浮动块在绘制时同步；放大面板时它仍显示。面板头 `t3-chrome` 读取状态并发出切页、放大和关闭动作。
+- 状态记在共享状态 `astra.panels`，按 space id。由始终显示的 `astra-tabs` 的 `keys` 浮动块在绘制时同步；放大面板时它仍显示。面板头 `astra-chrome` 读取状态并发出切页、放大和关闭动作。
 - Home 也是 space：回 Home 时面板按 Home 自己的记录显示，默认关着。

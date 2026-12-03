@@ -1,8 +1,8 @@
-# Herdr T3
+# Astra
 
 Herdr App 的一个安静、近似 T3 Code 的窗口，在 agent 越开越多时替你节约注意力。默认 Inbox 把需要你的 agent 留作卡片，工作中的折进 Working，结束的等你手动 Settle，有新工作时自动回来。Lists 则提供 Spaces + Agents。两者都包含其他机器，共用名字、置顶和状态标记。工作区有窄标签、带框窗格和 Actions 运行按钮；Files 用右侧 space 面板。
 
-![Herdr T3](preview.png)
+![Astra](preview.png)
 
 ## 你看到什么
 
@@ -28,7 +28,7 @@ Herdr App 的一个安静、近似 T3 Code 的窗口，在 agent 越开越多时
 
 ### 侧栏框架
 
-品牌栏先给 macOS 窗口按钮留位置，接着照 T3 的侧栏开关放一个 28px 的隐藏侧栏按钮，隔 8（侧栏图标之间统一的间距）放 Herdr 的应用图标和暗色的 `Herdr`，图标和侧栏按钮的图标一样大，两者合起来是回 Home 的按钮；它只有一个样子，在 Home 和悬停时都不提亮，栏太窄时名字整个让出。侧栏隐藏时标签栏从同样的内边距开始，开关位置不动，只有图标；照 T3 收起的侧栏，标签前面不放别的东西，也没有品牌。这一行不报 agent 的状态：状态归侧栏，有 agent 需要人时由 Herdr 自己的通知提醒。品牌栏没有切模式按钮：用 `cmd-shift-l` 和布局设置在 Lists、Inbox 之间切换。窗口按钮挪到与这条栏的中线对齐；侧栏照 T3 不会窄过这一行，所以窗口窄时 `Herdr` 的末尾和下面 Inbox 筛选按钮的图标右边对齐。底栏的 32px 控件间隔 4px，依次是 Herdr Settings、布局设置（sliders）和 Clean up（trash），都是图标按钮。Clean up 运行 `t3-tabs.cleanup`，打开它的对话框。空位显示 Undo，下载好更新后多一个 `Update` 胶囊。规格：[sidebar](docs/internals/specs/sidebar.md)。
+品牌栏先给 macOS 窗口按钮留位置，接着照 T3 的侧栏开关放一个 28px 的隐藏侧栏按钮，隔 8（侧栏图标之间统一的间距）放 Herdr 的应用图标和暗色的 `Herdr`，图标和侧栏按钮的图标一样大，两者合起来是回 Home 的按钮；它只有一个样子，在 Home 和悬停时都不提亮，栏太窄时名字整个让出。侧栏隐藏时标签栏从同样的内边距开始，开关位置不动，只有图标；照 T3 收起的侧栏，标签前面不放别的东西，也没有品牌。这一行不报 agent 的状态：状态归侧栏，有 agent 需要人时由 Herdr 自己的通知提醒。品牌栏没有切模式按钮：用 `cmd-shift-l` 和布局设置在 Lists、Inbox 之间切换。窗口按钮挪到与这条栏的中线对齐；侧栏照 T3 不会窄过这一行，所以窗口窄时 `Herdr` 的末尾和下面 Inbox 筛选按钮的图标右边对齐。底栏的 32px 控件间隔 4px，依次是 Herdr Settings、布局设置（sliders）和 Clean up（trash），都是图标按钮。Clean up 运行 `astra-tabs.cleanup`，打开它的对话框。空位显示 Undo，下载好更新后多一个 `Update` 胶囊。规格：[sidebar](docs/internals/specs/sidebar.md)。
 
 ### Inbox
 
@@ -124,7 +124,7 @@ pane mod 只有通过 `shared("<mod>.program") = { icon, tint, name, inbox: true
 
 ### 标签、导航与关闭
 
-单击标签选中，双击改名，右键打开菜单，拖动排序（Inbox 只能拖不含 agent 的标签）。点击 Inbox 面包屑的 space 打开菜单（宽 `280`，顶置 New tab 后最多滚动 10 行），列出 New tab（`t3-tabs.new:<space>`）以及当前 space 下的全部 agent（含嵌套子 agent）与非 agent 终端窗格；右键行项打开对应的 agent 或窗格菜单，悬停行上的 `×` 或高亮后按 `ctrl-d` 经常规确认关闭该窗格。从标签条进入不含 agent 的标签时，面包屑保留该 space 最后看的 agent 并变暗；开了新标签之后，面包屑只有 space，直到再看某个 agent：开标签的每个入口（`cmd-t`、Lists 的 `+`、New、各菜单的 New tab）都运行 `t3-tabs.new`。
+单击标签选中，双击改名，右键打开菜单，拖动排序（Inbox 只能拖不含 agent 的标签）。点击 Inbox 面包屑的 space 打开菜单（宽 `280`，顶置 New tab 后最多滚动 10 行），列出 New tab（`astra-tabs.new:<space>`）以及当前 space 下的全部 agent（含嵌套子 agent）与非 agent 终端窗格；右键行项打开对应的 agent 或窗格菜单，悬停行上的 `×` 或高亮后按 `ctrl-d` 经常规确认关闭该窗格。从标签条进入不含 agent 的标签时，面包屑保留该 space 最后看的 agent 并变暗；开了新标签之后，面包屑只有 space，直到再看某个 agent：开标签的每个入口（`cmd-t`、Lists 的 `+`、New、各菜单的 New tab）都运行 `astra-tabs.new`。
 
 上／下 agent 按所选模式的行走，不循环；上／下标签在显示的标签间循环。关闭当前查看的 agent 整标签或最后 pane，Inbox 回 Home，Lists 回该 space 最近看的标签；后台关闭不跳。布局发起的每次关闭都先问 `hc get`：只剩自己的 shell 时立即关，否则询问 `Close terminal "<名字>"?`（`This stops the running process and clears its history.`）。
 
@@ -151,9 +151,9 @@ pane mod 只有通过 `shared("<mod>.program") = { icon, tint, name, inbox: true
 
 ### Go to、New、Clean up 与 Actions
 
-Go to（`cmd-p`）列出所有 pane，最近的在前，打开时选中之前的 pane，所以 `cmd-p`、Enter 来回切换；Enter 跨 space 聚焦，`ctrl-d` 走安全关闭。New 先列出已打开的 space，当前项排最前，再列出 `t3.projects` 记住但尚未打开的 Project。常驻的 `t3-tabs` 记录 Project。New 按机器和目录这一对值判断 Project 是否已打开。选已打开的 space 在其当前位置新建标签，选 Project 则用 `space.new` 在原机器和目录重新打开，并保留显式命名。平台修饰键加 `1…9` 选择对应行。底栏可新建 space，多机器时先问哪台。见 [New](docs/internals/specs/dialogs.md#new) 和 [storage](docs/internals/storage.md)。
+Go to（`cmd-p`）列出所有 pane，最近的在前，打开时选中之前的 pane，所以 `cmd-p`、Enter 来回切换；Enter 跨 space 聚焦，`ctrl-d` 走安全关闭。New 先列出已打开的 space，当前项排最前，再列出 `astra.projects` 记住但尚未打开的 Project。常驻的 `astra-tabs` 记录 Project。New 按机器和目录这一对值判断 Project 是否已打开。选已打开的 space 在其当前位置新建标签，选 Project 则用 `space.new` 在原机器和目录重新打开，并保留显式命名。平台修饰键加 `1…9` 选择对应行。底栏可新建 space，多机器时先问哪台。见 [New](docs/internals/specs/dialogs.md#new) 和 [storage](docs/internals/storage.md)。
 
-**Clean up**（`t3-tabs.cleanup`）不离开 Inbox，打开一个对话框，它本身就是确认框。当前标签之外已由 core 确认为 Settled 的 agent 和停在提示符的非 agent shell 折成一块，写明数量和随之关闭的 space，展开按 space 列名字；**Close** 一起关掉，逐个复查，清空的 space 随之关闭。被落下的程序，也就是所在 space 已没有在工作的 agent、且不是你正在的 space 里仍在运行的非 agent 终端，各是一张卡片，写明 space、机器和前台进程：点卡片跳过去，点 `Stop` 或高亮后按 `ctrl-d` 当场停掉；用文字而不用 `×`，因为它不再询问。还有 agent 在工作的 space 里的程序算在用，不列出。数量和随之关闭的 space 随仍在的终端实时更新。底部说明跳过了什么：当前标签，以及你正在的 space 里的程序。两样都没有时弹出提示。见 [Clean up](docs/internals/specs/dialogs.md#clean-up) 和[清理命令](docs/internals/specs/tab-bar.md#t3-tabs-commands)。
+**Clean up**（`astra-tabs.cleanup`）不离开 Inbox，打开一个对话框，它本身就是确认框。当前标签之外已由 core 确认为 Settled 的 agent 和停在提示符的非 agent shell 折成一块，写明数量和随之关闭的 space，展开按 space 列名字；**Close** 一起关掉，逐个复查，清空的 space 随之关闭。被落下的程序，也就是所在 space 已没有在工作的 agent、且不是你正在的 space 里仍在运行的非 agent 终端，各是一张卡片，写明 space、机器和前台进程：点卡片跳过去，点 `Stop` 或高亮后按 `ctrl-d` 当场停掉；用文字而不用 `×`，因为它不再询问。还有 agent 在工作的 space 里的程序算在用，不列出。数量和随之关闭的 space 随仍在的终端实时更新。底部说明跳过了什么：当前标签，以及你正在的 space 里的程序。两样都没有时弹出提示。见 [Clean up](docs/internals/specs/dialogs.md#clean-up) 和[清理命令](docs/internals/specs/tab-bar.md#astra-tabs-commands)。
 
 Actions 全局一份。`▶` 重跑上次的动作，菜单运行另一个并设为主动作，齿轮编辑。动作有 Name、Command，可选 Folder 和图标，按 Run in（Tab、Right 或 Down：新标签或分屏）运行：`terminal.open { argv: ["sh", "-c", command], name, place, folder? }`，结束后 shell 保留。没填 Folder 时在聚焦终端的 cwd 运行，否则用 space 文件夹。
 
@@ -161,7 +161,7 @@ Actions 全局一份。`▶` 重跑上次的动作，菜单运行另一个并设
 
 收起当前查看的 agent（Settle、Snooze、拖动、划选）默认回 Home，下一步交给人决定；布局设置可改为走到下一张卡片。关闭当前查看的 agent 的整个标签仍回 Home。`cmd-shift-h` 或品牌栏的标记去 Home。
 
-Home 是按需创建、本机一个隐形 space，不属于任何 Project，各机器共用，只靠记住的 id 或确切名字 `Home\u200b` 认领，所有列表都不显示它。里面是一个 mod（默认 `t3-home`）或 shell；这个 shell 起了 agent，就原地变成普通 space，下次 Home 重新创建。
+Home 是按需创建、本机一个隐形 space，不属于任何 Project，各机器共用，只靠记住的 id 或确切名字 `Home\u200b` 认领，所有列表都不显示它。里面是一个 mod（默认 `astra-home`）或 shell；这个 shell 起了 agent，就原地变成普通 space，下次 Home 重新创建。
 
 布局设置（底栏 sliders 或 `cmd-shift-,`）分两页。Home 页恰好两项存下来的偏好；Sidebar 页只有 Sidebar shows（Inbox 或 Lists），和 `cmd-shift-l` 一样读取并切换布局自己的侧栏栈，不另存：
 
@@ -180,25 +180,25 @@ Home 是按需创建、本机一个隐形 space，不属于任何 Project，各�
 
 | 键（`keys.json` 布局上下文） | 命令／行为 |
 | --- | --- |
-| `cmd-shift-b` | `t3-tabs.details`，切详情；侧栏用原按钮 |
-| `cmd-alt-b` | `t3-tabs.panel`，隐藏／恢复space面板 |
-| `cmd-b` | `t3-tabs.toggle-sidebar` |
-| `cmd-shift-l` | `t3-tabs.sidebar`，Lists ↔ Inbox |
-| `cmd-shift-e` | `t3-tabs.files`，Files 开关 |
-| `cmd-shift-s` | `t3-tabs.settle`，当前 Inbox agent/mod 卡 |
-| `cmd-shift-z` | `t3-tabs.undo`，Undo 有效时 |
-| `cmd-p` | `mod.open:t3-picker` |
-| `cmd-shift-r`／`ctrl-alt-r` | `t3-tabs.cleanup` |
-| `cmd-]`／`cmd-[` | `t3-tabs.next/prev`，agent，不循环 |
-| `cmd-w`、`ctrl-alt-shift-x` | `t3-tabs.close-tab` |
-| `cmd-shift-w`、`ctrl-alt-x` | `t3-tabs.close-pane` |
-| `cmd-shift-h` | `t3-tabs.home` |
-| `cmd-shift-,` | `t3-tabs.settings` |
-| `cmd-t`、`ctrl-alt-c` | `t3-tabs.new`，在 Home 或没有打开的 space 时开 New |
-| `ctrl-1…9`、`ctrl-alt-shift-1…9` | `t3-tabs.space:<n>`，不含 Home |
-| `cmd-alt-]`／`[`、`ctrl-alt-shift-]`／`[` | `t3-tabs.space-next/space-prev` |
-| `cmd-1…9`、`ctrl-alt-1…9` | `t3-tabs.tab:<n>`，显示的标签 |
-| `cmd-shift-]`／`[`、`ctrl-tab/ctrl-shift-tab`、`ctrl-alt-]`／`[` | `t3-tabs.tab-next/tab-prev`，循环 |
+| `cmd-shift-b` | `astra-tabs.details`，切详情；侧栏用原按钮 |
+| `cmd-alt-b` | `astra-tabs.panel`，隐藏／恢复space面板 |
+| `cmd-b` | `astra-tabs.toggle-sidebar` |
+| `cmd-shift-l` | `astra-tabs.sidebar`，Lists ↔ Inbox |
+| `cmd-shift-e` | `astra-tabs.files`，Files 开关 |
+| `cmd-shift-s` | `astra-tabs.settle`，当前 Inbox agent/mod 卡 |
+| `cmd-shift-z` | `astra-tabs.undo`，Undo 有效时 |
+| `cmd-p` | `mod.open:astra-picker` |
+| `cmd-shift-r`／`ctrl-alt-r` | `astra-tabs.cleanup` |
+| `cmd-]`／`cmd-[` | `astra-tabs.next/prev`，agent，不循环 |
+| `cmd-w`、`ctrl-alt-shift-x` | `astra-tabs.close-tab` |
+| `cmd-shift-w`、`ctrl-alt-x` | `astra-tabs.close-pane` |
+| `cmd-shift-h` | `astra-tabs.home` |
+| `cmd-shift-,` | `astra-tabs.settings` |
+| `cmd-t`、`ctrl-alt-c` | `astra-tabs.new`，在 Home 或没有打开的 space 时开 New |
+| `ctrl-1…9`、`ctrl-alt-shift-1…9` | `astra-tabs.space:<n>`，不含 Home |
+| `cmd-alt-]`／`[`、`ctrl-alt-shift-]`／`[` | `astra-tabs.space-next/space-prev` |
+| `cmd-1…9`、`ctrl-alt-1…9` | `astra-tabs.tab:<n>`，显示的标签 |
+| `cmd-shift-]`／`[`、`ctrl-tab/ctrl-shift-tab`、`ctrl-alt-]`／`[` | `astra-tabs.tab-next/tab-prev`，循环 |
 
 按 Herdr 平台显示键名，非 macOS 的 cmd 是 Super。`cmd-d` 留给 Herdr 分屏。在 Files 里，`cmd-t` 打开面板的 `+` 菜单，`cmd-w` 关当前面板标签而不关终端。popup 或对话框持有键盘时，四个关闭键只关这个弹层。
 焦点在 Files 时，两个关闭窗格的键只用来收起菜单。要用它们关闭终端窗格，需把焦点移回终端。
@@ -207,51 +207,51 @@ Home 是按需创建、本机一个隐形 space，不属于任何 Project，各�
 
 ### 布局与 mod
 
-创建 `layouts/herdr-t3.json`、预览 `layouts/herdr-t3.svg`、`mods/t3-*` 和 `keys.json`。节点 id 唯一，下面这些结构 id 保持稳定，布局代码靠它们查找：
+创建 `layouts/astra.json`、预览 `layouts/astra.svg`、`mods/astra-*` 和 `keys.json`。节点 id 唯一，下面这些结构 id 保持稳定，布局代码靠它们查找：
 
 ```text
-root: row, background=canvas, terminal_menu=t3-menu
+root: row, background=canvas, terminal_menu=astra-menu
 ├─ sidebar: column [256,min208,max480], chrome
-│  ├─ brand: t3-chrome [40]
+│  ├─ brand: astra-chrome [40]
 │  ├─ sidebar-lists: stack, active=inbox
-│  │  ├─ lists: column → spaces:t3-spaces / agents:t3-agents [等分,min90]
-│  │  └─ inbox: t3-inbox
-│  └─ sidebar-footer: t3-chrome {footer:true} [44]
+│  │  ├─ lists: column → spaces:astra-spaces / agents:astra-agents [等分,min90]
+│  │  └─ inbox: astra-inbox
+│  └─ sidebar-footer: astra-chrome {footer:true} [44]
 ├─ work: column, chrome
 │  ├─ work-view: stack, active=work-away
 │  │  ├─ work-away: column
 │  │  │  ├─ tabs-row: row [40], 不可拖
-│  │  │  │  ├─ tabs: t3-tabs [weight1]
-│  │  │  │  ├─ tabs-end: t3-tabs {part:"end",block:"tabs-end"} [自定宽]
-│  │  │  │  ├─ actions: t3-actions {block:"actions",details:true} [自定宽]
-│  │  │  │  ├─ window-end: t3-tabs {part:"window",block:"window-end"} [自定宽]
+│  │  │  │  ├─ tabs: astra-tabs [weight1]
+│  │  │  │  ├─ tabs-end: astra-tabs {part:"end",block:"tabs-end"} [自定宽]
+│  │  │  │  ├─ actions: astra-actions {block:"actions",details:true} [自定宽]
+│  │  │  │  ├─ window-end: astra-tabs {part:"window",block:"window-end"} [自定宽]
 │  │  │  │  └─ tabs-end-inset: row [12]
 │  │  │  ├─ work-body: row, padding[0,8], gap8
 │  │  │  │  └─ work-main: stack, active=main
-│  │  │  │     ├─ main: active tab, pane header=t3-pane [28,always,top]
+│  │  │  │     ├─ main: active tab, pane header=astra-pane [28,always,top]
 │  │  │  │     └─ home-main: 相同 active-tab 框，无标题
-│  │  │  └─ work-bottom-inset: row [8] → bar-measure:t3-tabs {part:"measure"}
+│  │  │  └─ work-bottom-inset: row [8] → bar-measure:astra-tabs {part:"measure"}
 │  │  └─ work-home: column（只放一个 mod 的 Home）
-│  │     ├─ home-row: t3-tabs {part:"home"} [40], 可拖窗口
+│  │     ├─ home-row: astra-tabs {part:"home"} [40], 可拖窗口
 │  │     └─ home-surface: active tab, background, 无框无标题
 │  └─ status: workspace-status [28,hidden]
 └─ panel: column [weight1,min480,hidden], chrome
-   ├─ panel-head: t3-chrome {part:"panel"} [40], padding[0,12]
+   ├─ panel-head: astra-chrome {part:"panel"} [40], padding[0,12]
    ├─ panel-body: stack, active=panel-empty
-   │  ├─ files: t3-files
-   │  └─ panel-empty: t3-chrome {part:"surface-empty"}
-floating root: tabs-keys:t3-tabs {part:"keys"}, bottom/end, 不画内容
+   │  ├─ files: astra-files
+   │  └─ panel-empty: astra-chrome {part:"surface-empty"}
+floating root: tabs-keys:astra-tabs {part:"keys"}, bottom/end, 不画内容
 ```
 
-sidebar、work、panel 列内部 `resizable:false`，外分隔线仍可拖。`spaces` 传 `{newMenu:"t3-new-menu"}`；`inbox` 传 `{newMenu:"t3-new-menu",home:"t3-tabs.home",menu:"t3-menu"}`。`main` 与 `home-main` 共用上述窗格框设置。浮动 `tabs-keys` 副本负责命令、Home 和每 space 面板同步；其他 `t3-tabs` 副本共用导航。
+sidebar、work、panel 列内部 `resizable:false`，外分隔线仍可拖。`spaces` 传 `{newMenu:"astra-new-menu"}`；`inbox` 传 `{newMenu:"astra-new-menu",home:"astra-tabs.home",menu:"astra-menu"}`。`main` 与 `home-main` 共用上述窗格框设置。浮动 `tabs-keys` 副本负责命令、Home 和每 space 面板同步；其他 `astra-tabs` 副本共用导航。
 
-必需 mod：`t3-chrome`、`t3-spaces`、`t3-agents`、`t3-inbox`、`t3-tabs`、`t3-pane`、`t3-home`、`t3-files`、`t3-new-menu`、`t3-picker`、`t3-actions`、`t3-menu`。有对应官方 mod 的从它改，Inbox、Home 和 Files 新建。保留官方 `workspace-status` 和程序素材。UI 图标是各 mod 自己 `icons/` 里的 Lucide（24 网格、1.75 笔画）；Files 的树用 T3／Pierre 图形。mod 不能越出自己目录 import：共享模块放在 `shared/`，由 `scripts/sync.sh` 复制。
+必需 mod：`astra-chrome`、`astra-spaces`、`astra-agents`、`astra-inbox`、`astra-tabs`、`astra-pane`、`astra-home`、`astra-files`、`astra-new-menu`、`astra-picker`、`astra-actions`、`astra-menu`。有对应官方 mod 的从它改，Inbox、Home 和 Files 新建。保留官方 `workspace-status` 和程序素材。UI 图标是各 mod 自己 `icons/` 里的 Lucide（24 网格、1.75 笔画）；Files 的树用 T3／Pierre 图形。mod 不能越出自己目录 import：共享模块放在 `shared/`，由 `scripts/sync.sh` 复制。
 
 ### 安装
 
-必需 mod 以真实文件安装（SVG 软链不加载），布局、SVG 和按 context 合并的 keys 放在 `HERDR_APP_HOME` 或 `~/.config/herdr-app`；用 `layout.switch {"name":"herdr-t3"}` 选中。`scripts/update.sh`（需要 `jq`、`rsync`）先验证已装的布局和 keys，替换自己的 mod，保留主题、focus、stack 选择和 extra 块，只更新已装的 extras 和主题，合并 keys 时仓库优先并报告替换。设置、pins 和用户的壁纸都不在被替换的目录里。`scripts/sync.sh` 还会写已装目录和同级的独立仓库。
+必需 mod 以真实文件安装（SVG 软链不加载），布局、SVG 和按 context 合并的 keys 放在 `HERDR_APP_HOME` 或 `~/.config/herdr-app`；用 `layout.switch {"name":"astra"}` 选中。`scripts/update.sh`（需要 `jq`、`rsync`）先验证已装的布局和 keys，替换自己的 mod，保留主题、focus、stack 选择和 extra 块，只更新已装的 extras 和主题，合并 keys 时仓库优先并报告替换。设置、pins 和用户的壁纸都不在被替换的目录里。`scripts/sync.sh` 还会写已装目录和同级的独立仓库。
 
-壁纸和主题导出（`extras/mods/t3-theme-export`，一个零高的 `work` 块，给 Pi 写 `~/.cache/herdr-app-theme.json`）是可选的；配置见 [extras 使用文档](docs/user/extras.zh-CN.md)。
+壁纸和主题导出（`extras/mods/astra-theme-export`，一个零高的 `work` 块，给 Pi 写 `~/.cache/herdr-app-theme.json`）是可选的；配置见 [extras 使用文档](docs/user/extras.zh-CN.md)。
 
 ### Herdr 函数与程序
 
@@ -259,7 +259,7 @@ mod 用 `spaces/panes/agents/terminals/focused/layout/settings/window/keys`、`r
 
 运行的程序：`hc`（`label`、`get`、`machine ls/rm/add`）；只读 `git`，带 `--no-optional-locks -c core.fsmonitor=false`；`sh`、`find`、`awk`、`base64`；`open`／`xdg-open`／`explorer`；壁纸另用 `osascript`／`zenity` 和 `sips`／ImageMagick。各界面的 spec 列出自己用的。
 
-终端事实写标签（`settled`、`snoozed`），跨 mod 的事实和偏好用共享状态，各副本自己的界面状态用 `localStorage`，导航和草稿只在内存。所有键、文件和写入规则以 [storage](docs/internals/storage.md) 为唯一出处；用它说的 `shared/` 模块（store、labels、pins、layout settings）。其他 mod 和脚本可调用的命令见 [tab-bar](docs/internals/specs/tab-bar.md#t3-tabs-commands)、[files](docs/internals/specs/files.md#commands)。
+终端事实写标签（`settled`、`snoozed`），跨 mod 的事实和偏好用共享状态，各副本自己的界面状态用 `localStorage`，导航和草稿只在内存。所有键、文件和写入规则以 [storage](docs/internals/storage.md) 为唯一出处；用它说的 `shared/` 模块（store、labels、pins、layout settings）。其他 mod 和脚本可调用的命令见 [tab-bar](docs/internals/specs/tab-bar.md#astra-tabs-commands)、[files](docs/internals/specs/files.md#commands)。
 
 ## 注意
 
@@ -277,7 +277,7 @@ mod 用 `spaces/panes/agents/terminals/focused/layout/settings/window/keys`、`r
 在默认侧栏宽度录下切换过程。从 Home 返回，或在面板开关不同的 space 之间切换时，目标终端出现的第一帧已有最终位置、宽度和面板状态。切换已缓存的文件标签时，第一帧的选中标签、面包屑和预览指向同一文件。
 
 1. `wc -c RECIPE.md RECIPE.zh-CN.md` 各 ≤60,000，覆盖一致，本地链接和预览图存在。`scripts/check.sh` 输出 `all checks passed`（之前跑 `scripts/sync.sh`，它会写仓库外）：共享副本、mod 检查与类型、图标、overlay、render 和 update 守卫。
-2. `layout.switch {"name":"herdr-t3"}` 成功，`herdr-app status` 无缺 mod 和重绘警告。在独立 demo 窗口（`scripts/demo/stage.sh up`、`scene <name>`、`do herdr-app shot <file>`、`down`）里，默认 256px 侧栏、窄窗、浅色、深色和 zoom 的整窗截图各区域无裁切，窗口按钮位置正确。
+2. `layout.switch {"name":"astra"}` 成功，`herdr-app status` 无缺 mod 和重绘警告。在独立 demo 窗口（`scripts/demo/stage.sh up`、`scene <name>`、`do herdr-app shot <file>`、`down`）里，默认 256px 侧栏、窄窗、浅色、深色和 zoom 的整窗截图各区域无裁切，窗口按钮位置正确。
 3. Inbox：Settle、Un-settle、Undo、新工作、两种模式的 pin、拖动、划选和取消都符合前述行为。Settled 标题行只显示名称、数量和折叠箭头。Filter by space 跳过只有 shell 且无 Inbox 条目的 space，已选中的 space 在最后一个 Inbox 条目消失后仍留在筛选里。收起后的去处遵循偏好；后台动作不跳；Lists 的 Settle 键无作用；侧栏隐藏时顺序、不循环和 5s Undo 照旧。
 4. Snooze working 和置顶的 agent、权限询问、失败或查看时的新轮（Inbox 未启动时也一样）、前后台到期：Needs you、`Woke` 和 pin 都符合规则；Custom 输入无效时保持打开；取消不改任何东西。
 5. 面包屑的 current、held、away、fresh 状态，子 agent 和 zoom 与点亮的卡片、焦点一致。关闭前后台标签、最后 pane 和分屏 pane 按描述落点，保留未读邻居，停止程序前先问；弹层上的关闭键不关下面的标签。

@@ -1,4 +1,4 @@
-// One Undo notice per run across t3-inbox and t3-tabs (in globalThis.t3Notice); shared(KEY.notice) carries display metadata only.
+// One Undo notice per run across astra-inbox and astra-tabs (in globalThis.astraNotice); shared(KEY.notice) carries display metadata only.
 import { shared, setShared } from "herdr";
 import { KEY } from "./store.js";
 
@@ -6,7 +6,7 @@ const LIVE_MS = 5000;
 const FADE_IN_MS = 16;
 const FADE_OUT_MS = 250;
 
-const store = () => (/** @type {any} */ (globalThis).t3Notice ??= { current: null, gen: 0 });
+const store = () => (/** @type {any} */ (globalThis).astraNotice ??= { current: null, gen: 0 });
 const meta = (n) => n ? { action: n.action, count: n.count, gen: n.gen, shown: n.shown, live: n.live, at: n.at } : null;
 const publish = (n) => setShared(KEY.notice, meta(n));
 

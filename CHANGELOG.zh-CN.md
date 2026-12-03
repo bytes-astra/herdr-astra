@@ -4,6 +4,7 @@
 
 ## 2026-12-04
 
+- 布局改名为 Astra，脱离原来的仓库独立维护：布局是 `astra`（`layouts/astra.json`），透明版是 `astra-blur`，所有 mod 是 `astra-*`，主题是 `astra-dark`、`astra-light`、`astra-dark-glass` 和 `astra-light-glass`，共享 key 是 `astra.<name>` 和 `astra-<mod>.<name>`。从 `github.com/bytes-astra/Astra` 安装。已经装过旧名字的目录会保留旧名字：`scripts/update.sh` 把新名字装在旁边，切到 `astra` 布局后可以删掉旧的布局、mod 和主题；旧的按键分区要自己删。布局自己记住的内容（置顶、行顺序、面板标签、设置、记住的项目、动作）仍在旧 key 下，在 Astra 里从头开始；已 Settle 和 Snooze 的 agent 是 Herdr 的 label，不受影响。
 - 布局在 space 面板里放了 `changes` 块时，Herdr 自带的 Changes 现在是一个 surface：+ → Changes（或按 C）打开成可关闭的标签，`cmd-t` 和 `cmd-w` 在这里与 Files 里一样。`herdr-t3` 布局没有这个块，行为不变。
 - Review 已整体移除：面板里的 Review surface、`review` 和 `pulls-review` 两个扩展、共享的 Review 模块、Review 的按键、Review 的规格与 ADR、Review 的演示场景都删掉了，只有 Review 用的宽度表和生成它的脚本也一并删除。space 面板现在只有 Files，以及布局给了槽位时的 Changes。旧版本在 space 面板记录里留下的 Review 标签不再显示，并在下一次写入时从记录里去掉。
 - 新增可选布局 `extras/layouts/herdr-t3-blur.json`：这套布局的透明版，明暗各用一套玻璃主题，面板里带 Changes。配套主题是 `extras/themes/t3-code-dark-glass.json` 和 `t3-code-light-glass.json`。

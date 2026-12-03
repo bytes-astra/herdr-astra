@@ -16,13 +16,13 @@ Herdr 0.1.16 的 `checking()` 在整个检查期间为真；检查仍执行 `ini
 
 ## 隐藏副本与常驻入口
 
-隐藏 stack 子节点/列里的 mod 不绘制、不收 `<mod>.<command>`；启动后的 timer 继续，首次显示前则尚未启动。Inbox/Agents 的行计算独立于 `render()`，由每秒 timer 也调用，只有当前模式写 agent order；Agents 排在 Inbox 后面时，它的每秒 timer 只更新状态历史、丢掉已结束 agent 的置顶和折叠（`observe`），不排序、不分组。必须随时工作的命令/Snooze 维护在根浮动、视觉为空的 `t3-tabs {part:"keys"}`；不能依赖可被面板放大藏住的标签条。
+隐藏 stack 子节点/列里的 mod 不绘制、不收 `<mod>.<command>`；启动后的 timer 继续，首次显示前则尚未启动。Inbox/Agents 的行计算独立于 `render()`，由每秒 timer 也调用，只有当前模式写 agent order；Agents 排在 Inbox 后面时，它的每秒 timer 只更新状态历史、丢掉已结束 agent 的置顶和折叠（`observe`），不排序、不分组。必须随时工作的命令/Snooze 维护在根浮动、视觉为空的 `astra-tabs {part:"keys"}`；不能依赖可被面板放大藏住的标签条。
 
-子 agent 弹层（`t3-pane` 的 `kidsMenu`）每次绘制现读 `terminals()` 建树（`shared/tree.js` 的 `kidTree`），不留快照，快照只会让状态晚到 1 秒。每秒 timer 只为时长刷新，后代全结束时关闭弹层。`tree.js` 对每份 `terminals()` 列表只建一次索引（`WeakMap`，按父地址分组的存活终端、按地址的终端）：Herdr 每次调用都返回新列表，所以按列表对象做键不会过期；同一次绘制内把同一份列表传下去才能复用索引。逐层 `filter` 整份列表是 O(agent × 终端)，5,000 个终端时 Tabs/Agents/Inbox 的一次绘制在 QuickJS 里会 `interrupted`；建索引后约 19ms。检查里的假 `terminals()` 也要每次返回新数组，原地改同一数组会读到旧索引。`shared/project.js` 对每份 `panes()` 列表同样只建一次索引，并把这次绘制读到的 space 图标和字体随它留着：调用方传入这次绘制自己读的那份列表，检查里的假 `panes()` 也每次返回新数组。
+子 agent 弹层（`astra-pane` 的 `kidsMenu`）每次绘制现读 `terminals()` 建树（`shared/tree.js` 的 `kidTree`），不留快照，快照只会让状态晚到 1 秒。每秒 timer 只为时长刷新，后代全结束时关闭弹层。`tree.js` 对每份 `terminals()` 列表只建一次索引（`WeakMap`，按父地址分组的存活终端、按地址的终端）：Herdr 每次调用都返回新列表，所以按列表对象做键不会过期；同一次绘制内把同一份列表传下去才能复用索引。逐层 `filter` 整份列表是 O(agent × 终端)，5,000 个终端时 Tabs/Agents/Inbox 的一次绘制在 QuickJS 里会 `interrupted`；建索引后约 19ms。检查里的假 `terminals()` 也要每次返回新数组，原地改同一数组会读到旧索引。`shared/project.js` 对每份 `panes()` 列表同样只建一次索引，并把这次绘制读到的 space 图标和字体随它留着：调用方传入这次绘制自己读的那份列表，检查里的假 `panes()` 也每次返回新数组。
 
-`t3-tabs/main.js` 的 `nav()` 给 strip/keys 共用同一导航。keys 可单独推进；strip 取模型和标签快捷键取顺序时，`navigation.js` 自己先推进，不依赖绘制顺序。`check-navigation.cjs` 用同一观测交错回放。`shared/sidebar.js` 查 `sidebar`、`sidebar-lists`；缺 stack 不当作 Lists，独立发布 mod 未必有整个布局。
+`astra-tabs/main.js` 的 `nav()` 给 strip/keys 共用同一导航。keys 可单独推进；strip 取模型和标签快捷键取顺序时，`navigation.js` 自己先推进，不依赖绘制顺序。`check-navigation.cjs` 用同一观测交错回放。`shared/sidebar.js` 查 `sidebar`、`sidebar-lists`；缺 stack 不当作 Lists，独立发布 mod 未必有整个布局。
 
-布局跳往已知 space 时，常驻的 `t3-tabs` keys 副本在选择命令前准备目标的工作列框架、标签行高度和面板。宿主命令排队，`spaces()` 可能还指向来源。仅在仍观测到来源时等待目标，一旦观测到第三个 space，就按第三个 space 恢复。开关和放大状态的归属见 [storage](storage.md)。
+布局跳往已知 space 时，常驻的 `astra-tabs` keys 副本在选择命令前准备目标的工作列框架、标签行高度和面板。宿主命令排队，`spaces()` 可能还指向来源。仅在仍观测到来源时等待目标，一旦观测到第三个 space，就按第三个 space 恢复。开关和放大状态的归属见 [storage](storage.md)。
 
 `space.new` 自带 shell。冷建 Home 时用 `focus: false` 在后台创建 space 和配置的 mod 标签，确认该标签已有目标 mod 窗格后再切入。如果窗口原先没有 space，Herdr 会显示创建的首个 space，即使传了 `focus: false`。Home 的身份和创建边界见 [Home 规格](specs/home.md)。
 
@@ -36,15 +36,15 @@ Tooltip 用自己管理时序的 `Popup`：`HoverCard` 会因指针停在卡片�
 
 ## 键盘、关闭键与菜单链
 
-键盘模式由 `shared/focus.js` 管；每副本 close 调 `stopsEnd`。运行首副本通过 `globalThis.t3FocusRun` 清崩溃残值：Herdr 当前所有 mod 共用 JS context，但未承诺此能力，`sessionStorage` 又是每副本一份。没有在走键盘的副本遇到普通 stop 按下，要在 press 夺焦点前结束旧模式。Inbox 内菜单只在真正持键盘时保模式。Files 树只在用户从树、面包屑或 Locate 发起时 focus；标签切换、命令等外部 reveal 只滚动和选中，不把键盘从终端拿走。树行焦点环只在树里按过方向键等之后出现，点击不显示。
+键盘模式由 `shared/focus.js` 管；每副本 close 调 `stopsEnd`。运行首副本通过 `globalThis.astraFocusRun` 清崩溃残值：Herdr 当前所有 mod 共用 JS context，但未承诺此能力，`sessionStorage` 又是每副本一份。没有在走键盘的副本遇到普通 stop 按下，要在 press 夺焦点前结束旧模式。Inbox 内菜单只在真正持键盘时保模式。Files 树只在用户从树、面包屑或 Locate 发起时 focus；标签切换、命令等外部 reveal 只滚动和选中，不把键盘从终端拿走。树行焦点环只在树里按过方向键等之后出现，点击不显示。
 
-Herdr 自 0.1.14 起自动处理绑定 `tab.close`/`pane.close` 的关闭键，但布局绑到 `t3-tabs`，每个 popup/dialog 必须另有 `mod:<name>` 四键 `overlay.close` 覆盖。两页面板有自己的 close 覆盖（Files 的弹层菜单也由 `t3-files.close` 先关菜单、没有菜单才关标签，gate 接受 `<mod>.close`）；同时可停靠和弹层的 mod，键盘 Tab 到停靠副本时也会拦这四键、那时不关东西。仓库 gate 查自己打开的 overlay；Herdr 内置弹层名单升级时另核。
+Herdr 自 0.1.14 起自动处理绑定 `tab.close`/`pane.close` 的关闭键，但布局绑到 `astra-tabs`，每个 popup/dialog 必须另有 `mod:<name>` 四键 `overlay.close` 覆盖。两页面板有自己的 close 覆盖（Files 的弹层菜单也由 `astra-files.close` 先关菜单、没有菜单才关标签，gate 接受 `<mod>.close`）；同时可停靠和弹层的 mod，键盘 Tab 到停靠副本时也会拦这四键、那时不关东西。仓库 gate 查自己打开的 overlay；Herdr 内置弹层名单升级时另核。
 
-点已开的 popup 按钮，outside press 先关弹层、click 才到按钮；`close()` 写时间，按钮经 `shared/trigger.js`（`trigger()`／`opener()`，内部是 `pressed`＋`justClosed`）避免立刻重开，各弹层用自己的键，所以开着一个时点另一个的按钮仍会打开它。`t3-menu`、Files 和详情的菜单经 `shared/popup-menu.js` 登记谁挂在谁下面（子菜单关掉时在它的 `close()` 里把键盘交还上级；Herdr 不许在 render／layout 里 `focus()`，`scripts/render-guard.cjs` 让检查在那里聚焦时失败）：关闭时连带关掉后代，选中一项关掉整条链，子菜单旁开（`openBeside`）；子菜单关闭写各自的 `<mod>.submenuClosed`，上级渲染时读它重绘并收回键盘（`subGone`）。按钮下方的放置统一用 `shared/trigger.js` 的 `hang`。Snooze `Popover` 的 Enter/Space 要绑定在持 focus handle 的面板 context，否则宿主绑定只关菜单、不选项。滚动列表用 `shared/list.js` 同步 pointer/highlight/scroll，另包滚动容器会跟不上按键。
+点已开的 popup 按钮，outside press 先关弹层、click 才到按钮；`close()` 写时间，按钮经 `shared/trigger.js`（`trigger()`／`opener()`，内部是 `pressed`＋`justClosed`）避免立刻重开，各弹层用自己的键，所以开着一个时点另一个的按钮仍会打开它。`astra-menu`、Files 和详情的菜单经 `shared/popup-menu.js` 登记谁挂在谁下面（子菜单关掉时在它的 `close()` 里把键盘交还上级；Herdr 不许在 render／layout 里 `focus()`，`scripts/render-guard.cjs` 让检查在那里聚焦时失败）：关闭时连带关掉后代，选中一项关掉整条链，子菜单旁开（`openBeside`）；子菜单关闭写各自的 `<mod>.submenuClosed`，上级渲染时读它重绘并收回键盘（`subGone`）。按钮下方的放置统一用 `shared/trigger.js` 的 `hang`。Snooze `Popover` 的 Enter/Space 要绑定在持 focus handle 的面板 context，否则宿主绑定只关菜单、不选项。滚动列表用 `shared/list.js` 同步 pointer/highlight/scroll，另包滚动容器会跟不上按键。
 
 ### macOS 菜单绕过布局规则（Herdr 0.1.16）
 
-macOS 菜单的 `File > New Tab`、`File > Close Tab`、`Window > Go to Tab…` 分别直调 `tab.new`、`tab.close`、`mod.open:picker`，不查 `keys.json`，因此不经过 T3 的 Home 规则、关闭确认和 `t3-picker`：New Tab 能在 Home 里再开标签；Close Tab 对非最后一个、仍在运行程序的标签直接关闭（最后一个转成核心 `space.close`，仍可能有原生确认）；Go to Tab 打开的是官方 picker。键盘绑定仍走 T3，不能从菜单显示了同一个快捷键推断两者行为相同。
+macOS 菜单的 `File > New Tab`、`File > Close Tab`、`Window > Go to Tab…` 分别直调 `tab.new`、`tab.close`、`mod.open:picker`，不查 `keys.json`，因此不经过 T3 的 Home 规则、关闭确认和 `astra-picker`：New Tab 能在 Home 里再开标签；Close Tab 对非最后一个、仍在运行程序的标签直接关闭（最后一个转成核心 `space.close`，仍可能有原生确认）；Go to Tab 打开的是官方 picker。键盘绑定仍走 T3，不能从菜单显示了同一个快捷键推断两者行为相同。
 
 这是宿主限制：核心命令优先于 mod 命令，不能覆盖；菜单动作从终端的宿主元素冒泡，不经过各 block 里的 mod，`on_action` 也拦不住。绑定与派发依据为 Herdr `src/macos.rs`、`src/window.rs`；命令行为已有独立演示窗回放，真实菜单点击未验证。不在布局加模拟拦截层。
 
@@ -54,7 +54,7 @@ macOS 菜单的 `File > New Tab`、`File > Close Tab`、`Window > Go to Tab…` 
 
 `on_size_change` 返回乘 zoom 后像素；布局 resize 用逻辑像素，要除 `settings().zoom`。Actions/end 自定 block 宽，`tabs-row` 不可拖。Compact 在不受标签控件宽度影响的 `bar-measure` 测工作列；在标签区测会因控件收缩而反复开合。macOS traffic lights 是未缩放屏幕点，文件热加载补偿与并发安全写见 storage。
 
-Herdr 0.1.15 起普通滚动区可用 `track_scroll(handle)` 和 `ScrollHandle.scroll_to_item(index)` 显示指定的直接子项；不要把 `pt`/`pb` 直接写在 `overflow_y_scroll()` 容器上（尤其是含 `flex_1()` 占位子项的 Inbox 列表），否则 GPUI 会额外算出 `pt + pb` 的可滚动余量，未溢出时也能上下晃动，纵向留白改用首尾 `flex_none()` 占位块。标签条由 `tab-scroll` 裁切、`tab-strip.ml()` 偏移；零高全名副本量完整宽，只有 active/room 改变才修正。手动偏移同时控制滚轮位置和两端渐隐。搜索/树用可控虚拟列表。Agents 列表超过 50 行时窗口化（`mods/t3-agents/main.js`）：行高取自 `planMotion` 已有的条目高度和 y，只画视口内的行及上下各两行，滚轮自己移动，`leavingRows(view, top)` 跟着偏移；首次测量前按 800 高画。宿主的 `v_virtual_list` 行里不能挂处理函数，所以没用它。代价：窗口化时 Tab 只走到已画出的行。200 个 agent、5,000 终端时窗口化一帧约 427 个元素，全画是 13,219。
+Herdr 0.1.15 起普通滚动区可用 `track_scroll(handle)` 和 `ScrollHandle.scroll_to_item(index)` 显示指定的直接子项；不要把 `pt`/`pb` 直接写在 `overflow_y_scroll()` 容器上（尤其是含 `flex_1()` 占位子项的 Inbox 列表），否则 GPUI 会额外算出 `pt + pb` 的可滚动余量，未溢出时也能上下晃动，纵向留白改用首尾 `flex_none()` 占位块。标签条由 `tab-scroll` 裁切、`tab-strip.ml()` 偏移；零高全名副本量完整宽，只有 active/room 改变才修正。手动偏移同时控制滚轮位置和两端渐隐。搜索/树用可控虚拟列表。Agents 列表超过 50 行时窗口化（`mods/astra-agents/main.js`）：行高取自 `planMotion` 已有的条目高度和 y，只画视口内的行及上下各两行，滚轮自己移动，`leavingRows(view, top)` 跟着偏移；首次测量前按 800 高画。宿主的 `v_virtual_list` 行里不能挂处理函数，所以没用它。代价：窗口化时 Tab 只走到已画出的行。200 个 agent、5,000 终端时窗口化一帧约 427 个元素，全画是 13,219。
 
 导航列不用宿主 `h_resizable`：它按 id 留各块大小并随页面等比缩放，面板变宽时会先错误缩放一帧再弹回。用 `shared/nav-column.js` 自绘边缘，拖动只改本页、释放才保存。`holdWidth`：宽稳定 300ms 后重排；Files 在此之前固定旧 Editor 宽并裁切。Editor 的 soft wrap 配置创建时取，切换后绘制外重建。Files 超过 16KB 的文件被改写或切换 Wrap 时先建纯文本 Editor，着色由 `colorLater` 的 `cx.timer.after` 换上：每次推迟换一个 stamp，旧计时器到点即作废；到点时文件不在显示就不换，等 render 看到仍未着色再排一次，所以隐藏的页面不着色。Files 搜索的 `rankPaths` 只保留前 200 条、每 5,000 条让出一次，和 `filterPaths` 一样：一次排完 11 万条以上的命中会被中断。Files 刷新与缓存生命周期由 storage 定义。
 

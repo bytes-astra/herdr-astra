@@ -6,5 +6,5 @@
 
 - 只在侧栏选中 Inbox 时生效（见 [0002](0002-inbox-rules-stay-in-inbox.md)）。Lists 里没有 Settle；关闭当前查看的 agent 的标签时，回到这个 space 上一次看的标签。
 
-- 单独发布的 `herdr-t3-inbox` 不传 `home` prop，保持跳到下一张的行为。
-- 连续清卡片的人可以在设置里选 Next card（见 [0009](0009-settings-hold-real-preferences.md)）：跳到下一张，没有下一张就回 Home。`home` prop 仍只表示“这里有 Home 可去”，选哪种是 `t3.settings` 里的偏好。关闭标签不受这项设置影响，仍回 Home：关闭是销毁，不是看完了。
+- 单独发布的 `astra-inbox` 不传 `home` prop，保持跳到下一张的行为。
+- 连续清卡片的人可以在设置里选 Next card（见 [0009](0009-settings-hold-real-preferences.md)）：跳到下一张，没有下一张就回 Home。`home` prop 仍只表示“这里有 Home 可去”，选哪种是 `astra.settings` 里的偏好。关闭标签不受这项设置影响，仍回 Home：关闭是销毁，不是看完了。

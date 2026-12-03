@@ -5,7 +5,7 @@ src=$(cd "$(dirname "$0")/.." && pwd)
 target=$(cd "${1:-$src}" && pwd)
 stage=$target/scripts/demo/stage.sh
 case $(uname -s) in Darwin) temporary=/private/tmp ;; *) temporary=/tmp ;; esac
-scratch=$(mktemp -d "$temporary/herdr-t3-demo-check.XXXXXXXX")
+scratch=$(mktemp -d "$temporary/astra-demo-check.XXXXXXXX")
 trap 'rm -rf "$scratch"' EXIT
 
 check_actions() {
@@ -33,12 +33,12 @@ check_actions() {
   }
 
   play || return 1
-  command=$(jq -r '."t3-actions.actions".list[] | select(.id == "retro") | .command' "$scratch/actions/app/shared.json") || return 1
+  command=$(jq -r '."astra-actions.actions".list[] | select(.id == "retro") | .command' "$scratch/actions/app/shared.json") || return 1
   jq -e --arg command "$command" '(.name == "Retro") and (.place == "tab") and (.argv == ["sh", "-c", $command])' \
     "$scratch/actions/open.json" >/dev/null || return 1
   rm "$scratch/actions/scene-began" "$scratch/actions/open.json"
   store=$scratch/actions/app/shared.json
-  jq '."t3-actions" = ."t3-actions.actions" | del(."t3-actions.actions".list[] | select(.id == "retro"))' "$store" > "$store.new" && mv "$store.new" "$store" || return 1
+  jq '."astra-actions" = ."astra-actions.actions" | del(."astra-actions.actions".list[] | select(.id == "retro"))' "$store" > "$store.new" && mv "$store.new" "$store" || return 1
   if play > "$scratch/scene.log" 2>&1 || [ -e "$scratch/actions/scene-began" ]; then
     echo 'FAIL Actions scene started without Retro in the product menu' >&2
     return 1

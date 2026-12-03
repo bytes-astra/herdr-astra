@@ -7,7 +7,7 @@ import { litProp } from "./list.js";
 
 // id → { mod, parent, kind, back? }: the popup it hangs off (null: a top one), what it is, for a row's on state (hasOpen), and
 // for a submenu, how its menu takes the keyboard back when it closes.
-const popups = () => /** @type {Map<string, { mod: string, parent: string | null, kind: string | null, back?: () => void }>} */ (/** @type {any} */ (globalThis).t3Popups ??= new Map());
+const popups = () => /** @type {Map<string, { mod: string, parent: string | null, kind: string | null, back?: () => void }>} */ (/** @type {any} */ (globalThis).astraPopups ??= new Map());
 
 /** Opens openOverlay's `spec` as a popup hanging off `parent` (a popup's id, or null), recorded as `kind`: its id. `keys`: opened
  *  by keys, so its first row lights (list.js litProp). */

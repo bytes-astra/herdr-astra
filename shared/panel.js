@@ -1,5 +1,5 @@
 // The space panel (docs/adr/0012, 0017): the `panel` column at the window's right, the `panel-body` stack its render slots.
-// Each space keeps its record in t3.panels (docs/internals/storage.md). A layout that docks another mod's page in that stack
+// Each space keeps its record in astra.panels (docs/internals/storage.md). A layout that docks another mod's page in that stack
 // instead (no `panel-empty` slot) keeps the head itself: these only show the page.
 import { layout, run, spaces, shared, setShared, window } from "herdr";
 import { KEY } from "./store.js";
@@ -11,10 +11,10 @@ export const layoutNode = (node, id) => node?.id === id ? node : (node?.children
 const activeSpaceId = () => spaces().find(p => p.active)?.id;
 const panelSlots = () => (layoutNode(layout(), "panel-body")?.children ?? []).map(c => c.id);
 // A tab's instance name: later than now, any copy's last born, and any tab already kept for this space, so a tab closed and added again in one moment is still another.
-globalThis.t3LastBorn ??= 0;
+globalThis.astraLastBorn ??= 0;
 function newBorn(space = activeSpaceId()) {
   const maxTab = (shared(KEY.panels)?.[space]?.tabs ?? []).reduce((m, t) => Math.max(m, Number(t.born) || 0), 0);
-  return (globalThis.t3LastBorn = Math.max(Date.now(), globalThis.t3LastBorn, maxTab) + 1);
+  return (globalThis.astraLastBorn = Math.max(Date.now(), globalThis.astraLastBorn, maxTab) + 1);
 }
 
 // A tab this build has a page for: the generic Files, Changes, or a file/folder. One an older build kept for a page that is
@@ -44,7 +44,7 @@ export function panelState(space = activeSpaceId()) {
     wide: Boolean(panel && work?.hidden), ...surfacesFor(space, slots) };
 }
 
-/** The tab bar's window part (t3-tabs' `window-end` block), in logical px, as t3-tabs draws it with the panel `open` or not;
+/** The tab bar's window part (astra-tabs' `window-end` block), in logical px, as astra-tabs draws it with the panel `open` or not;
  *  open, the panel head has its buttons. */
 export function windowEndPx(open, space = activeSpaceId()) {
   const atHome = Boolean(space) && space === shared(KEY.home);
@@ -52,7 +52,7 @@ export function windowEndPx(open, space = activeSpaceId()) {
 }
 
 // The panel shown or put away, the window part sized for it in the same go: the frame that shows the change has Details and
-// the toggle where they end up. t3-tabs' fit() would size it only from that frame's measure, a frame late.
+// the toggle where they end up. astra-tabs' fit() would size it only from that frame's measure, a frame late.
 function showPanel(open, space) {
   run(open ? "layout.show" : "layout.hide", { id: "panel" });
   sizeWindowEnd(open, space, true);
@@ -80,7 +80,7 @@ function showSurfaces(next, keepDetails = false) {
   save({ tabs: next.tabs, active: next.active, open: true });
   run("layout.select", { stack: "panel-body", child: slot(next.active) });
   showPanel(true);
-  if (!keepDetails) run("t3-actions.dismiss-details", {});
+  if (!keepDetails) run("astra-actions.dismiss-details", {});
 }
 
 /** A tab picked (its tab, a key): it shows and is revealed again. */
@@ -138,11 +138,11 @@ function setWide(wide) {
   const panel = layoutNode(layout(), "panel");
   if (wide) {
     const px = panel?.size?.px;
-    if (Number.isFinite(px) && px > 0) globalThis.t3PanelPx = px;
+    if (Number.isFinite(px) && px > 0) globalThis.astraPanelPx = px;
     run("layout.resize", { id: "panel", weight: 1 });
     run("layout.hide", { id: "work" });
   } else {
-    if (panel && !panel.size?.px) run("layout.resize", { id: "panel", px: globalThis.t3PanelPx ?? PANEL_PX });
+    if (panel && !panel.size?.px) run("layout.resize", { id: "panel", px: globalThis.astraPanelPx ?? PANEL_PX });
     run("layout.show", { id: "work" });
   }
 }
@@ -165,7 +165,7 @@ export function togglePanel(page) {
   else {
     run("layout.select", { stack: "panel-body", child: "panel-empty" });
     showPanel(true);
-    run("t3-actions.dismiss-details", {});
+    run("astra-actions.dismiss-details", {});
     save({ open: true, wide: false });
   }
 }
@@ -194,7 +194,7 @@ function lay(want, space) {
 
 /**
  * Lays the panel out as `space` left it in the same go as the select that will show that space, so its first frame has it
- * (t3-tabs' `arrive`). Until spaces() catches up, syncPanel leaves it be while it still observes the source.
+ * (astra-tabs' `arrive`). Until spaces() catches up, syncPanel leaves it be while it still observes the source.
  */
 export function restorePanel(view, space, source = activeSpaceId()) {
   const s = panelState();
@@ -209,7 +209,7 @@ export function restorePanel(view, space, source = activeSpaceId()) {
 
 /**
  * Switching spaces shows that space's panel; whatever opens, closes or widens it is recorded. Called from render by one copy
- * that always shows (t3-tabs' `keys`); its first frame starts from what shows rather than restoring. Returns the space
+ * that always shows (astra-tabs' `keys`); its first frame starts from what shows rather than restoring. Returns the space
  * whose work frame should be kept, including the prepared target while the model still reports the source.
  */
 export function syncPanel(view) {

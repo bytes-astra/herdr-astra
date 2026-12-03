@@ -1,4 +1,4 @@
-# Herdr T3
+# Astra
 
 Herdr App 的一套布局，让人同时开着很多 agent，只看需要他的那几个。
 

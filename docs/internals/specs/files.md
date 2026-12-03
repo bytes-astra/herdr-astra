@@ -1,6 +1,6 @@
 # Files
 
-The Files surface (`t3-files`): header, tree, search, menus, reading limits and the host facts it relies on. The [RECIPE](../../../RECIPE.md) says what Files does; the decision is [ADR 0018](../../adr/0018-files-follow-t3-surfaces.md); tabs and their lifecycle are in [space-panel](space-panel.md). Shared sizes are in [t3-tokens](../t3-tokens.md).
+The Files surface (`astra-files`): header, tree, search, menus, reading limits and the host facts it relies on. The [RECIPE](../../../RECIPE.md) says what Files does; the decision is [ADR 0018](../../adr/0018-files-follow-t3-surfaces.md); tabs and their lifecycle are in [space-panel](space-panel.md). Shared sizes are in [t3-tokens](../t3-tokens.md).
 
 Sources: T3 `09a54f01` `files/fileSurfaceChrome.tsx`, `FileBrowserPanel.tsx`, `FileBreadcrumbs.tsx`, Pierre `style.js`.
 
@@ -9,7 +9,7 @@ Sources: T3 `09a54f01` `files/fileSurfaceChrome.tsx`, `FileBrowserPanel.tsx`, `F
 - Generic Files is the full-width tree. With a file open: content on the left, the tree in the navigation column on the right.
 - Grounds, as T3's code surface beside its FileExplorerPane: the content (code, Markdown, image, its states) on `background`, by `nav-column.js` `withNav`, the column shut too; the header and the column on the panel's `chrome`. The column's left rule stays (T3 keeps `border-l border-border/60` between the two grounds).
 - Files reads on the space's machine (`sp.machine ?? null`) using `filesRoot(sp, prevRoot, live, home())`, where `live` is the space's first terminal pane with a non-empty `cwd` in `panes()` order across `sp.tabs` (`terminal-context.js` `spaceFolder`), so switching to a mod tab or a new tab without a `cwd` does not flash back. It keeps a non-home `sp.folder` when `live` is absent or inside `sp.folder`; otherwise it keeps a non-home `prevRoot` while `live` stays inside `prevRoot` (anchoring a space started in local `~` once it `cd`s into a project); otherwise it follows `live || sp.folder || ""`. Remote spaces never compare paths against local `home()`.
-- When a space's resolved root or machine changes, Files drops its cached tree, previews and Editors, clears its `treeReveal`, `scrollTop` and search field, drops file and folder tabs in `t3.panels` via `panel.js` `resetFilesTabs` (keeping generic Files without a stale trail and Changes, switching to generic Files if the active tab was removed), and closes open Files menus. `menus.js` also validates the live root so a stale row, breadcrumb or Open in menu closes and refuses to act on the new root. When a root change is first seen inside `render()`, `setShared` and `InputState.set_value` run on a 0ms timer, stale tabs are ignored on that frame so old relative paths are never read under the new root, and an immediate file open or folder navigation flushes the reset first. `nextCommand()` syncs the root before `open:`, `pick:` and `search:`.
+- When a space's resolved root or machine changes, Files drops its cached tree, previews and Editors, clears its `treeReveal`, `scrollTop` and search field, drops file and folder tabs in `astra.panels` via `panel.js` `resetFilesTabs` (keeping generic Files without a stale trail and Changes, switching to generic Files if the active tab was removed), and closes open Files menus. `menus.js` also validates the live root so a stale row, breadcrumb or Open in menu closes and refuses to act on the new root. When a root change is first seen inside `render()`, `setShared` and `InputState.set_value` run on a 0ms timer, stale tabs are ignored on that frame so old relative paths are never read under the new root, and an immediate file open or folder navigation flushes the reset first. `nextCommand()` syncs the root before `open:`, `pick:` and `search:`.
 - Navigation column: open state and width are this copy's own (`nav.open`, `nav.width`), as is Wrap/Scroll (`lines.wrap`). Width starts at 256, between 160 and 560, the content at least 256; a 6px drag handle on its left; keyboard steps of 16, Home and End. Under 640 wide (`NAV_NARROW`), picking a file in the tree, by click or key, folds the column for this run (`narrowNav`), and the toggle or Locate shows or folds it without touching the kept `nav.open`; until a pick, and from 640 up, `nav.open` governs. The code layout reflows once its room width has been stable for 300ms. No cross-page reveal.
 
 ## File header
@@ -116,7 +116,7 @@ Seen without colour, so left plain: `toml`, `scss`, `html`, `vue`, `svelte`, `sw
 
 ### readTextFile
 
-Only a missing file returns `null`; an empty file returns `""`. Binary and invalid UTF-8 throw `stream did not contain valid UTF-8`, over 1 MiB throws `Text file exceeds 1 MiB`, a folder throws `Is a directory`. So `null` never means binary or too large; images go by extension. `model.js` `readProblem` turns the errors into sentences. Images are written under the app's `cache/t3-files/` (remote ones from base64) and cleared on close and at the next start.
+Only a missing file returns `null`; an empty file returns `""`. Binary and invalid UTF-8 throw `stream did not contain valid UTF-8`, over 1 MiB throws `Text file exceeds 1 MiB`, a folder throws `Is a directory`. So `null` never means binary or too large; images go by extension. `model.js` `readProblem` turns the errors into sentences. Images are written under the app's `cache/astra-files/` (remote ones from base64) and cleared on close and at the next start.
 
 ## Tree menu
 
@@ -128,4 +128,4 @@ Only a missing file returns `null`; an empty file returns `""`. Binary and inval
 
 ## Commands
 
-`t3-files.open:<path>`, `t3-files.search:<words>`, `t3-files.close`.
+`astra-files.open:<path>`, `astra-files.search:<words>`, `astra-files.close`.

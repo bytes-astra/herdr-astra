@@ -1,6 +1,6 @@
 # Space panel
 
-The right-hand space panel's head (`t3-chrome` `part:"panel"`), its surface tabs, empty page and tab lifecycle. The Files page has its own spec, [files](files.md). Decisions: [ADR 0017](../../adr/0017-space-panel-surfaces.md); stored state: [storage](../storage.md) (`t3.panels`). Shared sizes are in [t3-tokens](../t3-tokens.md).
+The right-hand space panel's head (`astra-chrome` `part:"panel"`), its surface tabs, empty page and tab lifecycle. The Files page has its own spec, [files](files.md). Decisions: [ADR 0017](../../adr/0017-space-panel-surfaces.md); stored state: [storage](../storage.md) (`astra.panels`). Shared sizes are in [t3-tokens](../t3-tokens.md).
 
 Sources: T3 `09a54f01` `RightPanelTabs.tsx`, `ui/panel-tab-close-button.tsx`, `RightPanelEmptyState`.
 
@@ -24,7 +24,7 @@ On a layout jump to a known space, restore the destination's panel slot, visibil
 
 - `+`'s menu: left-aligned, 6 below; opened by keyboard, it computes the same position from the head's width and scroll. 220 wide, rows × 28 + 8 high; rows from t3-tokens「菜单行」.
 - Rows: Files (F), Changes (C) where the layout has its slot. Letters pick, arrows and Enter work; letters with modifiers, or with an input focused, pass through.
-- In Files or Changes, `cmd-t` opens this menu under `+` and `cmd-w` closes the active tab, never the terminal: both through `keys.json`'s `mod:t3-files` / `mod:changes` contexts (`t3-chrome.surface-menu`, `t3-files.close`, `t3-chrome.close`), not `on_key_down`. Changes has no menus of its own, so its pane-close keys bind `t3-chrome.close:menu`, which the head takes and leaves at that.
+- In Files or Changes, `cmd-t` opens this menu under `+` and `cmd-w` closes the active tab, never the terminal: both through `keys.json`'s `mod:astra-files` / `mod:changes` contexts (`astra-chrome.surface-menu`, `astra-files.close`, `astra-chrome.close`), not `on_key_down`. Changes has no menus of its own, so its pane-close keys bind `astra-chrome.close:menu`, which the head takes and leaves at that.
 
 ## Empty page
 

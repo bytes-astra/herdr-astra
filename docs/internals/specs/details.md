@@ -1,6 +1,6 @@
 # Details popup
 
-The Details popup (`t3-actions`, `cmd-shift-b`): geometry, rows, menus and edge rules. The [RECIPE](../../../RECIPE.md) says what it holds; the decision is [ADR 0019](../../adr/0019-details-popup.md); its button sits in the tab bar's [top-right group](tab-bar.md#top-right-group). Shared sizes are in [t3-tokens](../t3-tokens.md).
+The Details popup (`astra-actions`, `cmd-shift-b`): geometry, rows, menus and edge rules. The [RECIPE](../../../RECIPE.md) says what it holds; the decision is [ADR 0019](../../adr/0019-details-popup.md); its button sits in the tab bar's [top-right group](tab-bar.md#top-right-group). Shared sizes are in [t3-tokens](../t3-tokens.md).
 
 Sources: T3 `09a54f01` `chat/threadDetailsPanelStyles.ts`, `ThreadDetailsSection.tsx`, `threadDetailsCardLayout.ts`.
 
@@ -49,4 +49,4 @@ Sources: T3 `09a54f01` `chat/threadDetailsPanelStyles.ts`, `ThreadDetailsSection
 
 ## Choose what to show
 
-The card's right-click toggles the three items that exist (`environment`, `openIn`, `scripts`) and Reset. With all hidden, a Choose what to show row stays, opening its menu under itself. Stored in `t3-actions.detailsItems` (see [storage](../storage.md)).
+The card's right-click toggles the three items that exist (`environment`, `openIn`, `scripts`) and Reset. With all hidden, a Choose what to show row stays, opening its menu under itself. Stored in `astra-actions.detailsItems` (see [storage](../storage.md)).

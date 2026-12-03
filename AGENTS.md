@@ -1,4 +1,4 @@
-# Herdr T3
+# Astra
 
 A layout for Herdr App: many agents running at once, with only the ones that need the person in view.
 
@@ -14,7 +14,7 @@ Ambitious ideas, simple systems, software that feels obvious. Don't keep complex
 ## Two ways to hurt yourself
 
 1. **Driving the live Herdr.** `herdr-app do`, `hc` or `pkill` outside `stage.sh do` reach the person's own Herdr App and the Agents in it, this session possibly among them. Read its state if you need to; never drive, restart or kill it, and never kill a process found by matching a name.
-2. **Sharing a demo.** `DEMO` defaults to `/private/tmp/herdr-t3-demo`, which another agent may be using, and `down` deletes the folder. Set your own (`DEMO=/private/tmp/herdr-t3-demo-<task>`) and `down` only the demo you brought `up`.
+2. **Sharing a demo.** `DEMO` defaults to `/private/tmp/astra-demo`, which another agent may be using, and `down` deletes the folder. Set your own (`DEMO=/private/tmp/astra-demo-<task>`) and `down` only the demo you brought `up`.
 
 ## Shared modules
 
@@ -29,7 +29,7 @@ A mod's SVGs live in its own `icons/` and it names only those, or Herdr's shippe
 The most common defect is a change that works where you tried it and is missing everywhere else. Before finishing, walk this list and say which entries applied:
 
 - **Entry points.** A behaviour reachable from a menu, the breadcrumb or a key (`keys.json`) changes in all of them. Herdr's palette lists only Herdr's own commands, so a mod's command has no palette entry.
-- **Mods.** A `shared/` change reaches every mod `scripts/sync.sh` copies it into, `extras/` included, and the standalone `herdr-t3-inbox` and `herdr-t3-actions`.
+- **Mods.** A `shared/` change reaches every mod `scripts/sync.sh` copies it into, `extras/` included, and the standalone `astra-inbox` and `astra-actions`.
 - **Machines.** A Space can be on this machine or one reached over ssh (`machine: null` is local).
 - **Sidebar states.** Shown or hidden ([ADR 0003](docs/adr/0003-hidden-sidebar-keeps-working.md)), showing Inbox or Lists.
 - **Reverse states.** A way in gets a way out and a way to see the state, as Pin has Unpin and Undo. A one-way door is a bug.
@@ -53,7 +53,7 @@ The most common defect is a change that works where you tried it and is missing 
 ## Finishing a change
 
 1. Both changelogs and, where they describe it, both READMEs and `docs/user/` say the new behaviour, in both languages. `RECIPE.md` and `RECIPE.zh-CN.md` change only when what a rebuild produces changes; a value or detail goes in `t3-tokens.md` or the surface's spec, or the briefs grow back.
-2. Run `scripts/sync.sh`. It also writes outside this repo: the installed `~/.config/herdr-app` and the working trees of `herdr-t3-inbox` and `herdr-t3-actions`, which then need their own commits.
+2. Run `scripts/sync.sh`. It also writes outside this repo: the installed `~/.config/herdr-app` and the working trees of `astra-inbox` and `astra-actions`, which then need their own commits.
 3. `scripts/check.sh` prints `all checks passed`.
 4. Anything visible is seen whole in a screenshot of the demo window, at the default sidebar width. A check passing or one word showing doesn't show a layout fits.
 

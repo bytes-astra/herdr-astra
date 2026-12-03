@@ -1,10 +1,10 @@
-# Herdr T3
+# Astra
 
 English · [中文](README.zh-CN.md)
 
 A layout for [Herdr App](https://herdr.dev) that lets you keep many agents running and look only at the ones that need you.
 
-![Herdr T3](preview.png)
+![Astra](preview.png)
 
 ## Why
 
@@ -37,9 +37,11 @@ Each in detail: [the guide](docs/user/guide.md).
 
 Requires Herdr 0.1.16 or newer.
 
-Ask your Herdr agent to add `herdr.dev/layouts/JinJieBeWater/herdr-t3`. By hand: copy `layouts/herdr-t3.json`, `layouts/herdr-t3.svg` and every `mods/t3-*` into `~/.config/herdr-app/`, and merge `keys.json` into yours.
+```sh
+git clone --depth 1 https://github.com/bytes-astra/Astra && Astra/scripts/update.sh
+```
 
-Only want the Inbox? It is also published alone: [herdr-t3-inbox](https://github.com/JinJieBeWater/herdr-t3-inbox).
+`scripts/update.sh` needs `jq` and `rsync`, and copies the layout, its mods and `keys.json` into `~/.config/herdr-app/`; then switch to it with `herdr-app do layout.switch '{"name":"astra"}'`. By hand: copy `layouts/astra.json`, `layouts/astra.svg` and every `mods/astra-*` into `~/.config/herdr-app/`, and merge `keys.json` into yours.
 
 ## Quick start
 
@@ -69,25 +71,25 @@ All of them: [Keys](docs/user/guide.md#keys).
 ## Update
 
 ```sh
-git clone --depth 1 https://github.com/JinJieBeWater/herdr-t3 && herdr-t3/scripts/update.sh
+git clone --depth 1 https://github.com/bytes-astra/Astra && Astra/scripts/update.sh
 ```
 
 It checks your configuration and required mod entry points before copying files. It updates the layout and its mods and merges `keys.json`. Your pins, settled agents, actions, theme and focus ring stay. Uninstalled extras lose their layout blocks. See [Update](docs/user/guide.md#update).
 
 ## What it runs
 
-- `t3-spaces`: read-only `git status` (through `env LC_ALL=C`) / `git rev-parse` in your spaces' folders, watches those repos for changes (`watchFolder`), and `hc machine ls --json`. Clicking Connect on a rebuilt machine runs `hc machine rm` and `hc machine add`.
-- `t3-inbox`: `hc label <agent> settled=<ms>:<turn>` when an agent is settled or unsettled.
-- `t3-inbox`: `hc label <agent> snoozed=<ms>` when an agent is snoozed or wakes.
-- `t3-inbox` identifies linked checkouts with `git rev-parse` and `git worktree list --porcelain -z` in the pane's working directory on its machine.
-- `t3-tabs`: `hc get` before closing a terminal, to see whether a program is running in it. `hc label` when `cmd-shift-s` settles or brings back an agent, when Mark unread writes `herdr.seen` and clears `settled` or `snoozed`, when giving back an unread done (`herdr.seen`) or a Woke mark (`snoozed`) that Herdr cleared on a tab you didn't pick, and `hc label <agent> snoozed=` when a failed turn or new work in view ends a snooze.
-- `t3-tabs`: `hc get` to check whether a shell is idle and eligible for **Clean up**, and which process a running one shows.
-- `t3-agents`: `hc label <agent> snoozed=` when pinning a snoozed agent ends its snooze.
-- `t3-actions`: reads ComputerName, probes installed editors with `open -Ra`, and opens the selected directory with `open`.
-- `t3-chrome`: on macOS, when the zoom changes, it rewrites the window button position in the installed `layouts/herdr-t3.json`, so the buttons stay on the brand bar's middle line; it also rewrites the sidebar's minimum width there, so the sidebar is never narrower than its top row.
-- `t3-files`, read-only, where the space is (on its machine): `git rev-parse`, `git status`, `git check-ignore` and `git ls-files` (with `--no-optional-locks`, so nothing is written under `.git`), `sh` to list a folder or, on another machine, to check a file's size and search paths, `find` outside Git, `base64` for another machine's images. It copies images it shows into `cache/t3-files/` and deletes them when it stops. Right-click, on macOS: Open, Reveal in Finder and Open with run `open`; Insert into agent terminal pastes into the tab's last active terminal through the clipboard, then puts your clipboard back.
-- `t3-spaces`, `t3-agents`, `t3-inbox`, `t3-tabs`, `t3-new-menu`, `t3-picker`, `t3-actions`: for each space's icon, `git rev-parse --show-toplevel`, `sh` file tests and `base64` where the space is (on its machine); a found icon is copied into `cache/t3-icons/`.
-- `t3-menu`: `git rev-parse` in a space's folder, on its machine, to tell a linked worktree from the repository's own checkout for its menu. `t3-chrome`: `ls` of the installed `mods` folder, to list what Settings offers as Home.
+- `astra-spaces`: read-only `git status` (through `env LC_ALL=C`) / `git rev-parse` in your spaces' folders, watches those repos for changes (`watchFolder`), and `hc machine ls --json`. Clicking Connect on a rebuilt machine runs `hc machine rm` and `hc machine add`.
+- `astra-inbox`: `hc label <agent> settled=<ms>:<turn>` when an agent is settled or unsettled.
+- `astra-inbox`: `hc label <agent> snoozed=<ms>` when an agent is snoozed or wakes.
+- `astra-inbox` identifies linked checkouts with `git rev-parse` and `git worktree list --porcelain -z` in the pane's working directory on its machine.
+- `astra-tabs`: `hc get` before closing a terminal, to see whether a program is running in it. `hc label` when `cmd-shift-s` settles or brings back an agent, when Mark unread writes `herdr.seen` and clears `settled` or `snoozed`, when giving back an unread done (`herdr.seen`) or a Woke mark (`snoozed`) that Herdr cleared on a tab you didn't pick, and `hc label <agent> snoozed=` when a failed turn or new work in view ends a snooze.
+- `astra-tabs`: `hc get` to check whether a shell is idle and eligible for **Clean up**, and which process a running one shows.
+- `astra-agents`: `hc label <agent> snoozed=` when pinning a snoozed agent ends its snooze.
+- `astra-actions`: reads ComputerName, probes installed editors with `open -Ra`, and opens the selected directory with `open`.
+- `astra-chrome`: on macOS, when the zoom changes, it rewrites the window button position in the installed `layouts/astra.json`, so the buttons stay on the brand bar's middle line; it also rewrites the sidebar's minimum width there, so the sidebar is never narrower than its top row.
+- `astra-files`, read-only, where the space is (on its machine): `git rev-parse`, `git status`, `git check-ignore` and `git ls-files` (with `--no-optional-locks`, so nothing is written under `.git`), `sh` to list a folder or, on another machine, to check a file's size and search paths, `find` outside Git, `base64` for another machine's images. It copies images it shows into `cache/astra-files/` and deletes them when it stops. Right-click, on macOS: Open, Reveal in Finder and Open with run `open`; Insert into agent terminal pastes into the tab's last active terminal through the clipboard, then puts your clipboard back.
+- `astra-spaces`, `astra-agents`, `astra-inbox`, `astra-tabs`, `astra-new-menu`, `astra-picker`, `astra-actions`: for each space's icon, `git rev-parse --show-toplevel`, `sh` file tests and `base64` where the space is (on its machine); a found icon is copied into `cache/astra-icons/`.
+- `astra-menu`: `git rev-parse` in a space's folder, on its machine, to tell a linked worktree from the repository's own checkout for its menu. `astra-chrome`: `ls` of the installed `mods` folder, to list what Settings offers as Home.
 
 The layout sends no telemetry.
 
@@ -102,10 +104,13 @@ How to add them: [the extras](docs/user/extras.md).
 
 ## Credits and license
 
-`t3-chrome`, `t3-spaces`, `t3-agents`, `t3-tabs`, `t3-pane`, `t3-new-menu`, `t3-picker` and the layout start from Herdr App's shipped `workspace-chrome`, `spaces`, `agents`, `tabs`, `pane`, `new-menu`, `picker` and `main`. Settle follows T3 Code's design. The Catppuccin themes use the [Catppuccin](https://github.com/catppuccin/catppuccin) palette (MIT License, Copyright (c) 2021 Catppuccin); the T3 Code themes take [T3 Code](https://github.com/pingdotgg/t3code)'s default colors (MIT License, Copyright (c) 2026 T3 Tools Inc.). Icons are [Lucide](https://lucide.dev)'s (ISC License, Copyright (c) Lucide Contributors). The file tree in Files and the panel labels use original [T3 Code](https://github.com/pingdotgg/t3code) (MIT) and [Pierre](https://github.com/pierrecomputer/trees) (Apache-2.0) icon shapes, colored by the active theme. Apache-2.0, as Herdr App.
+`astra-chrome`, `astra-spaces`, `astra-agents`, `astra-tabs`, `astra-pane`, `astra-new-menu`, `astra-picker` and the layout start from Herdr App's shipped `workspace-chrome`, `spaces`, `agents`, `tabs`, `pane`, `new-menu`, `picker` and `main`. Settle follows T3 Code's design. The Catppuccin themes use the [Catppuccin](https://github.com/catppuccin/catppuccin) palette (MIT License, Copyright (c) 2021 Catppuccin); the T3 Code themes take [T3 Code](https://github.com/pingdotgg/t3code)'s default colors (MIT License, Copyright (c) 2026 T3 Tools Inc.). Icons are [Lucide](https://lucide.dev)'s (ISC License, Copyright (c) Lucide Contributors). The file tree in Files and the panel labels use original [T3 Code](https://github.com/pingdotgg/t3code) (MIT) and [Pierre](https://github.com/pierrecomputer/trees) (Apache-2.0) icon shapes, colored by the active theme. Apache-2.0, as Herdr App.
+
+## Origin
+
+Astra started from [JinJieBeWater/herdr-t3](https://github.com/JinJieBeWater/herdr-t3) and is now maintained on its own.
 
 ## More
 
-- [herdr-t3-inbox](https://github.com/JinJieBeWater/herdr-t3-inbox): this layout's Inbox sidebar as a standalone mod.
 - [herdling](https://github.com/JinJieBeWater/herdling): a macOS menu bar companion for Herdr.
-- [pi-stuff](https://github.com/JinJieBeWater/pi-stuff): my Pi extensions and skills.
+- [pi-stuff](https://github.com/JinJieBeWater/pi-stuff): Pi extensions and skills, including `pi-herdr-theme`, the other half of the theme export extra.

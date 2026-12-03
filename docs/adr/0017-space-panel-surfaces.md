@@ -10,7 +10,7 @@
 - 选中标签让它的 `reveal` 加一，Files 据此清空搜索、展开祖先并定位（T3 的 revealRequestId）；Files 自己从树或搜索结果打开文件不算选中，搜索保留。
 - 所有文件标签共用一棵 Files 树和一个活动预览，不复制 mod。每 space 仅最近显示的三个文件标签保留 Editor／阅读位置；更早标签从顶部重读，关闭立即释放。宿主没有滚动位置快照 API，这是有界缓存规则，不影响带行号 reveal。
 - 隐藏保留标签和阅读位置，且退出放大。关闭活动标签选右邻，无右邻选左邻；非活动关闭不换活动标签。最后一个关闭时收起面板；重新打开显示 Open a surface。
-- Files／Changes 里的 `cmd-t`／`cmd-w` 只经 `keys.json` 的 `mod:t3-files`／`mod:changes`：`t3-chrome.surface-menu` 在 `+` 下打开菜单，`t3-files.close`／`t3-chrome.close` 关闭活动标签而不关终端。Changes 自己没有命令，关标签由面板头那份 `t3-chrome` 接；它的 pane 关闭键绑 `t3-chrome.close:menu`，面板头接下后什么都不做，免得关掉背后的终端窗格。mod 的 `on_key_down` 不处理这两个键。标签右键只管理标签，不改变树内定位。
+- Files／Changes 里的 `cmd-t`／`cmd-w` 只经 `keys.json` 的 `mod:astra-files`／`mod:changes`：`astra-chrome.surface-menu` 在 `+` 下打开菜单，`astra-files.close`／`astra-chrome.close` 关闭活动标签而不关终端。Changes 自己没有命令，关标签由面板头那份 `astra-chrome` 接；它的 pane 关闭键绑 `astra-chrome.close:menu`，面板头接下后什么都不做，免得关掉背后的终端窗格。mod 的 `on_key_down` 不处理这两个键。标签右键只管理标签，不改变树内定位。
 - 标签溢出时用滚轮横滚，‹ › 照 T3 并排在标签条后、到头置灰；横滚与标签栏共用 `shared/scroll-strip.js`。
 - 没有 `tabs` 的旧记录（固定页时代的 `page`）不迁移，面板从空开始。Herdr 自带布局的 stack 没有 `panel-empty` 时，只显示页面，不存标签。
 - 文件树右键的 Insert 拒绝含控制字符的路径，保留 Copy path 作为手动入口。终端路径点击首版未完成：宿主没有链接／点击回调，不以覆盖终端或轮询文本替代。

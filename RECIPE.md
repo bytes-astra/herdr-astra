@@ -1,8 +1,8 @@
-# Herdr T3
+# Astra
 
 A calm, T3 Code-like window for Herdr App that saves your attention as agents multiply. The default Inbox keeps agents that need you as cards, folds busy ones into Working, and waits for you to Settle finished ones; new work brings them back. Lists offers Spaces + Agents instead. Both include your other machines and share names, pins and status marks. Slim tabs, framed panes and an Actions run button surround the work. Files has a right-hand space panel.
 
-![Herdr T3](preview.png)
+![Astra](preview.png)
 
 ## What you see
 
@@ -28,7 +28,7 @@ There is no title bar; terminal opacity is 0 and terminal padding `[8, 0]`. A pa
 
 ### Sidebar frame
 
-The brand bar leaves room for macOS's window buttons, then, as T3's sidebar trigger, a 28px button that hides the sidebar, then, 8 after it, the sidebar's one gap between icons, Herdr's app icon, as big as the sidebar button's icon, and a muted `Herdr` beside it, together a button that goes Home; it has one look, unlit at Home and on hover, and the name gives way whole when the bar is short. With the sidebar hidden the tab row starts at the same inset, so the toggle doesn't move; it is the icon alone and, as T3's collapsed sidebar, nothing else stands before the tabs: no brand. The row says nothing of the agents: their state is the sidebar's, and Herdr's own notice says when one needs the person. The brand bar has no mode button: `cmd-shift-l` and Layout Settings switch Lists and Inbox. The traffic lights are moved to sit centred on this bar, and, as T3's, the sidebar is never narrower than this bar's row, so in a narrow window `Herdr` ends where the Inbox filter button's icon below does. The footer holds Herdr Settings, Layout Settings (sliders), and Clean up (trash) in that order, 32px icon buttons 4px apart. Clean up runs `t3-tabs.cleanup`, which opens its dialog. The free space shows Undo, and a downloaded update adds an `Update` pill. Spec: [sidebar](docs/internals/specs/sidebar.md).
+The brand bar leaves room for macOS's window buttons, then, as T3's sidebar trigger, a 28px button that hides the sidebar, then, 8 after it, the sidebar's one gap between icons, Herdr's app icon, as big as the sidebar button's icon, and a muted `Herdr` beside it, together a button that goes Home; it has one look, unlit at Home and on hover, and the name gives way whole when the bar is short. With the sidebar hidden the tab row starts at the same inset, so the toggle doesn't move; it is the icon alone and, as T3's collapsed sidebar, nothing else stands before the tabs: no brand. The row says nothing of the agents: their state is the sidebar's, and Herdr's own notice says when one needs the person. The brand bar has no mode button: `cmd-shift-l` and Layout Settings switch Lists and Inbox. The traffic lights are moved to sit centred on this bar, and, as T3's, the sidebar is never narrower than this bar's row, so in a narrow window `Herdr` ends where the Inbox filter button's icon below does. The footer holds Herdr Settings, Layout Settings (sliders), and Clean up (trash) in that order, 32px icon buttons 4px apart. Clean up runs `astra-tabs.cleanup`, which opens its dialog. The free space shows Undo, and a downloaded update adds an `Update` pill. Spec: [sidebar](docs/internals/specs/sidebar.md).
 
 ### Inbox
 
@@ -124,7 +124,7 @@ A pane mod gets its own card only by opting in with `shared("<mod>.program") = {
 
 ### Tabs, navigation and closing
 
-Clicking a tab selects it, double-click renames, right-click opens its menu, dragging reorders (in Inbox only tabs without agents). Clicking the Inbox breadcrumb's space opens its menu (`280` wide, `10` scrollable rows below pinned New tab) with New tab (`t3-tabs.new:<space>`) and the current space's agents (with nested sub-agents) and non-agent terminal panes; right-clicking an item opens its agent or pane menu, and the pointer's `×` or `ctrl-d` on a row closes that pane through the usual confirmation. A no-agent tab entered from the strip keeps the space's last agent dimmed in the breadcrumb; after a new tab, the breadcrumb shows only the space until another agent is viewed: every way of opening a tab (`cmd-t`, Lists' `+`, New, a menu's New tab) runs `t3-tabs.new`.
+Clicking a tab selects it, double-click renames, right-click opens its menu, dragging reorders (in Inbox only tabs without agents). Clicking the Inbox breadcrumb's space opens its menu (`280` wide, `10` scrollable rows below pinned New tab) with New tab (`astra-tabs.new:<space>`) and the current space's agents (with nested sub-agents) and non-agent terminal panes; right-clicking an item opens its agent or pane menu, and the pointer's `×` or `ctrl-d` on a row closes that pane through the usual confirmation. A no-agent tab entered from the strip keeps the space's last agent dimmed in the breadcrumb; after a new tab, the breadcrumb shows only the space until another agent is viewed: every way of opening a tab (`cmd-t`, Lists' `+`, New, a menu's New tab) runs `astra-tabs.new`.
 
 Agent next/previous walks the selected mode's rows without wrapping; tab next/previous wraps through the displayed tabs. Closing the viewed agent's whole tab or last pane lands on Home in Inbox, on the space's last-viewed tab in Lists; background closes never navigate. Every layout close asks `hc get` first and closes at once only when the terminal holds its own shell; otherwise it asks `Close terminal "<name>"?` (`This stops the running process and clears its history.`).
 
@@ -151,9 +151,9 @@ Clicking a space switches to it; dragging reorders it within its machine (`space
 
 ### Go to, New, Clean up and Actions
 
-Go to (`cmd-p`) lists every pane, recent first, opening on the previous pane so `cmd-p`, Enter toggles back; Enter focuses across spaces, `ctrl-d` closes safely. New lists live spaces first (current first within the list) and then the Projects from `t3.projects` that aren't open. The always-on `t3-tabs` records Projects, and New shows one when its machine and folder have no live space. Pick a live space to open a tab at its current location. Pick a Project to reopen its folder on the original machine with `space.new`, keeping its explicit name. The platform modifier plus `1…9` picks rows. The footer creates a space, asking which machine when there are several. See [New](docs/internals/specs/dialogs.md#new) and [storage](docs/internals/storage.md).
+Go to (`cmd-p`) lists every pane, recent first, opening on the previous pane so `cmd-p`, Enter toggles back; Enter focuses across spaces, `ctrl-d` closes safely. New lists live spaces first (current first within the list) and then the Projects from `astra.projects` that aren't open. The always-on `astra-tabs` records Projects, and New shows one when its machine and folder have no live space. Pick a live space to open a tab at its current location. Pick a Project to reopen its folder on the original machine with `space.new`, keeping its explicit name. The platform modifier plus `1…9` picks rows. The footer creates a space, asking which machine when there are several. See [New](docs/internals/specs/dialogs.md#new) and [storage](docs/internals/storage.md).
 
-**Clean up** (`t3-tabs.cleanup`) opens a dialog that is also the confirmation, without leaving Inbox. Core-confirmed settled agents and non-agent shells at their prompts outside the current tab fold into one block giving their count and the spaces they empty, opened to list names by space; **Close** ends them, rechecking each and closing spaces emptied this way. Each program left behind, a non-agent terminal still running in a space where no agent is at work and that you're not in, is a card with its space, machine and foreground process: clicking goes there; its `Stop`, a word rather than an `×` because it doesn't ask, or `ctrl-d` on it, stops it at once. A program in a working space is in use and isn't listed. Counts and the spaces that close follow what's still live. The footer says what's skipped: the tab you're on, and programs in the space you're in. With neither, show a toast. See [Clean up](docs/internals/specs/dialogs.md#clean-up) and the [cleanup command](docs/internals/specs/tab-bar.md#t3-tabs-commands).
+**Clean up** (`astra-tabs.cleanup`) opens a dialog that is also the confirmation, without leaving Inbox. Core-confirmed settled agents and non-agent shells at their prompts outside the current tab fold into one block giving their count and the spaces they empty, opened to list names by space; **Close** ends them, rechecking each and closing spaces emptied this way. Each program left behind, a non-agent terminal still running in a space where no agent is at work and that you're not in, is a card with its space, machine and foreground process: clicking goes there; its `Stop`, a word rather than an `×` because it doesn't ask, or `ctrl-d` on it, stops it at once. A program in a working space is in use and isn't listed. Counts and the spaces that close follow what's still live. The footer says what's skipped: the tab you're on, and programs in the space you're in. With neither, show a toast. See [Clean up](docs/internals/specs/dialogs.md#clean-up) and the [cleanup command](docs/internals/specs/tab-bar.md#astra-tabs-commands).
 
 Actions are global. `▶` reruns the last action, its menu runs another and makes it primary, and a gear edits. An action has a Name, a Command, an optional Folder and icon, and Run in (Tab, Right or Down: a new tab or a split) via `terminal.open { argv: ["sh", "-c", command], name, place, folder? }`; the shell stays after it ends. Without a Folder it runs in the focused terminal's cwd, else the space folder.
 
@@ -161,7 +161,7 @@ Actions are global. `▶` reruns the last action, its menu runs another and make
 
 Putting away the viewed agent (Settle, Snooze, drag, sweep) goes Home by default, leaving the next choice to the person; Layout Settings can make it walk to the next card instead. Closing a viewed agent's whole tab still lands Home. `cmd-shift-h` or the brand bar's mark goes Home.
 
-Home is one local hidden space, in no Project, shared across machines, created on demand, found only by its remembered id or the exact name `Home\u200b`, and left out of every list. It holds one mod (`t3-home` by default) or a shell; if that shell starts an agent, the space becomes an ordinary one in place and the next Home is fresh.
+Home is one local hidden space, in no Project, shared across machines, created on demand, found only by its remembered id or the exact name `Home\u200b`, and left out of every list. It holds one mod (`astra-home` by default) or a shell; if that shell starts an agent, the space becomes an ordinary one in place and the next Home is fresh.
 
 Layout Settings (footer sliders or `cmd-shift-,`) has two pages. Home has exactly two stored preferences; Sidebar has Sidebar shows, Inbox or Lists, which reads and switches the layout's own sidebar stack as `cmd-shift-l` does and stores nothing:
 
@@ -180,25 +180,25 @@ Every control is a Tab stop clicked by Enter or Space, with a 2px inset `accent`
 
 | Key (`keys.json`, layout context) | Command / behavior |
 | --- | --- |
-| `cmd-shift-b` | `t3-tabs.details`, toggle details; sidebar uses its button |
-| `cmd-alt-b` | `t3-tabs.panel`, hide/restore the space panel |
-| `cmd-b` | `t3-tabs.toggle-sidebar` |
-| `cmd-shift-l` | `t3-tabs.sidebar`, Lists ↔ Inbox |
-| `cmd-shift-e` | `t3-tabs.files`, toggle Files |
-| `cmd-shift-s` | `t3-tabs.settle`, viewed Inbox agent/mod card only |
-| `cmd-shift-z` | `t3-tabs.undo`, while Undo is live |
-| `cmd-p` | `mod.open:t3-picker` |
-| `cmd-shift-r` / `ctrl-alt-r` | `t3-tabs.cleanup` |
-| `cmd-]` / `cmd-[` | `t3-tabs.next` / `prev`, agents, no wrap |
-| `cmd-w`, `ctrl-alt-shift-x` | `t3-tabs.close-tab` |
-| `cmd-shift-w`, `ctrl-alt-x` | `t3-tabs.close-pane` |
-| `cmd-shift-h` | `t3-tabs.home` |
-| `cmd-shift-,` | `t3-tabs.settings` |
-| `cmd-t`, `ctrl-alt-c` | `t3-tabs.new` (New at Home or with no space open) |
-| `ctrl-1…9`, `ctrl-alt-shift-1…9` | `t3-tabs.space:<n>`, spaces excluding Home |
-| `cmd-alt-]` / `[`, `ctrl-alt-shift-]` / `[` | `t3-tabs.space-next` / `space-prev` |
-| `cmd-1…9`, `ctrl-alt-1…9` | `t3-tabs.tab:<n>`, displayed tabs |
-| `cmd-shift-]` / `[`, `ctrl-tab` / `ctrl-shift-tab`, `ctrl-alt-]` / `[` | `t3-tabs.tab-next` / `tab-prev`, wrap |
+| `cmd-shift-b` | `astra-tabs.details`, toggle details; sidebar uses its button |
+| `cmd-alt-b` | `astra-tabs.panel`, hide/restore the space panel |
+| `cmd-b` | `astra-tabs.toggle-sidebar` |
+| `cmd-shift-l` | `astra-tabs.sidebar`, Lists ↔ Inbox |
+| `cmd-shift-e` | `astra-tabs.files`, toggle Files |
+| `cmd-shift-s` | `astra-tabs.settle`, viewed Inbox agent/mod card only |
+| `cmd-shift-z` | `astra-tabs.undo`, while Undo is live |
+| `cmd-p` | `mod.open:astra-picker` |
+| `cmd-shift-r` / `ctrl-alt-r` | `astra-tabs.cleanup` |
+| `cmd-]` / `cmd-[` | `astra-tabs.next` / `prev`, agents, no wrap |
+| `cmd-w`, `ctrl-alt-shift-x` | `astra-tabs.close-tab` |
+| `cmd-shift-w`, `ctrl-alt-x` | `astra-tabs.close-pane` |
+| `cmd-shift-h` | `astra-tabs.home` |
+| `cmd-shift-,` | `astra-tabs.settings` |
+| `cmd-t`, `ctrl-alt-c` | `astra-tabs.new` (New at Home or with no space open) |
+| `ctrl-1…9`, `ctrl-alt-shift-1…9` | `astra-tabs.space:<n>`, spaces excluding Home |
+| `cmd-alt-]` / `[`, `ctrl-alt-shift-]` / `[` | `astra-tabs.space-next` / `space-prev` |
+| `cmd-1…9`, `ctrl-alt-1…9` | `astra-tabs.tab:<n>`, displayed tabs |
+| `cmd-shift-]` / `[`, `ctrl-tab` / `ctrl-shift-tab`, `ctrl-alt-]` / `[` | `astra-tabs.tab-next` / `tab-prev`, wrap |
 
 Key labels follow Herdr's platform (`cmd` is Super off macOS). `cmd-d` stays Herdr's split. In Files, `cmd-t` opens the panel's `+` menu and `cmd-w` closes the active surface tab, never the terminal. With a popup or dialog owning the keyboard, the four close keys close the overlay instead.
 While Files has keyboard focus, the two pane-close keys only dismiss menus. Closing a terminal pane with these keys requires returning focus to the terminal.
@@ -207,51 +207,51 @@ While Files has keyboard focus, the two pane-close keys only dismiss menus. Clos
 
 ### Layout and mods
 
-Create `layouts/herdr-t3.json`, its preview `layouts/herdr-t3.svg`, the `mods/t3-*` folders and `keys.json`. Node ids are unique, and these structural ids stay stable because layout code looks them up:
+Create `layouts/astra.json`, its preview `layouts/astra.svg`, the `mods/astra-*` folders and `keys.json`. Node ids are unique, and these structural ids stay stable because layout code looks them up:
 
 ```text
-root: row, background=canvas, terminal_menu=t3-menu
+root: row, background=canvas, terminal_menu=astra-menu
 ├─ sidebar: column [256, min208, max480], chrome
-│  ├─ brand: t3-chrome [40]
+│  ├─ brand: astra-chrome [40]
 │  ├─ sidebar-lists: stack, active=inbox
-│  │  ├─ lists: column → spaces:t3-spaces / agents:t3-agents [equal, min90]
-│  │  └─ inbox: t3-inbox
-│  └─ sidebar-footer: t3-chrome {footer:true} [44]
+│  │  ├─ lists: column → spaces:astra-spaces / agents:astra-agents [equal, min90]
+│  │  └─ inbox: astra-inbox
+│  └─ sidebar-footer: astra-chrome {footer:true} [44]
 ├─ work: column, chrome
 │  ├─ work-view: stack, active=work-away
 │  │  ├─ work-away: column
 │  │  │  ├─ tabs-row: row [40], nonresizable
-│  │  │  │  ├─ tabs: t3-tabs [weight1]
-│  │  │  │  ├─ tabs-end: t3-tabs {part:"end",block:"tabs-end"} [self-sized]
-│  │  │  │  ├─ actions: t3-actions {block:"actions",details:true} [self-sized]
-│  │  │  │  ├─ window-end: t3-tabs {part:"window",block:"window-end"} [self-sized]
+│  │  │  │  ├─ tabs: astra-tabs [weight1]
+│  │  │  │  ├─ tabs-end: astra-tabs {part:"end",block:"tabs-end"} [self-sized]
+│  │  │  │  ├─ actions: astra-actions {block:"actions",details:true} [self-sized]
+│  │  │  │  ├─ window-end: astra-tabs {part:"window",block:"window-end"} [self-sized]
 │  │  │  │  └─ tabs-end-inset: row [12]
 │  │  │  ├─ work-body: row, padding[0,8], gap8
 │  │  │  │  └─ work-main: stack, active=main
-│  │  │  │     ├─ main: active tab, pane header=t3-pane [28, always, top]
+│  │  │  │     ├─ main: active tab, pane header=astra-pane [28, always, top]
 │  │  │  │     └─ home-main: same active-tab pane frame, no header
-│  │  │  └─ work-bottom-inset: row [8] → bar-measure:t3-tabs {part:"measure"}
+│  │  │  └─ work-bottom-inset: row [8] → bar-measure:astra-tabs {part:"measure"}
 │  │  └─ work-home: column (Home of one mod)
-│  │     ├─ home-row: t3-tabs {part:"home"} [40], window drag
+│  │     ├─ home-row: astra-tabs {part:"home"} [40], window drag
 │  │     └─ home-surface: active tab, background, no frame or header
 │  └─ status: workspace-status [28, hidden]
 └─ panel: column [weight1,min480,hidden], chrome
-   ├─ panel-head: t3-chrome {part:"panel"} [40], padding[0,12]
+   ├─ panel-head: astra-chrome {part:"panel"} [40], padding[0,12]
    ├─ panel-body: stack, active=panel-empty
-   │  ├─ files: t3-files
-   │  └─ panel-empty: t3-chrome {part:"surface-empty"}
-floating root: tabs-keys:t3-tabs {part:"keys"}, bottom/end, visually empty
+   │  ├─ files: astra-files
+   │  └─ panel-empty: astra-chrome {part:"surface-empty"}
+floating root: tabs-keys:astra-tabs {part:"keys"}, bottom/end, visually empty
 ```
 
-Sidebar, work and panel columns are `resizable:false` inside, keeping their outside dividers. `spaces` gets `{newMenu:"t3-new-menu"}`; `inbox` gets `{newMenu:"t3-new-menu",home:"t3-tabs.home",menu:"t3-menu"}`. `main` and `home-main` share the pane frame settings above. The floating `tabs-keys` copy owns commands, Home and per-space panel sync; other `t3-tabs` copies share navigation.
+Sidebar, work and panel columns are `resizable:false` inside, keeping their outside dividers. `spaces` gets `{newMenu:"astra-new-menu"}`; `inbox` gets `{newMenu:"astra-new-menu",home:"astra-tabs.home",menu:"astra-menu"}`. `main` and `home-main` share the pane frame settings above. The floating `tabs-keys` copy owns commands, Home and per-space panel sync; other `astra-tabs` copies share navigation.
 
-Required mods: `t3-chrome`, `t3-spaces`, `t3-agents`, `t3-inbox`, `t3-tabs`, `t3-pane`, `t3-home`, `t3-files`, `t3-new-menu`, `t3-picker`, `t3-actions`, `t3-menu`. Adapt the matching shipped mods where they exist. Inbox, Home and Files are new. Keep the shipped `workspace-status` and program artwork. UI icons are Lucide (24 grid, 1.75 stroke) in each mod's own `icons/`; Files' tree uses T3/Pierre shapes. A mod can't import outside its folder: shared modules live in `shared/` and `scripts/sync.sh` copies them.
+Required mods: `astra-chrome`, `astra-spaces`, `astra-agents`, `astra-inbox`, `astra-tabs`, `astra-pane`, `astra-home`, `astra-files`, `astra-new-menu`, `astra-picker`, `astra-actions`, `astra-menu`. Adapt the matching shipped mods where they exist. Inbox, Home and Files are new. Keep the shipped `workspace-status` and program artwork. UI icons are Lucide (24 grid, 1.75 stroke) in each mod's own `icons/`; Files' tree uses T3/Pierre shapes. A mod can't import outside its folder: shared modules live in `shared/` and `scripts/sync.sh` copies them.
 
 ### Install
 
-Install the required mods as real files (symlinked SVGs don't load), the layout and its SVG, and context-merged keys under `HERDR_APP_HOME` or `~/.config/herdr-app`; select with `layout.switch {"name":"herdr-t3"}`. `scripts/update.sh` (needs `jq`, `rsync`) validates the installed layout and keys, replaces owned mods, keeps theme, focus and stack choices and extra blocks, updates only extras and themes already installed, and merges keys with the repository winning, reporting replacements. Settings, pins and user wallpapers live outside replaced folders. `scripts/sync.sh` also writes the installed home and sibling standalone repositories.
+Install the required mods as real files (symlinked SVGs don't load), the layout and its SVG, and context-merged keys under `HERDR_APP_HOME` or `~/.config/herdr-app`; select with `layout.switch {"name":"astra"}`. `scripts/update.sh` (needs `jq`, `rsync`) validates the installed layout and keys, replaces owned mods, keeps theme, focus and stack choices and extra blocks, updates only extras and themes already installed, and merges keys with the repository winning, reporting replacements. Settings, pins and user wallpapers live outside replaced folders. `scripts/sync.sh` also writes the installed home and sibling standalone repositories.
 
-The wallpaper and the theme export (`extras/mods/t3-theme-export`, a zero-height `work` block writing `~/.cache/herdr-app-theme.json` for Pi) are opt-in; [extras usage](docs/user/extras.md) covers setup.
+The wallpaper and the theme export (`extras/mods/astra-theme-export`, a zero-height `work` block writing `~/.cache/herdr-app-theme.json` for Pi) are opt-in; [extras usage](docs/user/extras.md) covers setup.
 
 ### Herdr functions and programs
 
@@ -259,7 +259,7 @@ Mods use `spaces/panes/agents/terminals/focused/layout/settings/window/keys`, `r
 
 Programs run: `hc` (`label`, `get`, `machine ls/rm/add`); read-only `git` with `--no-optional-locks -c core.fsmonitor=false`; `sh`, `find`, `awk`, `base64`; `open` / `xdg-open` / `explorer`; for the wallpaper `osascript` / `zenity` and `sips` / ImageMagick. Each surface's spec lists its own.
 
-Terminal facts are labels (`settled`, `snoozed`), cross-mod facts and preferences are shared state, per-copy UI is `localStorage`, navigation and drafts stay in memory. [storage](docs/internals/storage.md) is the single source for every key, file and write rule; use its `shared/` helpers (store, labels, pins, layout settings). Commands other mods and scripts can call are listed in the [tab bar](docs/internals/specs/tab-bar.md#t3-tabs-commands) and [files](docs/internals/specs/files.md#commands) specs.
+Terminal facts are labels (`settled`, `snoozed`), cross-mod facts and preferences are shared state, per-copy UI is `localStorage`, navigation and drafts stay in memory. [storage](docs/internals/storage.md) is the single source for every key, file and write rule; use its `shared/` helpers (store, labels, pins, layout settings). Commands other mods and scripts can call are listed in the [tab bar](docs/internals/specs/tab-bar.md#astra-tabs-commands) and [files](docs/internals/specs/files.md#commands) specs.
 
 ## Watch out
 
@@ -277,7 +277,7 @@ At default sidebar width, search within Inbox and open a matching agent directly
 Record transitions at the default sidebar width. On returning from Home or switching between spaces with different panel states, the first frame showing the destination terminal has its final position, width and panel. On a cached file-tab switch, the selected tab, breadcrumb and preview identify the same file from the first frame.
 
 1. `wc -c RECIPE.md RECIPE.zh-CN.md`: each at most 60,000, same coverage, local links and preview resolve. `scripts/check.sh` prints `all checks passed` (after `scripts/sync.sh`, which also writes outside the repo): shared copies, mod checks and types, icons, overlays, render and update guards.
-2. `layout.switch {"name":"herdr-t3"}` succeeds and `herdr-app status` shows no missing mods or render warnings. In a separate demo window (`scripts/demo/stage.sh up`, `scene <name>`, `do herdr-app shot <file>`, `down`), whole-window screenshots at the default 256px sidebar, narrow, light, dark and zoomed show every region unclipped and the traffic lights in place.
+2. `layout.switch {"name":"astra"}` succeeds and `herdr-app status` shows no missing mods or render warnings. In a separate demo window (`scripts/demo/stage.sh up`, `scene <name>`, `do herdr-app shot <file>`, `down`), whole-window screenshots at the default 256px sidebar, narrow, light, dark and zoomed show every region unclipped and the traffic lights in place.
 3. Inbox: Settle, Un-settle, Undo, new work, pins from both modes, drag and sweep with cancel behave as described. The Settled header shows the label, count and fold chevron. Filter by space omits a shell-only space with no Inbox entries and retains a selected space after its last Inbox entry disappears. Putting away the viewed agent follows the preference. Background actions never navigate. The Settle key does nothing in Lists. With the sidebar hidden, navigation order, no-wrap and the 5s Undo still hold.
 4. Snooze of working and pinned agents, permission prompts, failure or a new viewed turn (also before Inbox has started), foreground and background expiry: Needs you, `Woke` and pins follow the rules; invalid Custom input keeps the dialog open; cancel changes nothing.
 5. The breadcrumb's current, held, away and fresh states, sub-agents and zoom agree with the lit card and focus. Closing active and background tabs, last and split panes lands where described, keeps unread neighbours and asks before stopping a program; close keys over an overlay never close the tab beneath.
