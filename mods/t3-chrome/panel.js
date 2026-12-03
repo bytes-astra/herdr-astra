@@ -18,9 +18,10 @@ function newBorn(space = activeSpaceId()) {
   return (globalThis.t3LastBorn = Math.max(Date.now(), globalThis.t3LastBorn, maxTab) + 1);
 }
 
-/** `space`'s tabs and the active one; Review's only where the extra is installed. */
+/** `space`'s tabs and the active one; Review's and Changes' only where the layout has their slot. */
 export function surfacesFor(space = activeSpaceId(), slots = panelSlots()) {
-  const kept = shared(KEY.panels)?.[space], tabs = (kept?.tabs ?? []).filter(t => t.id !== "review" || slots.includes("review"));
+  const kept = shared(KEY.panels)?.[space];
+  const tabs = (kept?.tabs ?? []).filter(t => (t.id !== "review" || slots.includes("review")) && (t.id !== "changes" || slots.includes("changes")));
   return { tabs, active: tabs.some(t => t.id === kept?.active) ? kept.active : tabs[0]?.id ?? null };
 }
 
@@ -61,7 +62,7 @@ function sizeWindowEnd(open, space, force = false) {
   if (force || end.size?.px !== px) run("layout.resize", { id: "window-end", px });
 }
 
-const slot = (active) => active === "review" ? "review" : active ? "files" : "panel-empty";
+const slot = (active) => active === "review" || active === "changes" ? active : active ? "files" : "panel-empty";
 
 // The active space's record, only its fields: what an older build kept beside them goes at the first write.
 function save(want) {
@@ -87,7 +88,7 @@ export function activateSurface(id, keepDetails = false) {
   return true;
 }
 
-/** "files" or "review" added, or picked if it's there. In Herdr's own layout, its page shown. */
+/** A page the layout has ("files", "review", "changes") added, or picked if it's there. In Herdr's own layout, its page shown. */
 export function showPage(page, keepDetails = false) {
   const s = panelState();
   if (!s.pages.includes(page)) return false;

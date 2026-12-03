@@ -2,6 +2,10 @@
 
 [English](CHANGELOG.md) · 中文
 
+## 2026-12-04
+
+- 布局在 space 面板里放了 `changes` 块时，Herdr 自带的 Changes 现在是一个 surface：+ → Changes（或按 C）打开成可关闭的标签，`cmd-t` 和 `cmd-w` 在这里与 Files、Review 里一样。`herdr-t3` 布局没有这个块，行为不变。
+
 ## 2026-11-27
 
 - git 输出其他语言时（例如装了语言包的 Ubuntu），Spaces 列表不再反复检查 Git 之外的目录是不是仓库（#16）。之前 Herdr 在前台时每分钟问一遍，切回 Herdr 时全部一起问。原因是它只认英文的「not a git repository」。

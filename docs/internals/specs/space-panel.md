@@ -23,8 +23,8 @@ On a layout jump to a known space, restore the destination's panel slot, visibil
 ## Surface menu
 
 - `+`'s menu: left-aligned, 6 below; opened by keyboard, it computes the same position from the head's width and scroll. 220 wide, rows × 28 + 8 high; rows from t3-tokens「菜单行」.
-- Rows: Files (F), Review (R) when installed. Letters pick, arrows skip greyed rows, Enter runs; letters with modifiers, or with an input focused, pass through. Review greyed with its reason when unavailable; no "checking" flash.
-- In Files or Review, `cmd-t` opens this menu under `+` and `cmd-w` closes the active tab, never the terminal: both through `keys.json`'s `mod:t3-files` / `mod:review` contexts (`t3-chrome.surface-menu`, `t3-files.close`, `review.close`), not `on_key_down`.
+- Rows: Files (F), Review (R) when installed, Changes (C) where the layout has its slot. Letters pick, arrows skip greyed rows, Enter runs; letters with modifiers, or with an input focused, pass through. Review greyed with its reason when unavailable; no "checking" flash.
+- In Files, Review or Changes, `cmd-t` opens this menu under `+` and `cmd-w` closes the active tab, never the terminal: both through `keys.json`'s `mod:t3-files` / `mod:review` / `mod:changes` contexts (`t3-chrome.surface-menu`, `t3-files.close`, `review.close`, `t3-chrome.close`), not `on_key_down`. Changes has no menus of its own, so its pane-close keys bind `t3-chrome.close:menu`, which the head takes and leaves at that.
 
 ## Empty page
 
@@ -34,7 +34,7 @@ On a layout jump to a known space, restore the destination's panel slot, visibil
 
 ## Tabs and their lifecycle
 
-- No fixed pages: one tab per file, at most one generic Files and one Review.
+- No fixed pages: one tab per file, at most one generic Files and one Review, and Changes where the layout has its slot. Without the slot there is no Changes tab and no Changes page, whatever the saved tabs say.
 - `+` Files adds or selects the full-width tree. Opening a file replaces generic Files, or selects the file's existing tab.
 - All file tabs share one tree. Selecting a tab bumps its `reveal`: Files clears the search and reveals the file. Opening a file from the tree or search results isn't a selection and keeps the search.
 - Close with `×` or a middle click. Closing the active tab picks the right neighbour, else the left; closing another keeps the active one. Closing the last hides the panel; reopening shows the empty page.

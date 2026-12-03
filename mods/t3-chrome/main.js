@@ -22,8 +22,9 @@ import { keycap } from "./palette.js";
 import { alpha } from "./color.js";
 
 // The space panel's surfaces (docs/adr/0017) that aren't a file: their names and icons. Review wears pulls.review's own mark,
-// as the Review bar does: a review, not a git command. In its colors, so an image.
-const PAGES = { files: ["Files", "folder-tree"], review: ["Review", "pulls-review", true] };
+// as the Review bar does: a review, not a git command. In its colors, so an image. Changes wears Herdr's own Changes mark, in
+// this mod's copy at the panel's stroke (t3-tokens P4).
+const PAGES = { files: ["Files", "mods/t3-chrome/icons/folder-tree.svg"], review: ["Review", "mods/t3-chrome/icons/pulls-review.svg", true], changes: ["Changes", "mods/t3-chrome/icons/changes.svg"] };
 // The surface menus: as wide as t3-menu's, as tall as their rows and their 4 in (docs/internals/t3-tokens.md「菜单行」).
 const MENU_W = 220, menuHeight = (rows) => rows * MENU_ROW + 8;
 const zoomOf = () => Number(settings()?.zoom) || 1;
@@ -53,8 +54,10 @@ export default class WorkspaceChrome extends View {
       // Only where Review is offered: whether it can read where the tab works (panel.js reviewRepo), again as that moves (render).
       if (props()?.part !== "surface-context") this.probeReview(cx);
     }
-    // The panel's cmd-t (keys.json mod:t3-files and mod:review): + 's menu, under +. Only the head's copy listens.
-    if (props()?.part === "panel") cx.spawn(async () => { for (;;) if (await nextCommand() === "surface-menu") this.openSurfaceMenu(null); });
+    // The panel's cmd-t (keys.json mod:t3-files, mod:review and mod:changes): + 's menu, under +. Only the head's copy listens.
+    // Changes has no command of its own: its cmd-w closes the active tab here, and its pane-close keys (`close:menu`) end here
+    // too, so they never reach the terminal pane behind it.
+    if (props()?.part === "panel") cx.spawn(async () => { for (;;) { const c = await nextCommand(); if (c === "surface-menu") this.openSurfaceMenu(null); else if (c === "close") closeSurface(); } });
     if (!props()?.footer && !props()?.part) {
       this.alignLayout(cx);
       // The brand copy stays alive with the sidebar hidden; no redraw is needed until a zoom or the name's width changes the file.
@@ -217,7 +220,7 @@ export default class WorkspaceChrome extends View {
   // + 's menu: under its press, else (the panel's cmd-t) under where + stands: the head's mod ends its padding in from the
   // window's right, + after the tabs as the strip has them scrolled. A popup's `at` is in zoomed px.
   openSurfaceMenu(press) {
-    const z = zoomOf(), rows = panelState().pages.includes("review") ? 2 : 1;
+    const z = zoomOf(), pages = panelState().pages, rows = 1 + (pages.includes("review") ? 1 : 0) + (pages.includes("changes") ? 1 : 0);
     let at = hang(press, 0, { align: "start", gap: 6 }).at;
     if (!at && this.headW) {
       const root = layout(), high = layoutNode(root, "panel-head")?.size?.px ?? 40;
@@ -238,11 +241,11 @@ export default class WorkspaceChrome extends View {
     const widths = this.surfaceWidths;
     for (const id of Object.keys(widths)) if (!s.tabs.some(tab => tab.id === id)) delete widths[id];
     const page = (tab) => {
-      const id = tab.id, [label, art, colored] = PAGES[id] ?? [tab.path?.split("/").at(-1) ?? id, "folder-tree"], on = s.active === id, key = `surface-${id}`;
+      const id = tab.id, [label, art, colored] = PAGES[id] ?? [tab.path?.split("/").at(-1) ?? id, "mods/t3-chrome/icons/folder-tree.svg"], on = s.active === id, key = `surface-${id}`;
       const icon = tab.folder ? svg("mods/t3-chrome/icons/folder-tree.svg").size(12).text_color(t.dim)
         : tab.path ? pierreFileIcon(t, "mods/t3-chrome", tab.path, 12)
-        : colored ? image(`mods/t3-chrome/icons/${art}.svg`).size(12).opacity(on ? 1 : 0.7)
-        : svg(`mods/t3-chrome/icons/${art}.svg`).size(12).text_color(t.dim);
+        : colored ? image(art).size(12).opacity(on ? 1 : 0.7)
+        : svg(art).size(12).text_color(t.dim);
       // As T3's: same names aren't told apart. Shared with the tab bar's (tab.js); selecting and the measured width are the head's own.
       return closableTab(this, t, key, { mod: "mods/t3-chrome", label, icon, active: on, maxW: 144, mark: id === "review" ? mark : null, close: () => closeSurface(id),
         menu: () => openOverlay({ mod: "t3-chrome", kind: "popup", width: MENU_W, height: menuHeight(tab.path ? 5 : 4), props: { part: "surface-context", space: space?.id, target: id, born: tab.born } }) }, el => el
@@ -295,6 +298,7 @@ export default class WorkspaceChrome extends View {
     ] : [
       { label: "Files", key: "f", icon: "mods/t3-chrome/icons/folder-tree.svg", act: () => showPage("files") },
       ...(s.pages.includes("review") ? [{ label: "Review", key: "r", icon: image("mods/t3-chrome/icons/pulls-review.svg").size(16), disabled: Boolean(this.reviewReason), reason: this.reviewReason, act: () => showPage("review") }] : []),
+      ...(s.pages.includes("changes") ? [{ label: "Changes", key: "c", icon: "mods/t3-chrome/icons/changes.svg", act: () => showPage("changes") }] : []),
     ];
     const choose = (i, cx) => {
       // The popup's tab can disappear or be reopened before a repaint; its path isn't its instance.

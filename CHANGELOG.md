@@ -2,6 +2,10 @@
 
 English · [中文](CHANGELOG.zh-CN.md)
 
+## 2026-12-04
+
+- A layout that puts a `changes` block in the space panel now offers Herdr's own Changes as a surface: + → Changes (or C) opens it as a closable tab, and `cmd-t` and `cmd-w` work there as in Files and Review. The `herdr-t3` layout has no such block and is unchanged.
+
 ## 2026-11-27
 
 - When git speaks another language (Ubuntu with a language pack), the Spaces list no longer asks again, every minute while Herdr is in front and all at once when you come back to it, whether each folder outside Git is a repo (#16). It used to understand git's "not a git repository" only in English.

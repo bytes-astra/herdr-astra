@@ -166,6 +166,13 @@
     "cmd-shift-w": "review.close:menu",
     "ctrl-alt-x": "review.close:menu"
   },
+  "mod:changes": {
+    "cmd-t": "t3-chrome.surface-menu",
+    "cmd-w": "t3-chrome.close",
+    "ctrl-alt-shift-x": "t3-chrome.close",
+    "cmd-shift-w": "t3-chrome.close:menu",
+    "ctrl-alt-x": "t3-chrome.close:menu"
+  },
   "mod:asciicn-wallpaper": {
     "cmd-w": "overlay.close",
     "ctrl-alt-shift-x": "overlay.close",

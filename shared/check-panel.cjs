@@ -104,6 +104,19 @@ const tabs = () => p.panelState().tabs.map(t => (t.id === p.panelState().active 
     assert.deepEqual([...saved['t3.panels'].a.tabs.map(t => t.id)], ['review']);
     assert.equal(saved['t3.panels'].a.active, 'review');
   }
+  // Changes: its own slot where the layout has it; without the slot, no tab and no page.
+  {
+    ui.space = 'a'; ui.slots = ['files', 'changes', 'panel-empty']; ui.open = false; ui.wide = false; ui.page = 'panel-empty';
+    saved['t3.panels'].a = { open: false, wide: false, active: null, tabs: [] };
+    p.togglePanel(); assert.equal(p.showPage('changes'), true);
+    assert.deepEqual([ui.open, ui.page, tabs()], [true, 'changes', '*changes']);
+    p.activateSurface('changes'); assert.deepEqual([ui.page, tabs()], ['changes', '*changes']);
+    p.closeSurface('changes'); assert.deepEqual([ui.open, ui.page, tabs()], [false, 'panel-empty', '']);
+    // A record that kept a Changes tab from a layout that had the slot: gone where the layout doesn't have it.
+    saved['t3.panels'].a = { open: true, wide: false, active: 'changes', tabs: [{ id: 'changes', born: 1 }] };
+    ui.slots = ['files', 'panel-empty'];
+    assert.equal(tabs(), ''); assert.equal(p.showPage('changes'), false); assert.equal(ui.page, 'panel-empty');
+  }
   // Herdr's own layout docks Review in its stack: a page shown, the panel put away; no tabs kept.
   ui.slots = ['review']; ui.open = false; ui.space = 'b'; const before = JSON.stringify(saved['t3.panels'].b);
   assert.equal(p.openReview({ ...pick, space: 'b' }), 'opened');
