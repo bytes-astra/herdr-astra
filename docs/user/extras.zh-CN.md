@@ -4,12 +4,6 @@
 
 不属于布局本身，安装时也不会被复制；需要的话手动添加。
 
-## pulls.review
-
-`extras/mods/pulls-review` 和 `extras/mods/review` 为 space 面板添加 Review，使用[我的 pulls.review fork](https://github.com/JinJieBeWater/pulls.review/tree/multi-repo)（`jin.review`）。安装两个 mod，`scripts/update.sh` 加入 review 渲染位。在 Herdr T3 用 + → Review 或 `cmd-shift-g` 打开唯一可关闭标签；布局默认没有 Review 栏，可以自己加；旧纯开关栏自动收成零宽。切换保留范围／组／文件／阅读位置，关闭重加回默认范围。在页内工具栏选择 Changes、Uncommitted、Outgoing、Incoming 或 Commits，与 Files 独立；树保留已看框，并和 Files 共用拖进终端及右键操作，不改当前文件和已看状态。已删除文件只能 Copy path、不能拖动；子组行两者都没有。Herdr 自带布局里的 Review 栏仍用数量打开所选 diff。阅读操作和资源边界见[指南](guide.zh-CN.md)。
-
-Review 跟随你的主题，包括 Graphite 等主题里带透明度的复选框颜色。吸顶文件头保留不透明底色，滚动的代码不会透出并和文件名重叠。
-
 ## 给 Pi 用的主题导出
 
 `extras/mods/t3-theme-export` 是 [pi-herdr-theme](https://github.com/JinJieBeWater/pi-stuff/tree/main/packages/pi-herdr-theme) 在 Herdr 这一侧的部分。pi-herdr-theme 是[我的 Pi 配置](https://github.com/JinJieBeWater/pi-stuff)里的一个 Pi 扩展，让 Pi 的配色跟着 Herdr 走。这个 mod 没有界面：Herdr 实际显示的颜色一变（设置页点选、布局主题、系统明暗、内置预设都算），它就把 `{ "name", "colors" }` 写到 `~/.cache/herdr-app-theme.json`；扩展监听这个文件，重新生成 Pi 主题。两边都要装：把目录复制进 `~/.config/herdr-app/mods/`，再让你的 Herdr agent 在这个布局的 `work` 列末尾加一次 `{ "id": "theme-export", "type": "block", "size": { "px": 0 }, "content": { "mod": "t3-theme-export" } }`。不要设成隐藏，隐藏的块不会启动。它只在放了这个块的布局里运行：切到其他布局后 Pi 保持原来的颜色，想跟随就在那个布局里也加上。`scripts/update.sh` 更新这个布局时会保留这个块。
@@ -62,6 +56,6 @@ Apply 未能完成时，卡片保持打开，底部写明原因：处理后再�
 
 ## 透明布局
 
-`extras/layouts/herdr-t3-blur.json` 是这套布局的透明版：窗口开毛玻璃，canvas 透明，侧栏、工作区、标签行和面板都不再铺自己的底色，明暗各用一套玻璃主题。它的 space 面板还把 Herdr 自带的 Changes 作为一个 surface：`+` → Changes（或按 C）打开成可关闭的标签，`cmd-t` 和 `cmd-w` 在这里与 Files、Review 里一样。
+`extras/layouts/herdr-t3-blur.json` 是这套布局的透明版：窗口开毛玻璃，canvas 透明，侧栏、工作区、标签行和面板都不再铺自己的底色，明暗各用一套玻璃主题。它的 space 面板还把 Herdr 自带的 Changes 作为一个 surface：`+` → Changes（或按 C）打开成可关闭的标签，`cmd-t` 和 `cmd-w` 在这里与 Files 里一样。
 
 把布局复制进 `~/.config/herdr-app/layouts/`，把两套玻璃主题复制进 `~/.config/herdr-app/themes/`，再在 Herdr 里选这套布局。`scripts/update.sh` 只写 `herdr-t3.json` 这一个布局，不会动它，但会把它用到的 mod 更新到最新。Changes 用的是 Herdr 自带的 `changes` mod。

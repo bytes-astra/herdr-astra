@@ -1,7 +1,0 @@
-{
-  "private": true,
-  "description": "Only what scripts/vendor.sh bundles into the mods; nobody installing the layout needs it.",
-  "devDependencies": {
-    "get-east-asian-width": "1.7.0"
-  }
-}

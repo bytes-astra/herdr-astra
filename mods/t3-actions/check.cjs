@@ -29,7 +29,7 @@ const env = {
   // project.js stays out of the bundle (its tint() is button.js's name); Clean up only places its mark.
   projectMark: () => element("mark"),
 };
-const source = ["color.js", "button.js", "store.js", "tip.js", "measured-text.js", "focus.js", "trigger.js", "list.js", "menu-row.js", "open-in.js", "terminal-context.js", "surfaces.js", "panel.js", "submenu.js", "popup-menu.js", "titlebar.js", "review-git.js", "review-menu.js", "review-scope.js", "details-popup.js", "actions.js", "workspace-details.js", "review-details.js", "program.js", "tree.js", "dialog.js", "clean-up.js", "main.js"].map(file => fs.readFileSync(path.join(__dirname, file), "utf8")).join("\n").replace("const DISABLED = 0.64;", "const DISABLED = 0.64;\nconst drawButton = button;")
+const source = ["color.js", "button.js", "store.js", "tip.js", "measured-text.js", "focus.js", "trigger.js", "list.js", "menu-row.js", "open-in.js", "terminal-context.js", "surfaces.js", "panel.js", "submenu.js", "popup-menu.js", "titlebar.js", "details-popup.js", "actions.js", "workspace-details.js", "program.js", "tree.js", "dialog.js", "clean-up.js", "main.js"].map(file => fs.readFileSync(path.join(__dirname, file), "utf8")).join("\n").replace("const DISABLED = 0.64;", "const DISABLED = 0.64;\nconst drawButton = button;")
   .replace(/^import .*;\r?\n/gm, "").replace("export default class", "globalThis.Mod = class").replace(/^export (?=(?:async\s+)?function\b|const\b|class\b)/gm, "");
 let held = null;
 const cx = { notify() {}, stop_propagation() {}, spawn: (fn) => jobs.push(fn), focus_handle: () => { const h = { focus() { held = h; }, is_focused: () => held === h }; return h; }, timer: { every: () => ({ cancel() {} }), after: (_ms, f) => (f(cx), { cancel() {} }) } };
@@ -235,7 +235,7 @@ delete state["t3-tabs.compact"];
     env.terminals = () => liveTerms;
     env.spaces = () => [
       { id: "s-h", name: "herdling", tabs: [{ id: "t-h1" }, { id: "t-h2" }] },
-      { id: "s-p", name: "pulls.review", tabs: [{ id: "t-p" }] },
+      { id: "s-p", name: "scratch", tabs: [{ id: "t-p" }] },
       { id: "s-a", name: "api", tabs: [{ id: "t-a" }] },
     ];
     const open = (p) => load({ actions: "clean-up", overlay: "cu-main", command: { name: "t3-tabs.cleanup-now:1" },
@@ -243,7 +243,7 @@ delete state["t3-tabs.compact"];
         { pane: "p-agent", terminal: "t-ag", name: "Notarize release build", space: "herdling", spaceId: "s-h", machine: null, program: piProg },
       ],
       shells: [
-        { pane: "p-zsh", terminal: "t-z", name: "zsh", space: "pulls.review", spaceId: "s-p", machine: null, program: null },
+        { pane: "p-zsh", terminal: "t-z", name: "zsh", space: "scratch", spaceId: "s-p", machine: null, program: null },
       ],
       cards: [
         { pane: "p-dev", name: "Dev server", space: "herdling", spaceId: "s-h", machine: null, process: "node", program: null },
@@ -259,7 +259,7 @@ delete state["t3-tabs.compact"];
     const settledShelf = find(tree, "clean-up-settled");
     const shellsShelf = find(tree, "clean-up-shells");
     assert.ok(["Settled", "1"].every((w) => strings(settledShelf).includes(w)), "Settled shelf with count");
-    assert.ok(["Idle shells", "1", "closes pulls.review"].every((w) => strings(shellsShelf).includes(w)), "Idle shells shelf, its count and the spaces it closes");
+    assert.ok(["Idle shells", "1", "closes scratch"].every((w) => strings(shellsShelf).includes(w)), "Idle shells shelf, its count and the spaces it closes");
     assert.equal(find(tree, "clean-up-settled-p-agent"), null, "Settled folded until opened");
     assert.equal(find(tree, "clean-up-shell-p-zsh"), null, "Idle shells folded until opened");
     // Both shelves non-empty: per-shelf Close buttons shown in one 54px column, footer says "Close all 2".
@@ -304,7 +304,7 @@ delete state["t3-tabs.compact"];
     assert.equal(settledRow.items[4].style.accessibility_label, "Close Notarize release build");
     assert.equal(settledRow.items[4].style.text_color, theme.dim, "row Close is quiet dim at rest");
     assert.equal(settledRow.items[4].style.w, 54, "Settled row Close uses fixed 54px width");
-    assert.ok(["zsh", "pulls.review", "Close"].every((w) => strings(shellRow).includes(w)), "opened shell row shows name, space and Close at rest");
+    assert.ok(["zsh", "scratch", "Close"].every((w) => strings(shellRow).includes(w)), "opened shell row shows name, space and Close at rest");
     assert.ok(shellRow.items[1].items.some((c) => c?.kind === "svg" && c.source === "mods/t3-actions/icons/terminal.svg"), "shell row column 2 is terminal icon");
     assert.equal(shellRow.items[4].key, "clean-up-close-pane-p-zsh", "shell row column 5 is always-visible Close button");
     assert.equal(shellRow.items[4].style.w, 54, "Idle shells row Close uses fixed 54px width");
@@ -488,14 +488,14 @@ delete state["t3-tabs.compact"];
       const v = open({
         overlay: "cu-live",
         settled: [{ pane: "p-agent", terminal: "t-ag", name: "Notarize", space: "herdling", spaceId: "s-h", machine: null, program: piProg }],
-        shells: [{ pane: "p-zsh", terminal: "t-z", name: "zsh", space: "pulls.review", spaceId: "s-p", machine: "vps", program: null }],
+        shells: [{ pane: "p-zsh", terminal: "t-z", name: "zsh", space: "scratch", spaceId: "s-p", machine: "vps", program: null }],
         cards: [{ pane: "p-dev", name: "Dev server", space: "herdling", spaceId: "s-h", machine: null, process: "node", program: null }],
       });
       let tr = v.render(cx);
       assert.ok(strings(find(tr, "clean-up-settled")).includes("1") && strings(find(tr, "clean-up-shells")).includes("1"), "both shelves live while settled and unfocused");
       // Shelf head right-side note truncates right-aligned instead of overflowing with flex_none.
       const shellsItems = find(tr, "clean-up-shells").items;
-      const side = shellsItems.find((el) => el?.items?.includes?.("closes pulls.review"));
+      const side = shellsItems.find((el) => el?.items?.includes?.("closes scratch"));
       assert.deepEqual([Boolean(side.style.flex_1), side.style.min_w, Boolean(side.style.truncate), Boolean(side.style.text_right), side.style.flex_none],
         [true, 0, true, true, undefined], "closes note shrinks and truncates cleanly inside 512px");
       // Shell row shows remote machine + server.svg and caps space width before the fixed Close button.
@@ -651,7 +651,7 @@ delete state["t3-tabs.compact"];
 {
   // Details: what it does, not how it's drawn.
   const source = { space: "s", tab: "b", terminal: "t9", folder: "/captured", machine: null };
-  const panelLayout = () => ({ id: "root", children: [{ id: "work" }, { id: "panel", children: [{ id: "panel-body", children: [{ id: "files" }, { id: "review" }, { id: "panel-empty" }] }] }] });
+  const panelLayout = () => ({ id: "root", children: [{ id: "work" }, { id: "panel", children: [{ id: "panel-body", children: [{ id: "files" }, { id: "changes" }, { id: "panel-empty" }] }] }] });
   env.panes = () => [{ terminal: "t9", tab: "b", cwd: "/captured" }];
   env.spaces = () => [{ id: "s", active: true, machine: null, folder: "/space", tabs: [{ id: "b", active: true }] }];
   env.focused = () => ({ space: "s", tab: "b", terminal: "t9", cwd: "/captured" });
@@ -733,7 +733,7 @@ delete state["t3-tabs.compact"];
   }
 
   // What shows: only what's hidden is kept; Reset shows all; with nothing shown, a way back.
-  state["t3-actions.detailsItems"] = { environment: false, openIn: false, scripts: false, review: false };
+  state["t3-actions.detailsItems"] = { environment: false, openIn: false, scripts: false };
   assert.ok(find(details.render(), "details-choose-items") && !find(details.render(), "details-context"));
   const items = load({ actions: "details-items", source, details: "details" });
   fire(find(items.render(), "details-item-openIn"), "on_click", {}, cx);
@@ -741,188 +741,14 @@ delete state["t3-tabs.compact"];
   fire(find(items.render(), "details-items-reset"), "on_click", {}, cx);
   assert.deepEqual(plain(state["t3-actions.detailsItems"]), {});
 
-  // The Review row's end names the range a Review tab shows; a closed tab's isn't claimed.
-  assert.equal(find(details.render(), "details-review-scope-slot"), null, "no Review shown: nothing named");
-  state["t3.panels"] = { s: { tabs: [{ id: "review", born: 5 }], active: "review", open: true } };
-  state["review.shown"] = { s: { root: "/captured", page: "/worktree", born: 5 } };
-  assert.deepEqual(strings(find(details.render(), "details-review-scope-slot")), ["Uncommitted"]);
-  state["review.shown"] = { s: { root: "/captured", page: "/commit/1a2b3c", label: "fix: keep", born: 4 } };
-  assert.equal(find(details.render(), "details-review-scope-slot"), null, "a closed Review tab's range");
-  // Its main half shows Review, asking for nothing: the tab shows what it shows, or its default.
-  const asked = state.review; calls.length = 0;
-  fire(find(details.render(), "details-review"), "on_click", {}, cx);
-  assert.ok(calls.some(([name, a]) => name === "layout.select" && a.child === "review") && state.review === asked);
-  // Its chevron: the range menu, under the row, as wide.
-  fire(find(details.render(), "details-review-more"), "on_mouse_down:left", { bounds: { x: 900, y: 180, width: 32 * zoom, height: 32 * zoom } }, cx);
-  fire(find(details.render(), "details-review-more"), "on_click", {}, cx);
-  assert.deepEqual([overlays.at(-1).props.actions, overlays.at(-1).width], ["review-scope", 262]);
   delete state["t3-actions.menuClosed"];
-}
-{
-  // The range menu: Review's rows, none checked before Review has shown one; a pick shows Review and asks it for that range.
-  env.layout = () => ({ id: "root", children: [{ id: "work" }, { id: "panel", children: [{ id: "panel-body", children: [{ id: "files" }, { id: "review" }, { id: "panel-empty" }] }] }] });
-  env.exec = async (_cmd, args) => args.includes("--show-toplevel") ? { code: 0, stdout: "/repo\n" } : { code: 0, stdout: "" };
-  delete state["review.shown"]; delete state["t3.panels"];
-  const source = { space: "s", tab: "b", terminal: "t9", folder: "/captured" };
-  const open = async (shown) => {
-    state["review.shown"] = shown;
-    jobs.length = 0;
-    const range = load({ actions: "review-scope", source, details: "parent", parents: ["parent"], overlay: "quick", at: { x: 600, y: 220 } });
-    await jobs.shift()(cx);
-    Object.assign(range.scope, { scopeGit: { root: "/repo", branch: "feature", base: "main", baseRef: "main", unmerged: 2, changed: 0 },
-      picks: { commits: [{ sha: "abc123", subject: "fix: focused review", time: 1 }], unpushed: [] }, refs: [], scopeRoot: "/repo", scopeBase: null });
-    return range;
-  };
-  const label = (range, id) => find(range.render(), id).style.accessibility_label;
-  // Nothing read yet: Review's rows at once, their counts' places blank, no note while it reads; the keys already work.
-  {
-    jobs.length = 0;
-    const first = load({ actions: "review-scope", source, details: "parent", parents: ["parent"], overlay: "q0", at: { x: 600, y: 220 } });
-    assert.equal(find(first.render(), "details-range-note"), null, "no note while it reads");
-    assert.ok(find(first.render(), "scope-changes") && find(first.render(), "scope-uncommitted"), "the rows' names at once");
-    assert.notEqual(find(first.render(), "scope-uncommitted").style.opacity, 0.64, "not greyed as empty: not read yet");
-    fire(find(first.render(), "details-range-menu"), "on_key_down", { key: "down", keystroke: "down" }, cx);
-    assert.equal(first.scope.scopeAt, 0, "↓ works while it reads");
-    first.close(); jobs.length = 0;
-  }
-  let range = await open(undefined);
-  // Another popup of the mod's (Herdr runs them in one runtime): opened again on this space, the range menu reads where it
-  // read last at once, and checks that behind it.
-  const another = (scope, p) => { scope.props = () => p; const m = new scope.Mod(); m.init(p, cx); m.testScope = scope; return m; };
-  {
-    jobs.length = 0;
-    const again = another(range.testScope, { actions: "review-scope", source, details: "parent", parents: ["parent"], overlay: "q1", at: { x: 600, y: 220 } });
-    assert.equal(again.scope.root, "/repo", "the repository it read last, before asking again");
-    assert.ok(jobs.length > 0, "and it asks again");
-    again.close(); jobs.length = 0;
-  }
-  // Details opening reads the range menu's repository and counts, so a first opening has them.
-  {
-    const asked = [], was = env.exec;
-    jobs.length = 0;
-    const card = load({ actions: "details", source: { ...source, machine: null }, overlay: "dq", at: { x: 700, y: 40 } });
-    card.testScope.exec = async (cmd, args, opts) => { asked.push(args.join(" ")); return was(cmd, args, opts); };
-    for (let i = 0; i < 20 && jobs.length; i++) await jobs.shift()(cx);
-    assert.ok(asked.some(a => a.includes("--show-toplevel")), "where Review reads, asked as Details opens");
-    assert.ok(asked.some(a => a.includes("status")), "and its counts");
-    const menu = another(card.testScope, { actions: "review-scope", source, details: "dq", parents: ["dq"], overlay: "q2", at: { x: 600, y: 220 } });
-    assert.equal(menu.scope.root, "/repo", "its menu, opened after, starts where Details read");
-    menu.close(); jobs.length = 0;
-  }
-  assert.ok(!label(range, "scope-uncommitted").endsWith(", shown") && !label(range, "scope-changes").endsWith(", shown"), "nothing claimed shown");
-  assert.notEqual(find(range.render(), "scope-uncommitted").style.bg, theme.selected, "nothing lit on opening");
-  state["t3.panels"] = { s: { tabs: [{ id: "review", born: 9 }], active: "review", open: true } };
-  range = await open({ s: { root: "/repo", page: "/worktree", born: 9 } });
-  assert.ok(label(range, "scope-uncommitted").endsWith(", shown"));
-  assert.equal(find(range.render(), "scope-uncommitted").style.opacity, undefined, "the range shown isn't greyed at nothing");
-  const closed = []; range.testScope.closeOverlay = id => closed.push(id);
-  fire(find(range.render(), "scope-changes"), "on_click", {}, cx);
-  const born = state["t3.panels"].s.tabs.find(t => t.id === "review").born;
-  assert.deepEqual([state.review.page, state.review.root, state.review.born, state.review.analyze], ["/branch/feature", "/repo", born, true], "for the Review tab shown, its born");
-  assert.ok(closed.includes("parent"), "Details goes");
-  // A stale source changes nothing.
-  const before = state.review;
-  range.testScope.spaces = () => [{ id: "other", active: true, tabs: [] }];
-  fire(find(range.render(), "scope-changes"), "on_click", {}, cx);
-  assert.equal(state.review, before);
-  range.testScope.spaces = env.spaces;
-  // Commits opens beside it, a popup of its own; a commit picked there asks for it, its branch's Changes as base.
-  fire(find(range.render(), "scope-commits"), "on_click", {}, cx);
-  const sub = overlays.at(-1);
-  assert.equal(sub.props.actions, "review-commits");
-  assert.ok(sub.at.x >= 600 + (4 + 254) * zoom - 1, "beside its row, as t3-menu's submenus");
-  assert.ok(Math.abs(sub.at.y - (220 + (4 + 2 * 28 + 9 - 5) * zoom)) < 0.01, "its first row level with Commits, under the two ranges and the rule");
-  env.t3DetailsRange = range;
-  const commits = load({ ...sub.props, overlay: overlays.length });
-  delete env.t3DetailsRange;
-  // A commit row lights under the pointer and goes out when it leaves, as every menu row (menu-row.js).
-  fire(find(commits.render(), "scope-commit-abc123"), "on_hover", true, cx);
-  assert.equal(find(commits.render(), "scope-commit-abc123").style.bg, theme.selected);
-  fire(find(commits.render(), "scope-commit-abc123"), "on_hover", false, cx);
-  assert.notEqual(find(commits.render(), "scope-commit-abc123").style.bg, theme.selected, "off it, unlit");
-  fire(find(commits.render(), "scope-commit-abc123"), "on_click", {}, cx);
-  assert.deepEqual([state.review.page, state.review.base], ["/commit/abc123", "/branch/feature"]);
-  range.close();
-}
-{
-  // Open Details and its menus through their controls in one runtime, as the host does. A and B are two tabs of one space.
-  let tab = "a", release;
-  const closed = [], panelCalls = [];
-  const tabs = ["a", "b"], cwd = id => `/repo-${id}/sub`;
-  const bar = load({ details: true }), scope = bar.testScope;
-  const overlayId = spec => overlays.indexOf(spec) + 1;
-  const mounted = new Map();
-  const inOverlay = (spec) => {
-    const p = { ...spec.props, overlay: overlayId(spec) };
-    scope.props = () => p;
-    const m = new scope.Mod(); m.init(p, cx); mounted.set(m, p); return m;
-  };
-  scope.spaces = () => [{ id: "s", active: true, folder: "/space", tabs: tabs.map(id => ({ id, active: id === tab })) }];
-  scope.panes = () => tabs.map(id => ({ tab: id, terminal: `term-${id}`, cwd: cwd(id) }));
-  scope.focused = () => ({ space: "s", tab, terminal: `term-${tab}` });
-  scope.closeOverlay = id => closed.push(id);
-  scope.run = (name, args) => panelCalls.push([name, plain(args)]);
-  const slots = ["files", "review", "panel-empty"];
-  scope.layout = () => ({ id: "panel", children: [{ id: "panel-body", children: slots.map(id => ({ id })) }] });
-  const bProbe = new Promise(done => { release = done; });
-  scope.exec = async (_cmd, args, { cwd: dir } = {}) => {
-    if (!args.includes("--show-toplevel")) return { code: 1, stdout: "" };
-    if (dir === cwd("b")) await bProbe;
-    return { code: 0, stdout: dir.replace(/\/sub$/, "") + "\n" };
-  };
-  scope.readReview = async root => ({ root, branch: "feature", base: "main", unmerged: 1 });
-  scope.readPicks = async ({ root }) => ({ commits: [{ sha: root === "/repo-a" ? "aa1111" : "bb2222", subject: root }], unpushed: [] });
-  scope.readRefs = async () => [];
-  const drain = async () => { while (jobs.length) await jobs.shift()(cx); };
-  const opened = (m, id) => { fire(find(m.render(), id), "on_click", {}, cx); return inOverlay(overlays.at(-1)); };
-  const card = () => { scope.props = () => ({ details: true }); return opened(bar, "details-toggle"); };
-  jobs.length = 0;
-  delete state["t3.panels"]; delete state["review.shown"]; delete state["t3-actions.detailsClosed"]; delete state["t3-actions.menuClosed"];
-  const aDetails = card();
-  await drain();
-  aDetails.close();
-  tab = "b";
-  const bDetails = card(), bMenu = opened(bDetails, "details-review-more");
-  const bJobs = jobs.splice(0).map(job => job(cx));
-  const oldRange = find(bMenu.render(), "scope-changes");
-  const stale = opened(bMenu, "scope-commits");
-  const staleSpec = overlays.at(-1);
-  const oldCommit = find(stale.render(), "scope-commit-aa1111");
-  assert.ok(oldCommit, "cached A commits are drawn while B's Git probe is pending");
-  const before = state.review, beforeClose = closed.length;
-  fire(oldCommit, "on_click", {}, cx);
-  const whileProbing = [state.review === before, panelCalls.length, closed.length - beforeClose];
-  release(); await Promise.all(bJobs); await drain();
-  const afterProbe = closed.length;
-  fire(oldCommit, "on_click", {}, cx);
-  fire(oldRange, "on_click", {}, cx);
-  assert.deepEqual([whileProbing, state.review === before, panelCalls.length, closed.length - afterProbe],
-    [[true, 0, 0], true, 0, 0], "old A selections cannot show Review or close Details, before or after B confirms");
-  const mountedLate = inOverlay(staleSpec);
-  assert.equal(find(mountedLate.render(), "scope-commit-bb2222"), null, "a late mount of A's submenu cannot turn into B's");
-
-  const menuProps = () => mounted.get(bMenu);
-  scope.props = menuProps;
-  const current = opened(bMenu, "scope-commits");
-  const newCommit = find(current.render(), "scope-commit-bb2222");
-  assert.ok(newCommit, "the new repository's commits are selectable");
-  slots.splice(1, 1);
-  fire(newCommit, "on_click", {}, cx);
-  assert.deepEqual([state.review, panelCalls.length], [before, 0], "a removed Review slot cannot take a request");
-  slots.splice(1, 0, "review");
-  fire(newCommit, "on_click", {}, cx);
-  const born = state["t3.panels"].s.tabs.find(t => t.id === "review").born;
-  assert.deepEqual([state.review.space, state.review.root, state.review.page, state.review.born, closed.at(-1)],
-    ["s", "/repo-b", "/commit/bb2222", born, mounted.get(bDetails).overlay]);
-  current.close(); scope.props = menuProps; bMenu.close();
-  delete state["t3.panels"]; delete state["t3-actions.detailsClosed"]; delete state["t3-actions.menuClosed"];
 }
 {
   // Details by keys (cmd-shift-b, or Enter on its button): its first control holds the keyboard, ringed; ↑/↓ walk its rows and
   // ←/→ their halves; Enter on a chevron hangs its menu under the row, its first row lit; that menu gone, the keyboard is back.
   const source = { space: "s", tab: "b", terminal: "t9", folder: "/captured", machine: null };
   state["t3-actions.actions"] = { list: [{ id: "a", name: "Dev", command: "bun dev" }] };
-  delete state["t3-actions.detailsItems"]; delete state["t3-actions.menuClosed"]; delete state["t3-actions.detailsClosed"]; delete state["t3.panels"]; delete state["review.shown"];
+  delete state["t3-actions.detailsItems"]; delete state["t3-actions.menuClosed"]; delete state["t3-actions.detailsClosed"]; delete state["t3.panels"];
 
   // Its button opens it for the pointer, where it hangs; the command (no press) for the keys.
   const entry = load({ details: true });
@@ -934,7 +760,9 @@ delete state["t3-tabs.compact"];
   assert.equal(overlays.at(-1).props.lit, 0, "no press: the keys'");
   vm.runInContext("dismissDetails()", entry.testScope);
 
-  assert.deepEqual(strings(find(load({ actions: "details-items", source, details: "dk" }).render(), "details-item-review")), ["Review"]);
+  const whatToShow = load({ actions: "details-items", source, details: "dk" }).render();
+  assert.deepEqual(["environment", "openIn", "scripts"].map(id => strings(find(whatToShow, `details-item-${id}`))), [["Machine and folder"], ["Open in"], ["Actions"]], "what to show lists the three rows");
+  assert.equal(find(whatToShow, "details-item-review"), null, "and no Review line");
   const at = { x: 700, y: 40 }, round = v => Math.round(v * 100) / 100;
   const kv = load({ actions: "details", source, overlay: "dk", lit: 0, at });
   const on = () => kv.testScope.onStop(kv);
@@ -942,20 +770,18 @@ delete state["t3-tabs.compact"];
   const ring = (id) => find(kv.render(), id).items.some(c => c?.style?.border === 2);
   assert.equal(on(), "details-finder", "the first control holds the keyboard");
   assert.ok(ring("details-finder"), "and wears the ring");
-  // The Review row, and its line in what to show, are called Review.
-  assert.ok(strings(find(kv.render(), "details-review")).includes("Review") && !strings(kv.render()).includes("Quick Review"));
   // The machine row isn't in the walk; ← and → stop at the row's ends; ↑ and ↓ wrap, keeping the half.
   const walk = [["right", "details-open-more"], ["right", "details-open-more"], ["down", "action-more"], ["left", "action-run"], ["left", "action-run"],
-    ["down", "details-review"], ["right", "details-review-more"], ["down", "details-open-more"], ["up", "details-review-more"]];
+    ["down", "details-finder"], ["right", "details-open-more"], ["down", "action-more"], ["up", "details-open-more"]];
   for (const [k, id] of walk) { key(k); assert.equal(on(), id, k); }
   // Enter clicks it (Herdr's keyboard activation), no press: the row it's on places the menu, as wide, 4 under it.
-  fire(find(kv.render(), "details-review-more"), "on_click", {}, cx);
+  fire(find(kv.render(), "details-open-more"), "on_click", {}, cx);
   const menu = overlays.at(-1);
-  // The card's 1 border, Workspace's 8 and three rows, the rule, Review's 8, its row and 4: 158 down; 9 in from the left.
-  assert.deepEqual([menu.props.actions, menu.props.lit, round(menu.at.x), round(menu.at.y)], ["review-scope", 0, round(at.x + 9 * zoom), round(at.y + 158 * zoom)]);
+  // The card's 1 border, Workspace's 8 and the machine row: the Open in row's 32 and 4 under it, 77 down; 9 in from the left.
+  assert.deepEqual([menu.props.actions, menu.props.lit, round(menu.at.x), round(menu.at.y)], ["open-in", 0, round(at.x + 9 * zoom), round(at.y + 77 * zoom)]);
   // The menu goes (Esc in it): the keyboard comes back to the chevron that opened it, not in a render.
   held = null; kv.testScope.menuClosed(overlays.length);
-  assert.equal(on(), "details-review-more", "back on the control that opened it");
+  assert.equal(on(), "details-open-more", "back on the control that opened it");
   // An action run from its menu moved the keyboard to its terminal: the menu's close leaves it there.
   key("up"); fire(find(kv.render(), "action-more"), "on_click", {}, cx);
   assert.equal(overlays.at(-1).props.actions, "menu");
@@ -983,7 +809,7 @@ delete state["t3-tabs.compact"];
   env.spaces = () => [{ id: "s", active: true, tabs: [{ id: "b", active: true }] }];
   env.panes = () => [{ pane: "p", terminal: "t", tab: "b" }];
   env.focused = () => ({ pane: "p", terminal: "t", tab: "b" });
-  env.layout = () => ({ id: "root", children: [{ id: "panel-body", children: [{ id: "review" }] }] });
+  env.layout = () => ({ id: "root", children: [{ id: "panel-body", children: [{ id: "changes" }] }] });
   let release;
   const gate = new Promise((resolve) => { release = resolve; });
   env.exec = async (_cmd, args) => {
@@ -1109,5 +935,5 @@ delete state["t3-tabs.compact"];
 
   Object.assign(env, was);
 }
-console.log("ok: Actions controls/editor; Details opens on its source, its menus under their rows and gone with it, walked by keys; its Review row shows Review and picks its range");
+console.log("ok: Actions controls/editor; Details opens on its source, its menus under their rows and gone with it, walked by keys");
 })().catch((e) => { console.error(e); process.exit(1); });

@@ -1,4 +1,4 @@
-// Files and Review's menu offers what a path can do; Insert preserves the clipboard (menus.js).
+// Files' menu offers what a path can do; Insert preserves the clipboard (menus.js).
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
@@ -37,7 +37,7 @@ assert.equal(context.menu.rowItems({}).at(-1).disabled, true, "no terminal in th
   assert.equal(watches[0].gone, true, "closed, it stops watching");
 }
 
-// A root check (Files) closes the menu and refuses actions once the root moves, without affecting callers that omit it (Review).
+// A root check (Files) closes the menu and refuses actions once the root moves, without affecting callers that omit it.
 {
   shown = [{ id: "s1", active: true, tabs: [{ id: "b1", active: true }] }];
   menuProps = { files: "folder", overlay: "o2", dir: "", file: null, source: { space: "s1", tab: "b1", root: "/r1" } };

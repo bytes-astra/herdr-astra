@@ -23,12 +23,6 @@ for s in shared/*.js; do
   done
 done
 
-# What scripts/vendor.sh bundles has to run in a mod: no npm or Node imports and none of what Herdr's runtime lacks.
-for f in $(find mods extras/mods -path '*/vendor/*.js'); do
-  grep -nE "(^|[^.])\b(import|from) *[\"'][^./]|require\(|\bprocess\.|\bBuffer\b|\bset(Timeout|Interval)\b|\bWorker\b|WebAssembly|__dirname" "$f" \
-    && { echo "FAIL $f uses what a mod can't (above): bundle it differently in scripts/vendor.sh"; fail=1; }
-done
-
 # The options live here, not in each mod's jsconfig.json: that file is gpui-shell's, gitignored and written fresh by
 # `herdr-app check` with defaults that fail these mods. These are the ones its notes explain, plus skipLibCheck, which a
 # jsconfig.json implies. --noUnusedLocals: an import or local nobody reads fails, so dead code doesn't pile up between rounds.
@@ -41,7 +35,7 @@ for d in mods/t3-*/ extras/mods/*/; do
 done
 
 # A wrong icon path draws nothing and raises nothing. Paths built at runtime aren't caught here.
-for p in $(grep -rhoE --include='*.js' --exclude=gpui-kit.d.ts 'mods/(t3-[a-z-]+|review|pulls-review)/[a-z0-9/-]+\.svg' shared mods extras/mods | sort -u); do
+for p in $(grep -rhoE --include='*.js' --exclude=gpui-kit.d.ts 'mods/t3-[a-z-]+/[a-z0-9/-]+\.svg' shared mods extras/mods | sort -u); do
   [ -f "$p" ] || [ -f "extras/$p" ] || { echo "FAIL no such icon: $p"; fail=1; }
 done
 
@@ -63,13 +57,13 @@ done
 # A theme color at a share of its opacity goes through shared/color.js alpha: a color with its own alpha (#rrggbbaa, which
 # Herdr's themes take) plus two more digits is 10, which the host refuses, and #rgb plus two is 5.
 grep -rnE --include='*.js' --exclude=gpui-kit.d.ts --exclude=color.js \
-    -e '\+ *"[0-9a-fA-F]{2}"' -e '\+ *\([^)]*\? *"[0-9a-fA-F]{2}" *:' -e '`\$\{[^}]+\}[0-9a-fA-F]{2}`' shared mods extras/mods | grep -v '/vendor/' \
+    -e '\+ *"[0-9a-fA-F]{2}"' -e '\+ *\([^)]*\? *"[0-9a-fA-F]{2}" *:' -e '`\$\{[^}]+\}[0-9a-fA-F]{2}`' shared mods extras/mods \
   && { echo "FAIL a color + two hex digits (above): use color.js alpha(color, share)"; fail=1; }
 
 # accent is the focus ring's and emphasis's color, never a button's fill (docs/internals/t3-tokens.md「按钮」): its foreground
-# only goes on the few non-buttons filled with it, listed here.
+# only goes on the few non-buttons filled with it, and none is left.
 for f in $(grep -rlE --include='*.js' --exclude=gpui-kit.d.ts 'accent_foreground' shared mods extras/mods); do
-  case $f in extras/mods/review/controls.js) ;; *) echo "FAIL $f uses accent_foreground: a button takes shared/button.js's colors"; fail=1 ;; esac
+  echo "FAIL $f uses accent_foreground: a button takes shared/button.js's colors"; fail=1
 done
 
 # Herdr closes an open dialog or popup on a key bound to tab.close or pane.close; ours are bound to t3-tabs, so each mod that

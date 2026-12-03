@@ -21,7 +21,7 @@ const env = {
   theme: () => t, props: () => ({}), settings: () => ({ zoom: 1 }), window: () => ({ platform: "macos", buttons: false }),
   spaces: () => [home], terminals: () => [], layout: () => ({}),
   agents: () => list, projectMark: () => element(),
-  panes: () => [{ pane: "p9", tab: "c9", mod: "review", title: "Review" }],
+  panes: () => [{ pane: "p9", tab: "c9", mod: "notes", title: "Notes" }],
   shared: k => k === "t3-inbox.rows" ? rows : null,
   sidebarParts: () => ({ rail: { hidden }, stack: { active: mode } }), toggleLeft: () => 8, panelState: () => ({ pages: [], tabs: [], open: false }),
   tip: (_view, _t, _id, _label, el) => el, stop: (_view, _t, _id, el) => el, focusRoot: (_view, el) => el,

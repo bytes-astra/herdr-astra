@@ -1,4 +1,4 @@
-// The space panel's file tree as data: flattened folders, Review's paths in their order, the row a path is in, and the keys.
+// The space panel's file tree as data: flattened folders, a list of paths in its own order, the row a path is in, and the keys.
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
@@ -32,7 +32,7 @@ assert.deepEqual(plain(parseListing("f\0file10\0f\0file2\0")).map((e) => e.name)
 assert.deepEqual(plain(parseListing("f\0b.txt\0d\0src\0f\0a b.md\0")), [{ name: "src", dir: true }, { name: "a b.md", dir: false }, { name: "b.txt", dir: false }]);
 assert.deepEqual([join("", "a"), join("a", ""), join("/r/", "a"), join("/", "a")], ["a", "a", "/r/a", "/a"]);
 
-// Review's paths, in the diff's order: folders where their first path comes, a chain of lone folders one row.
+// A list of paths, in its own order: folders where their first path comes, a chain of lone folders one row.
 const kids = pathEntries(["packages/cli/src/a.ts", "README.md", "packages/cli/src/daemon/b.ts", "gone/c.ts"].map((p) => ({ path: p, missing: p.startsWith("gone") })));
 const all = treeRows((rel) => kids.get(rel) ?? [], () => true);
 assert.deepEqual(shape(all), ["v packages / cli / src", "  a.ts", "  v daemon", "    b.ts", "README.md", "v gone", "  c.ts"]);

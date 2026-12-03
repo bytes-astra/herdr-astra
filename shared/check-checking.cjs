@@ -20,15 +20,13 @@ async function check(checking) {
     hc: async (...args) => { effects.push(["hc", ...args]); return { code: 0, stdout: '{"machines":[]}' }; },
     readTextFile: async () => '{"titlebar":"none","traffic_lights":[16,12]}',
     writeTextFile: async (...args) => effects.push(["write", ...args]), notify() {},
-    reviewRepo: async () => { effects.push(["review"]); return {}; },
     setShared() {},
     workFolder: () => "/repo", spaces: () => [{ id: "s", active: true }],
     stopsInit(v) { v.fs = {}; }, navOpen: () => true, nextCommand: () => new Promise(() => {}),
     InputState: { new: () => ({ on() {}, focus() {} }) },
     KEY: {}, MENU_ROW: 28, propsLit: () => -1, knownTargets: () => null, installedTargets: async () => ["Finder"],
-    prefetchRange: () => effects.push(["prefetch"]),
     LIST: "list", join: (root, rel) => `${root}/${rel}`, parseListing: () => [],
-    focused: () => ({}), panes: () => [], readReview: async () => { effects.push(["review counts"]); return null; },
+    focused: () => ({}), panes: () => [],
   };
   const cx = { notify() {}, focus_handle: () => ({ focus() {}, is_focused: () => false }),
     timer: { every() {}, after(_ms, fn) { fn(cx); } }, spawn(fn) { return fn(cx); } };
@@ -49,7 +47,7 @@ async function check(checking) {
   const exporter = load("extras/mods/t3-theme-export/main.js"), exportView = new exporter.Mod();
   exportView.init(); assert.ok(exportView.render(), "theme exporter still renders");
   const chrome = load("mods/t3-chrome/main.js"), chromeView = new chrome.Mod();
-  chromeView.alignLayout(cx); chromeView.probeReview(cx);
+  chromeView.alignLayout(cx);
   const spaces = load("mods/t3-spaces/main.js"), spacesView = new spaces.Mod();
   spacesView.reconnecting = {}; spacesView.refreshMachines(cx);
   const targets = load("shared/open-in.js");
@@ -59,8 +57,6 @@ async function check(checking) {
     await vm.runInContext('writeLabel("t", "settled", "")', labels);
     const project = load("shared/project.js");
     vm.runInContext('projectIcon({ id: "s", folder: "/repo" }, [], false)', project);
-    const review = load("extras/mods/review/main.js");
-    new review.Mod().start({ id: "s" }, cx);
     const details = load("mods/t3-actions/workspace-details.js");
     details.props = () => ({ source: { root: "/repo" } });
     vm.runInContext("initDetails({}, cx)", Object.assign(details, { cx }));
@@ -71,13 +67,6 @@ async function check(checking) {
     spaceMenu.props = () => ({ tab: "space", target: { id: "s" } });
     spaceMenu.spaces = () => [{ id: "s", folder: "/repo" }];
     new spaceMenu.Mod().init({}, cx);
-    const ranges = load("mods/t3-actions/review-details.js");
-    ranges.props = () => ({ source: { space: "s" } });
-    vm.runInContext("initRangeMenu({}, cx)", Object.assign(ranges, { cx }));
-    const bar = load("extras/mods/pulls-review/bar.js");
-    bar.spaces = () => [{ active: true, folder: "/repo" }];
-    bar.cx = { ...cx, timer: { every(_ms, fn) { fn(cx); } } };
-    vm.runInContext("watchReview({}, cx)", bar);
   }
   // Every fake here settles by promise alone, so one macrotask turn lets the started chains drain.
   await new Promise(r => setImmediate(r));

@@ -156,12 +156,12 @@ function fixture() {
   f.label = (address, key, value) => { f.terms.find((k) => k.address === address).labels[key] = value; };
   f.cx = cx;
   f.env = env;
-  // A review in a tab of its own, and the tabs it shares its space with.
-  f.review = (pane = "pm", tab = "tr", space = "s1") => {
-    f.state["review.program"] = { icon: "mods/review/icons/logo.svg", tint: false, name: "Review", inbox: true };
-    f.state["review.titles"] = { ...f.state["review.titles"], [tab]: `${pane} vs main` };
+  // A mod pane in a tab of its own, and the tabs it shares its space with.
+  f.docs = (pane = "pm", tab = "tr", space = "s1") => {
+    f.state["docs.program"] = { icon: "mods/docs/icons/logo.svg", tint: false, name: "Docs", inbox: true };
+    f.state["docs.titles"] = { ...f.state["docs.titles"], [tab]: `${pane} vs main` };
     const now = f.context.panes(), tabs = f.context.spaces();
-    f.context.panes = () => [...now, { pane, mod: "review", tab, title: "review", terminal: null, focused: false }];
+    f.context.panes = () => [...now, { pane, mod: "docs", tab, title: "docs", terminal: null, focused: false }];
     f.context.spaces = () => tabs.map((s) => s.id === space ? { ...s, tabs: [...s.tabs, { id: tab }] } : s);
   };
   return f;
@@ -617,7 +617,7 @@ test("a layout Inbox keeps computing while hidden, writes only changes and leave
 });
 
 test("a hidden tick asks the host for the layout, the window, Home and its props once each, however many spaces, tabs and snoozes there are", () => {
-  const f = fixture(); f.add("A"); f.review();
+  const f = fixture(); f.add("A"); f.docs();
   for (const id of ["N1", "N2"]) { f.add(id); f.label(id, "snoozed", "9000"); }
   f.context.props = () => ({ home: "t3-tabs.home" });
   const spaces = f.context.spaces();
@@ -796,7 +796,7 @@ test("the space filter lists unscoped Inbox entries and keeps a selected shell-o
   f.terms.push({ address: "shell", status: "idle", state: "live", labels: {} });
   f.state["t3-tabs.home"] = "home";
   f.add("A").tab = "agent"; f.label("A", "settled", "500:0");
-  f.review("pm", "review", "s3");
+  f.docs("pm", "docs", "s3");
   f.mod.scopeOpen = true;
   const choices = () => find(f.tree, "inbox-scope-list").items.filter(n => n.key?.startsWith("scope-")).map(n => n.key);
   f.render();
@@ -1472,7 +1472,7 @@ for (const before of ["no draw", "stale draw", "busy", "settled"]) {
   });
 }
 
-test("a mod pane in view, a review in a tab of its own, lights no card: Herdr's agent then falls back to the first", () => {
+test("a mod pane in view, in a tab of its own, lights no card: Herdr's agent then falls back to the first", () => {
   const f = fixture(); f.add("A", "idle", 300); f.add("B", "idle", 200);
   f.context.focused = () => ({ pane: "pm", tab: "own", terminal: null, agent: "A" }); f.render();
   assert.ok(!("bg" in find(f.tree, "card-A").style) && !("bg" in find(f.tree, "card-B").style));
@@ -1481,7 +1481,7 @@ test("a mod pane in view, a review in a tab of its own, lights no card: Herdr's 
   assert.ok("bg" in find(f.tree, "card-B").style);
 });
 
-test("a mod pane in view beside an agent, a review split off it, lights that agent's card, and the keys go on from it", () => {
+test("a mod pane in view beside an agent, one split off it, lights that agent's card, and the keys go on from it", () => {
   const f = fixture(), a = f.add("A", "idle", 300), b = f.add("B", "idle", 200), c = f.add("C", "idle", 100);
   a.tab = "ta"; b.tab = "tb"; c.tab = "tb";
   f.context.focused = () => ({ pane: "pm", tab: "tb", terminal: null, agent: "A" }); f.render();
@@ -1492,51 +1492,51 @@ test("a mod pane in view beside an agent, a review split off it, lights that age
   assert.ok("bg" in find(f.tree, "card-C").style, "the agent chosen in that tab, if there is one");
 });
 
-const REVIEW = "card-pane:pm";
+const DOCS = "card-pane:pm";
 const { plain } = kit;
 
-test("a review in a tab with no agent is a card, at the top of Active when it opens", () => {
-  const f = fixture(); f.add("A", "idle", 300); f.review(); f.render();
+test("a mod pane in a tab with no agent is a card, at the top of Active when it opens", () => {
+  const f = fixture(); f.add("A", "idle", 300); f.docs(); f.render();
   assert.deepEqual(f.active(), ["pane:pm", "A"], "opened now, not news from before we were watching");
-  const words = texts(find(f.tree, REVIEW));
+  const words = texts(find(f.tree, DOCS));
   assert.ok(words.includes("One") && words.includes("pm vs main"), "which project, and which diff");
   const images = (n) => !n || typeof n !== "object" ? [] : [...(n.style?.image ?? []), ...n.items.flatMap(images)];
-  assert.deepEqual(images(find(f.tree, REVIEW)), ["mods/review/icons/logo.svg"], "and what it is, where an agent's card has its program");
+  assert.deepEqual(images(find(f.tree, DOCS)), ["mods/docs/icons/logo.svg"], "and what it is, where an agent's card has its program");
   assert.equal(find(f.tree, "settle-pane:pm") && f.mod.pending.settled["pane:pm"], undefined);
 });
 
 test("only a mod pane that asks, in a tab with no agent, gets a card", () => {
-  const f = fixture(); f.add("A", "idle", 300).tab = "tr"; f.review(); f.render();
-  assert.equal(find(f.tree, REVIEW), null, "beside an agent, the agent's card leads to it");
-  const g = fixture(); g.add("A", "idle", 300); g.review(); delete g.state["review.program"]; g.render();
-  assert.equal(find(g.tree, REVIEW), null, "a mod that publishes nothing, or no review mod at all");
-  g.state["review.program"] = { icon: "x" }; g.render();
-  assert.equal(find(g.tree, REVIEW), null, "an icon isn't asking: it's for tabs and pane headers");
-  const h = fixture(); h.add("A", "idle", 300); h.state["review.titles"] = { gone: "old" }; h.state["review.program"] = { icon: "x", inbox: true }; h.render();
+  const f = fixture(); f.add("A", "idle", 300).tab = "tr"; f.docs(); f.render();
+  assert.equal(find(f.tree, DOCS), null, "beside an agent, the agent's card leads to it");
+  const g = fixture(); g.add("A", "idle", 300); g.docs(); delete g.state["docs.program"]; g.render();
+  assert.equal(find(g.tree, DOCS), null, "a mod that publishes nothing, or no such mod at all");
+  g.state["docs.program"] = { icon: "x" }; g.render();
+  assert.equal(find(g.tree, DOCS), null, "an icon isn't asking: it's for tabs and pane headers");
+  const h = fixture(); h.add("A", "idle", 300); h.state["docs.titles"] = { gone: "old" }; h.state["docs.program"] = { icon: "x", inbox: true }; h.render();
   assert.deepEqual(cards(h.tree), ["A"], "what's left in shared of a closed tab draws nothing");
-  const two = fixture(); two.review("pm", "tr"); two.state["other.program"] = { icon: "x", inbox: true };
+  const two = fixture(); two.docs("pm", "tr"); two.state["other.program"] = { icon: "x", inbox: true };
   const now = two.context.panes();
-  two.context.panes = () => [...now, { pane: "pn", mod: "review", tab: "tr", title: "review", terminal: null }];
+  two.context.panes = () => [...now, { pane: "pn", mod: "docs", tab: "tr", title: "docs", terminal: null }];
   two.render();
   assert.deepEqual(cards(two.tree), ["pane:pm"], "one a tab: titles go by tab");
 });
 
-test("a layout gives a split Review its own card and focus even beside a focused agent", () => {
-  const f = fixture(), a = f.add("A"); a.tab = "tr"; a.focused = true; f.review();
+test("a layout gives a split mod pane its own card and focus even beside a focused agent", () => {
+  const f = fixture(), a = f.add("A"); a.tab = "tr"; a.focused = true; f.docs();
   f.context.props = () => ({ home: "t3-tabs.home" });
   f.context.focused = () => ({ space: "s1", pane: "pm", tab: "tr", terminal: null, agent: "A" });
   f.render();
-  assert.ok(find(f.tree, REVIEW) && find(f.tree, "card-A"));
-  assert.ok("bg" in find(f.tree, REVIEW).style);
+  assert.ok(find(f.tree, DOCS) && find(f.tree, "card-A"));
+  assert.ok("bg" in find(f.tree, DOCS).style);
   assert.ok(!("bg" in find(f.tree, "card-A").style));
   assert.equal(f.state["t3-inbox.rows"].view, "pane:pm");
   f.settle();
-  assert.deepEqual(plain(f.calls), [["t3-tabs.close-pane:pm", null]], "Review returns through its close path, without Home or a label");
+  assert.deepEqual(plain(f.calls), [["t3-tabs.close-pane:pm", null]], "the mod pane returns through its close path, without Home or a label");
   assert.deepEqual(plain(f.mod.pending), { settled: {}, snoozed: {} });
 });
 
 test("each mod pane asking for Inbox gets its own layout card, including two in one tab", () => {
-  const f = fixture(); f.add("A").tab = "tr"; f.review();
+  const f = fixture(); f.add("A").tab = "tr"; f.docs();
   const ps = f.context.panes(); f.context.panes = () => [...ps, { pane: "pn", mod: "notes", tab: "tr", title: "Notes" }];
   f.state["notes.program"] = { inbox: true };
   f.context.props = () => ({ home: "t3-tabs.home" }); f.render();
@@ -1544,15 +1544,15 @@ test("each mod pane asking for Inbox gets its own layout card, including two in 
 });
 
 test("Home's mod has no card, even one that asks", () => {
-  const f = fixture(); f.review("pm", "tr", "s2"); f.state["t3-tabs.home"] = "s2";
+  const f = fixture(); f.docs("pm", "tr", "s2"); f.state["t3-tabs.home"] = "s2";
   f.context.props = () => ({ home: "t3-tabs.home" }); f.render();
   assert.ok(!cards(f.tree).includes("pane:pm"));
   delete f.state["t3-tabs.home"]; f.render();
-  assert.ok(cards(f.tree).includes("pane:pm"), "the same review elsewhere has one");
+  assert.ok(cards(f.tree).includes("pane:pm"), "the same mod pane elsewhere has one");
 });
 
 test("any mod that asks gets a card, by the same rules", () => {
-  const f = fixture(); f.review("pm", "t1", "s2");
+  const f = fixture(); f.docs("pm", "t1", "s2");
   const now = f.context.panes(), tabs = f.context.spaces();
   f.state["notes.program"] = { icon: "x", name: "Notes", inbox: true }; f.state["notes.titles"] = { t9: "todo" };
   f.context.panes = () => [...now, { pane: "pz", mod: "notes", tab: "t9", title: "notes", terminal: null }];
@@ -1562,35 +1562,35 @@ test("any mod that asks gets a card, by the same rules", () => {
   assert.ok(texts(find(f.tree, "card-pane:pz")).includes("todo"));
 });
 
-test("a review's card goes where its run says: Working while it analyzes, back on top of Active when it ends", () => {
-  const f = fixture(); f.mod.workOpen = true; f.add("A", "idle", 300); f.review(); f.render(1000);
+test("a mod pane's card goes where its run says: Working while it works, back on top of Active when it ends", () => {
+  const f = fixture(); f.mod.workOpen = true; f.add("A", "idle", 300); f.docs(); f.render(1000);
   f.add("B", "idle", 1050); f.render(1100);
   assert.deepEqual(f.active().slice(0, 1), ["B"], "newer news goes above it");
-  f.state["review.status"] = { tr: "working" }; f.render(2000);
+  f.state["docs.status"] = { tr: "working" }; f.render(2000);
   assert.ok(f.working().includes("pane:pm"), "busy, on the shelf");
   assert.ok(!f.active().includes("pane:pm"));
-  assert.ok(texts(find(f.tree, REVIEW)).includes("Working"));
-  f.state["review.status"] = { tr: "done" }; f.render(3000);
+  assert.ok(texts(find(f.tree, DOCS)).includes("Working"));
+  f.state["docs.status"] = { tr: "done" }; f.render(3000);
   assert.ok(f.working().includes("pane:pm"), "the grace, as an agent's");
   f.render(5100);
   assert.deepEqual(f.active()[0], "pane:pm", "it came back to the person");
-  assert.ok(texts(find(f.tree, REVIEW)).includes("Done"));
-  f.state["review.status"] = {}; f.render(6000);
+  assert.ok(texts(find(f.tree, DOCS)).includes("Done"));
+  f.state["docs.status"] = {}; f.render(6000);
   assert.deepEqual(f.active()[0], "pane:pm", "looking at it moves nothing");
-  assert.ok(!texts(find(f.tree, REVIEW)).includes("Done"));
-  f.state["review.status"] = { tr: "blocked" }; f.render(7000);
-  assert.ok(texts(find(f.tree, REVIEW)).includes("Needs you"), "a failure asks");
+  assert.ok(!texts(find(f.tree, DOCS)).includes("Done"));
+  f.state["docs.status"] = { tr: "blocked" }; f.render(7000);
+  assert.ok(texts(find(f.tree, DOCS)).includes("Needs you"), "a failure asks");
 });
 
-test("clicking a review's card focuses its pane, across spaces", () => {
-  const f = fixture(); f.review("pm", "tr", "s2"); f.render();
-  f.event(REVIEW, "on_click");
+test("clicking a mod pane's card focuses its pane, across spaces", () => {
+  const f = fixture(); f.docs("pm", "tr", "s2"); f.render();
+  f.event(DOCS, "on_click");
   assert.deepEqual(plain(f.calls.at(-1)), ["pane.focus", { pane: "pm" }]);
 });
 
-test("settling a review closes it: no Settled, nothing to undo, and it says so", () => {
-  const f = fixture(); f.add("A", "idle", 300); f.review(); f.render();
-  f.event(REVIEW, "on_hover", true); f.render();
+test("settling a mod pane closes it: no Settled, nothing to undo, and it says so", () => {
+  const f = fixture(); f.add("A", "idle", 300); f.docs(); f.render();
+  f.event(DOCS, "on_hover", true); f.render();
   assert.ok(find(f.tree, "tip-settle-pane:pm") || find(f.tree, "settle-pane:pm"));
   assert.equal(find(f.tree, "settle-pane:pm").handlers["on_mouse_down:left"], undefined, "no sweep starts from it");
   assert.equal(find(f.tree, "snooze-pane:pm"), null, "no snooze: it has no terminal to hold the label");
@@ -1601,10 +1601,10 @@ test("settling a review closes it: no Settled, nothing to undo, and it says so",
   assert.equal(f.mod.notice ?? null, null, "no Undo it couldn't keep");
 });
 
-test("the settle key on the review in view moves on to the next card, then closes it", () => {
-  const f = fixture(); f.add("A", "idle", 300); f.review();
+test("the settle key on the mod pane in view moves on to the next card, then closes it", () => {
+  const f = fixture(); f.add("A", "idle", 300); f.docs();
   f.context.focused = () => ({ pane: "pm", tab: "tr", terminal: null, agent: "A" }); f.render();
-  assert.ok("bg" in find(f.tree, REVIEW).style, "lit, and no agent's card is");
+  assert.ok("bg" in find(f.tree, DOCS).style, "lit, and no agent's card is");
   assert.ok(!("bg" in find(f.tree, "card-A").style));
   f.calls.length = 0; f.settle();
   assert.deepEqual(plain(f.calls), [["agent.focus", { terminal: "A" }], ["pane.close", { pane: "pm" }]]);
@@ -1645,8 +1645,8 @@ test("with a Home and Next card chosen, putting away the agent in view opens the
   assert.deepEqual(plain(s.calls), [["t3-tabs.home"]], "the last card: Home");
 });
 
-test("with a Home, settling Review uses the tab bar's return path", () => {
-  const f = fixture(); f.add("A", "idle", 300); f.review(); f.context.props = () => ({ home: "t3-tabs.home" });
+test("with a Home, settling a mod pane uses the tab bar's return path", () => {
+  const f = fixture(); f.add("A", "idle", 300); f.docs(); f.context.props = () => ({ home: "t3-tabs.home" });
   f.context.focused = () => ({ pane: "pm", tab: "tr", terminal: null, agent: "A" }); f.render(); f.calls.length = 0;
   f.settle();
   assert.deepEqual(plain(f.calls), [["t3-tabs.close-pane:pm", null]]);
@@ -1689,30 +1689,30 @@ test("the agents list lights no one on a mod pane with no agent in its tab, and 
   assert.ok(find(f.loadAgents()(), "ag-A"), "beside it, a folded row still shows the one in view");
 });
 
-test("a review analyzing or failed offers no Settle, by key or on hover, as a busy agent", () => {
-  const f = fixture(); f.review(); f.state["review.status"] = { tr: "working" };
+test("a mod pane working or failed offers no Settle, by key or on hover, as a busy agent", () => {
+  const f = fixture(); f.docs(); f.state["docs.status"] = { tr: "working" };
   f.context.focused = () => ({ pane: "pm", tab: "tr", terminal: null, agent: null }); f.render();
   f.calls.length = 0; f.settle();
   assert.deepEqual(plain(f.calls), []);
-  f.state["review.status"] = { tr: "blocked" }; f.render();
-  f.event(REVIEW, "on_hover", true); f.render();
+  f.state["docs.status"] = { tr: "blocked" }; f.render();
+  f.event(DOCS, "on_hover", true); f.render();
   assert.equal(find(f.tree, "settle-pane:pm").handlers.on_click, undefined);
   f.settle();
   assert.deepEqual(plain(f.calls), []);
 });
 
-test("a review's card can't be lifted, nor swept along with agents", () => {
-  const f = fixture(); f.add("A", "idle", 300); f.review(); f.render();
-  f.event(REVIEW, "on_mouse_down:left");
+test("a mod pane's card can't be lifted, nor swept along with agents", () => {
+  const f = fixture(); f.add("A", "idle", 300); f.docs(); f.render();
+  f.event(DOCS, "on_mouse_down:left");
   assert.equal(f.mod.drag ?? null, null);
   f.event("card-A", "on_hover", true); f.render();
   f.event("settle-A", "on_mouse_down:left"); f.mod.sweep.moved = true; f.render();
-  f.event(REVIEW, "on_mouse_move");
+  f.event(DOCS, "on_mouse_move");
   assert.deepEqual([...f.mod.sweep.keys], ["A"]);
 });
 
-test("the keys walk a review's card in the order drawn; Herdr's agent.next knows agents only", () => {
-  const f = fixture(); f.add("A", "idle", 300); f.add("W", "working", 200); f.add("C", "idle", 100); f.review();
+test("the keys walk a mod pane's card in the order drawn; Herdr's agent.next knows agents only", () => {
+  const f = fixture(); f.add("A", "idle", 300); f.add("W", "working", 200); f.add("C", "idle", 100); f.docs();
   f.mod.workOpen = true; f.terms[2].labels.settled = "500:0"; f.mod.open = true;
   f.context.focused = () => ({ pane: "pm", tab: "tr", terminal: null, agent: "A" }); f.render();
   const rows = f.state["t3-inbox.rows"];
@@ -1721,23 +1721,23 @@ test("the keys walk a review's card in the order drawn; Herdr's agent.next knows
   assert.deepEqual([...f.order], ["A", "W", "C"]);
 });
 
-test("the space filter hides a review's card, and one brought into view from elsewhere widens it", () => {
-  const f = fixture(); f.add("A", "idle", 300); f.review("pm", "tr", "s2");
+test("the space filter hides a mod pane's card, and one brought into view from elsewhere widens it", () => {
+  const f = fixture(); f.add("A", "idle", 300); f.docs("pm", "tr", "s2");
   f.mod.scope = ["s1"]; f.render();
-  assert.equal(find(f.tree, REVIEW), null);
+  assert.equal(find(f.tree, DOCS), null);
   assert.ok(!f.state["t3-inbox.rows"].order.includes("pane:pm"));
   f.context.focused = () => ({ pane: "pm", tab: "tr", terminal: null, agent: "A" }); f.render(); f.render();
   assert.deepEqual([...f.mod.scope], [], "or the keys would have nowhere to go from it");
-  assert.ok(find(f.tree, REVIEW));
+  assert.ok(find(f.tree, DOCS));
   assert.equal(f.state["t3-inbox.rows"].view, "pane:pm");
 });
 
-test("a review closed fades where it was, and its record goes with it", () => {
-  const f = fixture(), a = f.add("A", "idle", 300); f.review(); f.mod.listH = 600; f.render();
+test("a mod pane closed fades where it was, and its record goes with it", () => {
+  const f = fixture(), a = f.add("A", "idle", 300); f.docs(); f.mod.listH = 600; f.render();
   assert.ok(f.mod.changed["pane:pm"]);
   f.context.panes = () => []; f.render();
   assert.ok(find(f.tree, "ghost-card-pane:pm"), "drawn inert while it leaves");
-  assert.equal(find(f.tree, REVIEW), null);
+  assert.equal(find(f.tree, DOCS), null);
   a.status = "working"; f.render();
   assert.equal(f.mod.changed["pane:pm"], undefined, "a pane once closed doesn't come back");
 });

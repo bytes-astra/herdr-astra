@@ -10,9 +10,9 @@ fake herdr-t3-inbox "Undo notice for Unpin" claude working
 fake herdling "Menu bar badge for blocked agents" codex working
 fake herdling "Notarize the release build" claude working
 fake herdling "Launch at login" pi working
-fake pulls.review "Multi-repo branch picker" claude working
-fake pulls.review "Cache diff stats per commit" codex working
-fake pulls.review "Stream the analysis as it's written" pi working
+fake herdr-t3-actions "Menu anchor at the bar's edge" claude working
+fake herdr-t3-actions "Cache the last run's output" codex working
+fake herdr-t3-actions "Stream a run's output as it comes" pi working
 fake pi-stuff "Permission policy for skills" claude working
 fake pi-stuff "Bump to pi 1.4" pi working
 fake pi-stuff "Reproduce the Linux install bug" codex blocked

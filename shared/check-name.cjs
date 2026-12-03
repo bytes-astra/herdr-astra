@@ -8,7 +8,7 @@ const { strip } = require("./check-kit.js");
 const program = { name: "Pi", key: "pi", agent: true };
 const pane = { pane: "p2", terminal: "t2", tab: "b", title: "pi", cwd: "/home/me/project", program, status: "working" };
 const shell = { pane: "p3", terminal: "t3", tab: "b", title: "me@mac: ~/project", cwd: "/home/me/project", program: { name: "zsh", key: "shell", shell: true }, status: null };
-const review = { pane: "p4", terminal: null, mod: "review-pane", tab: "b", title: "review-pane", cwd: null };
+const notes = { pane: "p4", terminal: null, mod: "notes-pane", tab: "b", title: "notes-pane", cwd: null };
 const tab = { id: "b", name: "Release", named: true };
 let tabList = [tab];
 let terms = [{ address: "t2", state: "live", status: "working", program, labels: {} }, { address: "t3", state: "live", status: null, program: shell.program, labels: {} }], agentList = [];
@@ -39,7 +39,7 @@ const named = (x = pane) => namer()(x);
 
 // Pi's session, else (agents only) a named tab, else a telling title, else the program.
 // When alone in a named tab, the tab's name beats a telling title.
-pane.title = "✳ Review PR";
+pane.title = "✳ Ship release";
 agentList = [{ address: "t2", tab: "b" }];
 assert.equal(named(), "Release", "lone top-level agent in a named tab keeps the tab name over a telling title");
 terms[0].labels["pi.session"] = "Fix login";
@@ -60,9 +60,9 @@ delete terms[0].labels["pi.session"];
 
   // Two agents with telling titles each keep their own title instead of sharing the tab name.
   const tellingA = { ...piA, program: claude, title: "✳ Fix auth" };
-  const tellingB = { ...piB, program: opencode, title: "OC | Review PR" };
+  const tellingB = { ...piB, program: opencode, title: "OC | Ship release" };
   assert.equal(named(tellingA), "Fix auth", "telling title beats tab name in a shared tab");
-  assert.equal(named(tellingB), "Review PR", "second telling title keeps its own name in a shared tab");
+  assert.equal(named(tellingB), "Ship release", "second telling title keeps its own name in a shared tab");
 
   // One telling title and one untitled: the telling one uses its title, the untitled falls back to the tab name.
   assert.equal(named(tellingA), "Fix auth");
@@ -84,7 +84,7 @@ delete terms[0].labels["pi.session"];
   tabList = [tab, kidTab];
   agentList = [{ address: "t2", tab: "b" }, { address: "t5", tab: "b2" }];
   assert.equal(named({ ...piB, tab: "b2" }), "Pi", "separate-tab sub-agent never inherits its tab's name");
-  assert.equal(named({ ...tellingB, tab: "b2" }), "Review PR", "separate-tab sub-agent uses its telling title");
+  assert.equal(named({ ...tellingB, tab: "b2" }), "Ship release", "separate-tab sub-agent uses its telling title");
   tabList = [tab];
 
   // An agent spawned from a live non-agent shell counts as a top-level agent.
@@ -118,19 +118,19 @@ delete terms[0].labels["pi.session"];
 }
 pane.title = "pi";
 
-tab.named = false; pane.title = "π - Review PR - project";
-assert.equal(named(), "Review PR");
+tab.named = false; pane.title = "π - Ship release - project";
+assert.equal(named(), "Ship release");
 pane.title = "π - project";
 assert.equal(named(), "Pi", "Pi's unnamed title is only its folder, which the space already says");
 pane.title = "⠋ project";
 assert.equal(named(), "Pi", "nor Codex's: its spinner and project");
-pane.title = "OC | Review PR";
+pane.title = "OC | Ship release";
 assert.equal(named(), "Pi", "another agent's mark left behind in the same terminal is ignored");
 pane.program = { name: "OpenCode", key: "opencode", agent: true };
-assert.equal(named(), "Review PR");
+assert.equal(named(), "Ship release");
 pane.program = program;
-pane.title = "✳ Review PR";
-assert.equal(named(), "Review PR");
+pane.title = "✳ Ship release";
+assert.equal(named(), "Ship release");
 pane.title = "pi";
 assert.equal(named(), "Pi");
 terms[0].labels["pi.session"] = "Fix login"; pane.title = "π - Fix login - project";
@@ -161,16 +161,16 @@ shell.title = "t3";
 assert.equal(named(shell), "zsh");
 
 // A mod pane: the title, icon and status its mod gives for its tab; another tab's isn't its own.
-assert.equal(named(review), "review-pane");
-sharedValues["review-pane.titles"] = { a: "review · other", b: "review · fix" };
-assert.equal(named(review), "review · fix");
-assert.equal(programOf(review), null);
-sharedValues["review-pane.program"] = { icon: "mods/review-pane/logo.svg", tint: false };
-assert.equal(programOf(review).icon, "mods/review-pane/logo.svg");
+assert.equal(named(notes), "notes-pane");
+sharedValues["notes-pane.titles"] = { a: "notes · other", b: "notes · fix" };
+assert.equal(named(notes), "notes · fix");
+assert.equal(programOf(notes), null);
+sharedValues["notes-pane.program"] = { icon: "mods/notes-pane/logo.svg", tint: false };
+assert.equal(programOf(notes).icon, "mods/notes-pane/logo.svg");
 assert.equal(programOf(pane), program);
-sharedValues["review-pane.status"] = { a: "working" };
-assert.equal(modStatus(review), null);
-sharedValues["review-pane.status"] = { b: "blocked" };
-assert.equal(modStatus(review), "blocked");
+sharedValues["notes-pane.status"] = { a: "working" };
+assert.equal(modStatus(notes), null);
+sharedValues["notes-pane.status"] = { b: "blocked" };
+assert.equal(modStatus(notes), "blocked");
 
 console.log("ok: one name for a terminal everywhere, from the lists its caller already read.");

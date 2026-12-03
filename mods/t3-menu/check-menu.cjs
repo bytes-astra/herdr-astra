@@ -658,7 +658,7 @@ assert.deepEqual(choose({ tab: "space", target: { id: "s1" } }, "Close"), [["spa
   ];
   terms = [
     { address: "t1", state: "live", status: "working", status_ms: now - 120000, program: pi, labels: {} },
-    { address: "t1a", parent: "t1", name: "review-runner", state: "live", status: "done", turn: 1, program: pi, labels: {} },
+    { address: "t1a", parent: "t1", name: "notes-runner", state: "live", status: "done", turn: 1, program: pi, labels: {} },
     { address: "t1b", parent: "t1", name: "sub-pane", state: "live", status: "idle", program: pi, labels: {} },
     { address: "t2", state: "live", status: "idle", program: codex, labels: { snoozed: String(now + 3600000) } },
     { address: "t2a", parent: "t2", name: "blocked-kid", state: "live", status: "blocked", program: codex, labels: {} },

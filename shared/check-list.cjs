@@ -78,7 +78,7 @@ const shown = (list) => list.items.map((n) => [n.key, n.style.top]);
   assert.deepEqual(shown(list(6)).at(-1), [6, 50], "the pointer gone, the lit row comes into view");
 }
 
-// Not known, it's measured, in zoomed pixels: a tall screen's rows until then, none scrolled. A review's file tree runs to a
+// Not known, it's measured, in zoomed pixels: a tall screen's rows until then, none scrolled. A long file tree runs to a
 // thousand rows, and drawing them all runs a render past Herdr's limit, so it would never be measured.
 {
   const v = {}, list = () => scrollList(v, "l", { count: 20, row: 10, at: 9, draw, wheeled() {} });

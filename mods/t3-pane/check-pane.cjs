@@ -15,7 +15,7 @@ function texts(node, out = []) {
 const calls = [], images = [];
 const program = { name: "Pi", key: "pi", agent: true };
 const pane = { pane: "p2", terminal: "t2", tab: "b", title: "pi", cwd: "/home/me/project", program, status: "working" };
-const review = { pane: "p4", terminal: null, mod: "review-pane", tab: "b", title: "review-pane", cwd: null };
+const notes = { pane: "p4", terminal: null, mod: "notes-pane", tab: "b", title: "notes-pane", cwd: null };
 let sharedValues = {};
 const shell = { pane: "p3", terminal: "t3", tab: "b", title: "me@mac: ~/project", cwd: "/home/me/project", program: { name: "zsh", key: "shell", shell: true }, status: null };
 let terms = [{ address: "t2", labels: {} }, { address: "t3", labels: {} }];
@@ -29,7 +29,7 @@ let bound = [];
 const reads = { panes: 0, agents: 0, terminals: 0, spaces: 0 };
 const env = {
   View: class {}, div: element, svg: (src) => { const el = element(); el.svg = src; return el; }, image: (src) => { images.push(src); return element(); }, h_flex: element, v_flex: element, Popup: { new: (id, trigger) => element().id(id).child(trigger) }, keys: () => bound,
-  theme: () => ({ selected: "#123456" }), props: () => props, panes: () => { reads.panes++; return [pane, shell, review]; }, shared: (k) => sharedValues[k] ?? null, home: () => "/home/me",
+  theme: () => ({ selected: "#123456" }), props: () => props, panes: () => { reads.panes++; return [pane, shell, notes]; }, shared: (k) => sharedValues[k] ?? null, home: () => "/home/me",
   // A new list each call, as Herdr gives (tree.js indexes each list once).
   terminals: () => { reads.terminals++; return [...terms]; }, agents: () => { reads.agents++; return agentList; }, spaces: () => { reads.spaces++; return [{ id: "s1", name: "project", tabs: [tab] }]; }, layout: () => sidebar,
   run: (name, args) => calls.push([name, args]), openOverlay: (o) => calls.push(["overlay", o]), closeOverlay: (id) => calls.push(["close", id]), settings: () => ({ zoom: 1 }), setShared: (k, v) => { sharedValues[k] = v; },
@@ -109,18 +109,18 @@ assert.deepEqual(texts(header.render()), ["~/project"]);
 pane.program = program; tab.named = true;
 // A mod pane, named by its mod.
 props = { pane: "p4" };
-sharedValues["review-pane.titles"] = { a: "review · other", b: "review · fix" };
-assert.equal(texts(header.render())[0], "review · fix");
+sharedValues["notes-pane.titles"] = { a: "notes · other", b: "notes · fix" };
+assert.equal(texts(header.render())[0], "notes · fix");
 // Its icon, the one its mod gives.
-sharedValues["review-pane.program"] = { icon: "mods/review-pane/logo.svg", tint: false };
+sharedValues["notes-pane.program"] = { icon: "mods/notes-pane/logo.svg", tint: false };
 images.length = 0; header.render();
-assert.deepEqual(images, ["mods/review-pane/logo.svg"]);
+assert.deepEqual(images, ["mods/notes-pane/logo.svg"]);
 // Pane headers never draw a right-end status mark (status lives in the sidebar and tabs).
 for (const word of ["working", "blocked", "done"]) {
-  sharedValues["review-pane.status"] = { b: word };
+  sharedValues["notes-pane.status"] = { b: word };
   assert.equal(find(header.render(), "ph-mark-p4"), null, `mod pane draws no header mark for ${word}`);
 }
-delete sharedValues["review-pane.status"];
+delete sharedValues["notes-pane.status"];
 
 props = { pane: "p2" }; header.hovered = false;
 const svgs = (node, out = []) => { if (node && typeof node === "object") { if (typeof node.svg === "string") out.push(node.svg); node.items.forEach((c) => svgs(c, out)); } return out; };

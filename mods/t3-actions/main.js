@@ -10,7 +10,6 @@ import { button, radiusOf } from "./button.js";
 import { trigger } from "./trigger.js";
 import { toggleDetails, dismissDetails, layerClosed, openedDetails, MENU_CLOSED, DETAILS_CLOSED } from "./details-popup.js";
 import { initDetails, detailsView, openInMenu, directoryMenu, detailsItemsMenu } from "./workspace-details.js";
-import { initRangeMenu, rangeMenu, closeRangeMenu, initCommits, commitsMenu } from "./review-details.js";
 import { MOD, ICONS, icon, lit, state, barControl, openBarMenu, initMenu, actionsMenu } from "./actions.js";
 import { awaitTargets } from "./open-in.js";
 import { dialog, dialogTitle, dialogButton } from "./dialog.js";
@@ -133,8 +132,6 @@ export default class Actions extends View {
     if (overlay === "confirm") initConfirm(this, cx);
     if (overlay === "clean-up") initCleanUp(this, cx);
     if (overlay === "details") { stopsInit(this, cx, "modal"); initDetails(this, cx); }
-    if (overlay === "review-scope") { stopsInit(this, cx, "modal"); initRangeMenu(this, cx); }
-    if (overlay === "review-commits") { stopsInit(this, cx, "modal"); initCommits(this); }
     if (!overlay) stopsInit(this, cx);
     // The bar's copy answers Delete's dialog and opens the demo's standalone menu at explicit chevron bounds.
     if (!overlay) cx.spawn(async (cx) => {
@@ -154,8 +151,7 @@ export default class Actions extends View {
 
   close() {
     stopsEnd(this);
-    if (props()?.actions === "review-scope") closeRangeMenu(this);
-    // Every menu, and every layer Details opens (the Review row's too): a press on its button that closed it mustn't reopen it.
+    // Every menu, and every layer Details opens: a press on its button that closed it mustn't reopen it.
     if (/** @type {any} */ (this).keys || props()?.details) setShared(MENU_CLOSED, Date.now());
     // Its own menus go with it; Details, its button shows it gone.
     if (props()?.overlay) layerClosed(props().overlay);
@@ -171,8 +167,6 @@ export default class Actions extends View {
     if (overlay === "confirm") return confirmView(this);
     if (overlay === "clean-up") return cleanUpView(this, cx);
     if (overlay === "details") return detailsView(this);
-    if (overlay === "review-scope") return rangeMenu(this);
-    if (overlay === "review-commits") return commitsMenu(this);
     const stopPress = (_e, cx) => cx.stop_propagation(), home = shared(KEY.home);
     return focusRoot(this, h_flex().size_full().items_center().justify_end()
       // Home has no project to run them in.

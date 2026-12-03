@@ -1,6 +1,6 @@
 # Herdr T3
 
-Herdr App 的一个安静、近似 T3 Code 的窗口，在 agent 越开越多时替你节约注意力。默认 Inbox 把需要你的 agent 留作卡片，工作中的折进 Working，结束的等你手动 Settle，有新工作时自动回来。Lists 则提供 Spaces + Agents。两者都包含其他机器，共用名字、置顶和状态标记。工作区有窄标签、带框窗格和 Actions 运行按钮；Files 和可选的 pulls.review 页共用右侧 space 面板。
+Herdr App 的一个安静、近似 T3 Code 的窗口，在 agent 越开越多时替你节约注意力。默认 Inbox 把需要你的 agent 留作卡片，工作中的折进 Working，结束的等你手动 Settle，有新工作时自动回来。Lists 则提供 Spaces + Agents。两者都包含其他机器，共用名字、置顶和状态标记。工作区有窄标签、带框窗格和 Actions 运行按钮；Files 用右侧 space 面板。
 
 ![Herdr T3](preview.png)
 
@@ -54,7 +54,7 @@ Herdr 原生 zoom 中的标签变为虚线分段组，每 pane 一段。标签�
 
 ### 详情
 
-详情（`cmd-shift-b`）是按钮下方的原生 popup，宽 280、最高 420、圆角 16。内容是 locked 的电脑名（folder 路径作提示）；Open in，选 Finder 或已装 T3 编辑器的 split 行；全局 Actions；Review 行，行尾写现存 Review 标签正显示的范围，箭头打开 Review 的范围菜单。卡片右键选择显示哪些行。可用键盘操作：用键盘打开时第一个控件带焦点环；↑／↓ 换行（不含电脑名行），←／→ 换 split 的两半，Escape 关闭并回到终端。规格：[details](docs/internals/specs/details.md)。
+详情（`cmd-shift-b`）是按钮下方的原生 popup，宽 280、最高 420、圆角 16。内容是 locked 的电脑名（folder 路径作提示）；Open in，选 Finder 或已装 T3 编辑器的 split 行；全局 Actions。卡片右键选择显示哪些行。可用键盘操作：用键盘打开时第一个控件带焦点环；↑／↓ 换行（不含电脑名行），←／→ 换 split 的两半，Escape 关闭并回到终端。规格：[details](docs/internals/specs/details.md)。
 
 ### 窗格与子 agent
 
@@ -62,17 +62,13 @@ Herdr 原生 zoom 中的标签变为虚线分段组，每 pane 一段。标签�
 
 ### space 面板
 
-右侧唯一面板跨终端标签跟随 space；每个 space 记自己的 surface 标签、开关和放大状态。头部照 T3 面板标签条：每文件一个标签，通用 Files 和 Review 各至多一个，然后是 `+`、放大和 `panel-right`；空面板提供 Open a surface。面板头和各页同为 `chrome` 一整面，每行首末都在所在列内 12px。与全布局一样，ghost 按钮和标签悬停为 `foreground` 4%、on 为 7%，各主题同一比例。页面里没有横贯的分隔线，只有树列左边线，取 `border` 的 60%。规格：[space-panel](docs/internals/specs/space-panel.md)。
+右侧唯一面板跨终端标签跟随 space；每个 space 记自己的 surface 标签、开关和放大状态。头部照 T3 面板标签条：每文件一个标签，通用 Files 至多一个，然后是 `+`、放大和 `panel-right`；空面板提供 Open a surface。面板头和各页同为 `chrome` 一整面，每行首末都在所在列内 12px。与全布局一样，ghost 按钮和标签悬停为 `foreground` 4%、on 为 7%，各主题同一比例。页面里没有横贯的分隔线，只有树列左边线，取 `border` 的 60%。规格：[space-panel](docs/internals/specs/space-panel.md)。
 
 ### Files
 
 可把文件或文件夹行拖进终端粘贴路径，不按 Enter；引号、本机文件复制到远程终端、不支持的投递由 Herdr 处理。普通点击与 Insert 菜单项保留。
 
-Files 只读显示 space 在其机器上的文件夹：整宽树；打开文件后左边是内容，右边可调宽的列里是树。终端在项目子目录内移动时 Files 保持锚定在项目根，不缩根；若 space 起在本机 `~` 或终端迁出原保存目录，Files 跟随该 space 终端的实时工作目录并锚定在新目录，真正换根时清理旧文件／目录标签（保留 Review，活动标签被清时落回通用 Files）、搜索与失效菜单。文件头有面包屑（`›` 打开一个目录菜单，照 T3 原地换目录，顶上是 Back）、Open in 分体按钮和 Preview/Code、Wrap、Tree 开关，图标 14px，同 T3 文件工具栏。Open in 照 T3 头部的分体按钮：高 24，图标和箭头外面一圈 `input` 描边，中间一根全高分隔线，静止时没有底，悬停时只有指针下那一半变底；Actions 在栏上的 `▶ | ⌄` 是同一个控件（`shared/button.js` 的 `split()` `xs`），详情里的分体行仍无边框，同 T3 面板。内容区是主题的 `background`，文件头和树所在的列是面板的 `chrome`，交界处一根淡线，同 T3 代码区和文件树。树没有折叠箭头：目录图标开合两态，文件用 Pierre 图标、颜色取主题，忽略项变暗。搜索过滤同一棵树。内容是 Markdown 预览、原生只读 `Editor` 或图片。Herdr 在界面线程上给代码着色，新建的编辑器又从顶部开始，所以文件打开时直接着色；较大的文件在显示中被改写时先以纯文本换上，内容稳定后再着色，纯文本期间滚动过就不再自动着色；超过大小上限不自动着色，代码上方一条琥珀色提示带 **Highlight anyway**。规格：[files](docs/internals/specs/files.md)。
-
-### 可选 Review
-
-Review 用于 [pulls.review fork](https://github.com/JinJieBeWater/pulls.review/tree/multi-repo)（CLI `jin.review`），只支持本机仓库，读标签工作处的仓库。32px 工具栏（同 Files 文件头，中心与工作列窗格头同高）有范围菜单（带数量的 Changes、Uncommitted、Outgoing、Incoming，再是 Commits）、分支比较目标或 commit 的 SHA 加 `‹ ›`、Analyze、折叠菜单、设置和导航开关。按钮图标 14px；diff 在 `background` 上，工具栏和导航列在 `chrome` 上，同 Files；页面里不画线、不描边：工具栏、文件头和组说明下都没有分隔线，hunk 行底是 `foreground` 5%，注释卡是 4%。有两个及以上组时，工具栏下是一行组页签，当前组照面板标签点亮；导航列用 Files 的树行列出当前组的文件，带已看框，可拖进终端并共用 Files 的右键菜单。已删除文件只能复制路径、不能拖动；子组行两者都没有。右键不改当前文件和已看状态。非仓库或远程时只写 `Review`，标签终端进入仓库后自动恢复加载；范围无变化写 `No changes`。规格：[review](docs/internals/specs/review.md)。
+Files 只读显示 space 在其机器上的文件夹：整宽树；打开文件后左边是内容，右边可调宽的列里是树。终端在项目子目录内移动时 Files 保持锚定在项目根，不缩根；若 space 起在本机 `~` 或终端迁出原保存目录，Files 跟随该 space 终端的实时工作目录并锚定在新目录，真正换根时清理旧文件／目录标签（活动标签被清时落回通用 Files）、搜索与失效菜单。文件头有面包屑（`›` 打开一个目录菜单，照 T3 原地换目录，顶上是 Back）、Open in 分体按钮和 Preview/Code、Wrap、Tree 开关，图标 14px，同 T3 文件工具栏。Open in 照 T3 头部的分体按钮：高 24，图标和箭头外面一圈 `input` 描边，中间一根全高分隔线，静止时没有底，悬停时只有指针下那一半变底；Actions 在栏上的 `▶ | ⌄` 是同一个控件（`shared/button.js` 的 `split()` `xs`），详情里的分体行仍无边框，同 T3 面板。内容区是主题的 `background`，文件头和树所在的列是面板的 `chrome`，交界处一根淡线，同 T3 代码区和文件树。树没有折叠箭头：目录图标开合两态，文件用 Pierre 图标、颜色取主题，忽略项变暗。搜索过滤同一棵树。内容是 Markdown 预览、原生只读 `Editor` 或图片。Herdr 在界面线程上给代码着色，新建的编辑器又从顶部开始，所以文件打开时直接着色；较大的文件在显示中被改写时先以纯文本换上，内容稳定后再着色，纯文本期间滚动过就不再自动着色；超过大小上限不自动着色，代码上方一条琥珀色提示带 **Highlight anyway**。规格：[files](docs/internals/specs/files.md)。
 
 ### 弹层、对话框与 Home
 
@@ -134,7 +130,7 @@ pane mod 只有通过 `shared("<mod>.program") = { icon, tint, name, inbox: true
 
 关闭确认覆盖提示中的终端和对 space 的影响。如果确认前范围扩大，就重新询问。
 
-菜单命令和键盘选择跟随选中时的终端、窗格或标签实例。目标消失时丢弃该动作。Settle 快捷键读取按下时持有焦点的 agent。从外部选择 Review 范围时，在选中时的 space 和仓库打开。
+菜单命令和键盘选择跟随选中时的终端、窗格或标签实例。目标消失时丢弃该动作。Settle 快捷键读取按下时持有焦点的 agent。
 
 右键不选中、不切换被点的东西；做不了的项不显示；分组顺序是去处、状态、命名与复制、worktree、结束：
 
@@ -188,7 +184,7 @@ Home 是按需创建、本机一个隐形 space，不属于任何 Project，各�
 | `cmd-alt-b` | `t3-tabs.panel`，隐藏／恢复space面板 |
 | `cmd-b` | `t3-tabs.toggle-sidebar` |
 | `cmd-shift-l` | `t3-tabs.sidebar`，Lists ↔ Inbox |
-| `cmd-shift-g`／`cmd-shift-e` | `t3-tabs.review`／`t3-tabs.files`，Review／Files 开关 |
+| `cmd-shift-e` | `t3-tabs.files`，Files 开关 |
 | `cmd-shift-s` | `t3-tabs.settle`，当前 Inbox agent/mod 卡 |
 | `cmd-shift-z` | `t3-tabs.undo`，Undo 有效时 |
 | `cmd-p` | `mod.open:t3-picker` |
@@ -204,8 +200,8 @@ Home 是按需创建、本机一个隐形 space，不属于任何 Project，各�
 | `cmd-1…9`、`ctrl-alt-1…9` | `t3-tabs.tab:<n>`，显示的标签 |
 | `cmd-shift-]`／`[`、`ctrl-tab/ctrl-shift-tab`、`ctrl-alt-]`／`[` | `t3-tabs.tab-next/tab-prev`，循环 |
 
-按 Herdr 平台显示键名，非 macOS 的 cmd 是 Super。`cmd-d` 留给 Herdr 分屏。在 Files 或 Review 里，`cmd-t` 打开面板的 `+` 菜单，`cmd-w` 关当前面板标签而不关终端。popup 或对话框持有键盘时，四个关闭键只关这个弹层。
-焦点在 Files 或 Review 时，两个关闭窗格的键只用来收起菜单。要用它们关闭终端窗格，需把焦点移回终端。
+按 Herdr 平台显示键名，非 macOS 的 cmd 是 Super。`cmd-d` 留给 Herdr 分屏。在 Files 里，`cmd-t` 打开面板的 `+` 菜单，`cmd-w` 关当前面板标签而不关终端。popup 或对话框持有键盘时，四个关闭键只关这个弹层。
+焦点在 Files 时，两个关闭窗格的键只用来收起菜单。要用它们关闭终端窗格，需把焦点移回终端。
 
 ## 由什么构成
 
@@ -243,28 +239,27 @@ root: row, background=canvas, terminal_menu=t3-menu
    ├─ panel-head: t3-chrome {part:"panel"} [40], padding[0,12]
    ├─ panel-body: stack, active=panel-empty
    │  ├─ files: t3-files
-   │  ├─ panel-empty: t3-chrome {part:"surface-empty"}
-   │  └─ review: review [可选]
+   │  └─ panel-empty: t3-chrome {part:"surface-empty"}
 floating root: tabs-keys:t3-tabs {part:"keys"}, bottom/end, 不画内容
 ```
 
 sidebar、work、panel 列内部 `resizable:false`，外分隔线仍可拖。`spaces` 传 `{newMenu:"t3-new-menu"}`；`inbox` 传 `{newMenu:"t3-new-menu",home:"t3-tabs.home",menu:"t3-menu"}`。`main` 与 `home-main` 共用上述窗格框设置。浮动 `tabs-keys` 副本负责命令、Home 和每 space 面板同步；其他 `t3-tabs` 副本共用导航。
 
-必需 mod：`t3-chrome`、`t3-spaces`、`t3-agents`、`t3-inbox`、`t3-tabs`、`t3-pane`、`t3-home`、`t3-files`、`t3-new-menu`、`t3-picker`、`t3-actions`、`t3-menu`。有对应官方 mod 的从它改，Inbox、Home 和 Files 新建。保留官方 `workspace-status` 和程序素材。UI 图标是各 mod 自己 `icons/` 里的 Lucide（24 网格、1.75 笔画）；Files 和 Review 的树用 T3／Pierre 图形。mod 不能越出自己目录 import：共享模块放在 `shared/`，由 `scripts/sync.sh` 复制。
+必需 mod：`t3-chrome`、`t3-spaces`、`t3-agents`、`t3-inbox`、`t3-tabs`、`t3-pane`、`t3-home`、`t3-files`、`t3-new-menu`、`t3-picker`、`t3-actions`、`t3-menu`。有对应官方 mod 的从它改，Inbox、Home 和 Files 新建。保留官方 `workspace-status` 和程序素材。UI 图标是各 mod 自己 `icons/` 里的 Lucide（24 网格、1.75 笔画）；Files 的树用 T3／Pierre 图形。mod 不能越出自己目录 import：共享模块放在 `shared/`，由 `scripts/sync.sh` 复制。
 
 ### 安装
 
-必需 mod 以真实文件安装（SVG 软链不加载），布局、SVG 和按 context 合并的 keys 放在 `HERDR_APP_HOME` 或 `~/.config/herdr-app`；用 `layout.switch {"name":"herdr-t3"}` 选中。`scripts/update.sh`（需要 `jq`、`rsync`）先验证已装的布局和 keys，替换自己的 mod，保留主题、focus、stack 选择、extra 块和 Review 的 `config.json`，只更新已装的 extras 和主题，合并 keys 时仓库优先并报告替换。设置、pins 和用户的壁纸都不在被替换的目录里。`scripts/sync.sh` 还会写已装目录和同级的独立仓库。
+必需 mod 以真实文件安装（SVG 软链不加载），布局、SVG 和按 context 合并的 keys 放在 `HERDR_APP_HOME` 或 `~/.config/herdr-app`；用 `layout.switch {"name":"herdr-t3"}` 选中。`scripts/update.sh`（需要 `jq`、`rsync`）先验证已装的布局和 keys，替换自己的 mod，保留主题、focus、stack 选择和 extra 块，只更新已装的 extras 和主题，合并 keys 时仓库优先并报告替换。设置、pins 和用户的壁纸都不在被替换的目录里。`scripts/sync.sh` 还会写已装目录和同级的独立仓库。
 
-可选 Review：复制 `extras/mods/pulls-review` 和 `extras/mods/review`，按其指引装配 `jin.review`，在 `panel-body` 末尾加 `review` 页（extra 存在后 update 会自动加页）。布局默认没有 Review 栏；可以自己在 `tabs-end` 前加一个 `review-bar` 块（`pulls-review`，`{block:"review-bar"}`），id 不要用 `review`。壁纸和主题导出（`extras/mods/t3-theme-export`，一个零高的 `work` 块，给 Pi 写 `~/.cache/herdr-app-theme.json`）也是可选；配置见 [extras 使用文档](docs/user/extras.zh-CN.md)。
+壁纸和主题导出（`extras/mods/t3-theme-export`，一个零高的 `work` 块，给 Pi 写 `~/.cache/herdr-app-theme.json`）是可选的；配置见 [extras 使用文档](docs/user/extras.zh-CN.md)。
 
 ### Herdr 函数与程序
 
 mod 用 `spaces/panes/agents/terminals/focused/layout/settings/window/keys`、`run`、`openOverlay/closeOverlay`、`nextCommand`、`shared/setShared`、`exec`、`readTextFile/writeTextFile`、kit 视图、输入框、`Editor` 和计时器，远程机器带 `on`；可用性以 `herdr-app check` 生成的声明为准。调用的命令包括 `agent.focus`、`pane.focus`、`terminal.peek`、`terminal.paste`、`terminal.open`、`space.new`、`space.move`、原生分屏／zoom／关闭、`terminal.park`、`layout.select/show/hide/resize` 和 `app.update`。
 
-运行的程序：`hc`（`label`、`get`、`machine ls/rm/add`）；只读 `git`，带 `--no-optional-locks -c core.fsmonitor=false`；`sh`、`find`、`awk`、`base64`；`open`／`xdg-open`／`explorer`；壁纸另用 `osascript`／`zenity` 和 `sips`／ImageMagick；Review 用 `jin.review`。各界面的 spec 列出自己用的。
+运行的程序：`hc`（`label`、`get`、`machine ls/rm/add`）；只读 `git`，带 `--no-optional-locks -c core.fsmonitor=false`；`sh`、`find`、`awk`、`base64`；`open`／`xdg-open`／`explorer`；壁纸另用 `osascript`／`zenity` 和 `sips`／ImageMagick。各界面的 spec 列出自己用的。
 
-终端事实写标签（`settled`、`snoozed`），跨 mod 的事实和偏好用共享状态，各副本自己的界面状态用 `localStorage`，导航和草稿只在内存。所有键、文件和写入规则以 [storage](docs/internals/storage.md) 为唯一出处；用它说的 `shared/` 模块（store、labels、pins、layout settings）。其他 mod 和脚本可调用的命令见 [tab-bar](docs/internals/specs/tab-bar.md#t3-tabs-commands)、[files](docs/internals/specs/files.md#commands) 和 [review](docs/internals/specs/review.md)。
+终端事实写标签（`settled`、`snoozed`），跨 mod 的事实和偏好用共享状态，各副本自己的界面状态用 `localStorage`，导航和草稿只在内存。所有键、文件和写入规则以 [storage](docs/internals/storage.md) 为唯一出处；用它说的 `shared/` 模块（store、labels、pins、layout settings）。其他 mod 和脚本可调用的命令见 [tab-bar](docs/internals/specs/tab-bar.md#t3-tabs-commands)、[files](docs/internals/specs/files.md#commands)。
 
 ## 注意
 
@@ -272,7 +267,7 @@ mod 用 `spaces/panes/agents/terminals/focused/layout/settings/window/keys`、`r
 - Home 的严格认领保护普通 space：释放 Home 里的 agent space 时原地释放，不移动或删除进程。外部原生关闭可能闪一下邻居；重启丢关闭历史；原生 Home 分屏拦不住；zoom 组不能拖。
 - 保留确认：关闭和 Clean up 会停终端、清历史，Remove worktree 会删除，壁纸 Delete 删源文件和缓存。Actions 运行任意 `sh -c`。窗口按钮位置只按预期内容写那一个字段；`layout.set` 会丢掉布局记住的状态。
 - 图标路径写错时什么都不画也不报错；运行时拼出的路径要在 demo 窗口里看。宿主没有 blur、缩放动画和字距，用实色代替；透明 popup 仍挡输入。补上漏掉的指针离开和松开；关闭 popup 不能重新打开它，也不能关掉下面的标签。
-- 改 render 或计时器、焦点或悬停、测量或滚动、Review 文本或壁纸转换前，读 [layout implementation](docs/internals/layout-implementation.md)。
+- 改 render 或计时器、焦点或悬停、测量或滚动或壁纸转换前，读 [layout implementation](docs/internals/layout-implementation.md)。
 - 本文与[英文版](RECIPE.md)保持一致，各 ≤60,000 UTF-8 字节（Gallery 跳过更大的 RECIPE）。只有重建出来的结果会变时才改它；数值和边界规则写进 specs 和 t3-tokens。
 
 ## 完成标准
@@ -289,8 +284,7 @@ mod 用 `spaces/panes/agents/terminals/focused/layout/settings/window/keys`、`r
 6. 在 Home 的 shell 里起 agent，留下带该 agent 的普通 space，下次 Home 干净，space 编号稳定。Go to 优先显示上一个窗格和名字命中的结果，显示远程信息，支持键盘且终端保有 Tab 键。在 New 选已打开的 space，在其当前位置新建标签。关闭 space 的最后一个终端，在已打开的 space 下方找到它的 Project，并在原机器和目录重新打开。打开后只在已打开的 space 里出现一次。worktree 折叠保持分组和编号。
 7. Actions 增、改、删，在各位置和目录运行：必填项、确认、上次选择、shell 保留。
 8. space 面板与 Files：每条打开、替换、去重、关闭、批量、隐藏、放大和驱逐规则；本机与远程；菜单与剪贴板；禁用、缺失、长名和大量文件；面板与终端快捷键。详情：Actions 空与满、locked 机器行、选择与执行、键盘走查、分层 Escape、来源失效、冷暖打开耗时。
-9. Review 范围、base、远程、commit、组、已看、`j`/`k`、Analyze、Unicode、二进制、空与失败：树和 diff 同序，不误分析，换行安全，吸顶头不透明，勾选框 alpha 正确。
-10. Clean up：让一个已 Settle 的 agent 和一个空闲 shell 在范围内，再在一个只有已 Settle agent 的 space 和一个有工作中 agent 的 space 里各开一个程序，分别从底栏按钮和两组快捷键打开 Clean up。Idle 块写 2，展开能看到名字；只有第一个程序作为卡片出现在 Left behind 下，写明进程。点 `Stop` 停掉它：卡片消失，对话框还在；如果它所在的 space 已没有别的东西，该 space 会出现在 `closes` 里。关掉其余的，检查当前标签保留、失去最后一个窗格的 space 关闭。范围内什么都没有时再打开一次：不弹对话框，只弹提示。
-11. 壁纸：启动时从磁盘加载；`+` 菜单和拖入；取景卡向上展开、底栏不动；四种模式、浅色纸面、EXIF 方向；任何画取景都不重新转换；以指针为中心缩放、滑条同步；Apply、Cancel、重试、两个 Home、迟到任务和 Delete，不改原图、不复活；构图经重启、缓存、主题和尺寸变化保留；切换明暗时画与背景同一帧换好；特殊文件名可用。
+9. Clean up：让一个已 Settle 的 agent 和一个空闲 shell 在范围内，再在一个只有已 Settle agent 的 space 和一个有工作中 agent 的 space 里各开一个程序，分别从底栏按钮和两组快捷键打开 Clean up。Idle 块写 2，展开能看到名字；只有第一个程序作为卡片出现在 Left behind 下，写明进程。点 `Stop` 停掉它：卡片消失，对话框还在；如果它所在的 space 已没有别的东西，该 space 会出现在 `closes` 里。关掉其余的，检查当前标签保留、失去最后一个窗格的 space 关闭。范围内什么都没有时再打开一次：不弹对话框，只弹提示。
+10. 壁纸：启动时从磁盘加载；`+` 菜单和拖入；取景卡向上展开、底栏不动；四种模式、浅色纸面、EXIF 方向；任何画取景都不重新转换；以指针为中心缩放、滑条同步；Apply、Cancel、重试、两个 Home、迟到任务和 Delete，不改原图、不复活；构图经重启、缓存、主题和尺寸变化保留；切换明暗时画与背景同一帧换好；特殊文件名可用。
 
 检查通过不能替代亲眼看和亲手用。没试过的真实点击和按键须注明未验证，只清理本次创建的 demo 资源。

@@ -749,17 +749,17 @@ async function checkInbox() {
   // A mod pane's word marks its tab as an agent's would; a closed pane's says nothing.
   const f = fixture(256);
   const works = tree => walk(tree).some(n => n.source === "mods/t3-tabs/icons/circle-dashed.svg");
-  f.spaces()[0].tabs.push({ id: "bx", name: "review", named: true, active: false });
-  f.panes().push({ pane: "p9", terminal: null, mod: "review", tab: "bx", title: "review" });
+  f.spaces()[0].tabs.push({ id: "bx", name: "notes", named: true, active: false });
+  f.panes().push({ pane: "p9", terminal: null, mod: "notes", tab: "bx", title: "notes" });
   const tab = () => find(f.load("t3-tabs").render(cx), "tab-bx");
   assert.ok(!works(tab()) && !strings(tab()).includes("!") && !walk(tab()).some(n => n.style.rounded_full), "nothing reported, no mark");
-  f.state["review.status"] = { bx: "working" };
+  f.state["notes.status"] = { bx: "working" };
   assert.ok(works(tab()), "a run shows the working mark");
-  f.state["review.status"] = { bx: "blocked" };
+  f.state["notes.status"] = { bx: "blocked" };
   assert.ok(strings(tab()).includes("!"), "a failure shows the badge");
-  f.state["review.status"] = { bx: "done" };
+  f.state["notes.status"] = { bx: "done" };
   assert.ok(walk(tab()).some(n => n.style.rounded_full), "a finished run shows the dot");
-  f.state["review.status"] = { bx: "working" };
+  f.state["notes.status"] = { bx: "working" };
   f.panes().pop();
   assert.ok(!works(tab()), "its pane closed, its word is left behind");
 }
@@ -1574,18 +1574,15 @@ async function checkInbox() {
   const endKeys = () => keysOf(end, "tabs-end");
   assert.deepEqual(endKeys(), ["tip-tab-new"]);
   assert.deepEqual(keysOf(win, "window-end"), ["tip-minimize", "tip-maximize", "tip-close-window"], "the window's buttons stay last, after Details");
-  // The layout owns the only toggle, even with the Review extension installed (ADR 0017).
+  // The layout owns the only toggle (ADR 0017).
   f.slots.panel = { id: "panel", hidden: true, children: [{ id: "panel-body", active: "files", children: [{ id: "files" }] }] };
   const toggleLast = ["tip-panel-toggle", "tip-minimize", "tip-maximize", "tip-close-window"];
-  assert.deepEqual([endKeys(), keysOf(win, "window-end")], [["tip-tab-new"], toggleLast]);
-  f.slots.review = { id: "review-bar", content: { mod: "pulls-review", props: { block: "review-bar", toggle: true } } };
   assert.deepEqual([endKeys(), keysOf(win, "window-end")], [["tip-tab-new"], toggleLast]);
   f.scopes.get("t3-tabs").window = () => ({ platform: "macos", buttons: false });
   f.slots["sidebar-lists"] = { id: "sidebar-lists", active: "inbox" };
   assert.deepEqual([endKeys(), keysOf(win, "window-end")], [[], ["tip-panel-toggle"]], "closed panel keeps one toggle with Inbox; a Mac's window has its own buttons");
-  delete f.slots.review;
   delete f.slots["sidebar-lists"]; f.scopes.get("t3-tabs").window = () => ({ platform: "windows", buttons: true });
-  delete f.slots.panel; delete f.slots.review;
+  delete f.slots.panel;
   fire(find(win.render(cx), "close-window"), "on_hover", true, cx);
   assert.equal(find(win.render(cx), "close-window").style.text_color, f.theme().foreground, "the window's close lights as the others do: it's no tab's ×");
   fire(find(win.render(cx), "close-window"), "on_hover", false, cx);
@@ -2228,17 +2225,6 @@ async function checkInbox() {
     f.slots.lists.active = "lists";
     assert.deepEqual(await press("settle"), [], "Lists have no Settle");
     assert.deepEqual(await press("sidebar"), [["layout.select", { stack: "sidebar-lists", child: "inbox" }]]);
-    // The Review shortcut observes the same availability as + and the startup list.
-    const scope = f.scopes.get("t3-tabs"), reviewSpace = { id: "review-test", active: true, machine: "remote", folder: "/repo", tabs: [] };
-    scope.spaces = () => [reviewSpace];
-    f.slots.panel = { id: "panel", hidden: true, children: [{ id: "panel-body", active: "panel-empty", children: ["files", "panel-empty", "review"].map(id => ({ id })) }] };
-    let gitReads = 0, gitCode = 128;
-    scope.exec = async () => { gitReads++; return { code: gitCode, stdout: gitCode ? "" : "/repo\n" }; };
-    assert.deepEqual(await press("review"), []); assert.equal(gitReads, 0, "remote never asks local Git");
-    reviewSpace.machine = null;
-    assert.deepEqual(await press("review"), [], "not a repository: no surface added");
-    gitCode = 0;
-    assert.ok((await press("review")).some(([cmd, a]) => cmd === "layout.select" && a.child === "review"));
   }
   {
     // Every menu goes by arrows and Enter, and says when a search finds nothing.
@@ -2397,7 +2383,7 @@ async function checkInbox() {
     }
 
     // Home has no header, whatever is there: nothing to split or close, and Home itself tells where this is.
-    const panes = f.panes(), head = (tab) => { panes.push({ pane: "ph", tab, mod: "review", title: "review" }); const n = walk(f.load("t3-pane", { pane: "ph" }).render(cx)); panes.pop(); return n.some(x => x.key === "pane-head-ph"); };
+    const panes = f.panes(), head = (tab) => { panes.push({ pane: "ph", tab, mod: "notes", title: "notes" }); const n = walk(f.load("t3-pane", { pane: "ph" }).render(cx)); panes.pop(); return n.some(x => x.key === "pane-head-ph"); };
     assert.equal(head("page"), false);
     assert.equal(head(f.spaces()[0].tabs[0].id), true, "a mod elsewhere has its header");
 
@@ -2413,7 +2399,7 @@ async function checkInbox() {
     f.agents().splice(0, f.agents().length, ...list);
     f.terminals().splice(0, f.terminals().length, ...list);
     f.panes().splice(0, f.panes().length, ...list.map(a => ({ ...a, terminal: a.address })),
-      { pane: "p-prog", terminal: "sh", tab: "prog", title: "lazygit" }, { pane: "p-rev", terminal: null, mod: "review", tab: "rev", title: "review" });
+      { pane: "p-prog", terminal: "sh", tab: "prog", title: "lazygit" }, { pane: "p-rev", terminal: null, mod: "notes", tab: "rev", title: "notes" });
     const view = f.load("t3-tabs");
     const taken = () => JSON.parse(JSON.stringify(f.calls.splice(0)));
     const pick = (id, address) => { tabs.forEach(c => { c.active = c.id === id; }); list.forEach(a => { a.focused = a.address === address; }); f.shown.agent = address ?? null; };
@@ -2486,7 +2472,7 @@ async function checkInbox() {
     const tabs = f.spaces()[0].tabs;
     tabs.splice(0, tabs.length, ...["mine", "prog"].map(id => ({ id, name: id, named: false, active: false })));
     const agent = (address, title) => ({ address, pane: `p-${address}`, tab: "mine", space: "s0", space_name: "project 0", title, status: "idle", program, state: "live", focused: false });
-    const list = [agent("A", "layout"), agent("C", "review")];
+    const list = [agent("A", "layout"), agent("C", "notes")];
     f.agents().splice(0, Infinity, ...list);
     f.terminals().splice(0, Infinity, ...list.map(a => ({ ...a })));
     f.panes().splice(0, Infinity, ...list.map(a => ({ ...a, terminal: a.address, zoomed: false })),
@@ -2930,26 +2916,26 @@ async function checkInbox() {
     assert.deepEqual(plain(f.state["t3-agents.rows"].order), ["vps/t2", "t0"]);
   }
 
-  // Review is the sole Settle exception: its tab goes back, a split stays with its agent. × does the same in both modes.
+  // A mod pane that asks is the sole Settle exception: its tab goes back, a split stays with its agent. × does the same in both modes.
   for (const mode of ["lists", "inbox"]) for (const split of [false, true]) {
-    const f = fixture(256), tabs = f.spaces()[0].tabs, reviewTab = split ? "b0" : "review";
+    const f = fixture(256), tabs = f.spaces()[0].tabs, modTab = split ? "b0" : "notes";
     f.slots.lists = { id: "sidebar-lists", active: mode };
-    if (!split) tabs.push({ id: reviewTab, name: "Review", active: true });
+    if (!split) tabs.push({ id: modTab, name: "Notes", active: true });
     else tabs[0].active = true;
-    f.panes().push({ pane: "pr", tab: reviewTab, mod: "review", title: "Review", terminal: null });
-    f.state["review.program"] = { inbox: true }; f.state["review.status"] = { [reviewTab]: "done" };
-    Object.assign(f.shown, { space: "s0", tab: reviewTab, pane: "pr", terminal: null, agent: "t0" });
+    f.panes().push({ pane: "pr", tab: modTab, mod: "notes", title: "Notes", terminal: null });
+    f.state["notes.program"] = { inbox: true }; f.state["notes.status"] = { [modTab]: "done" };
+    Object.assign(f.shown, { space: "s0", tab: modTab, pane: "pr", terminal: null, agent: "t0" });
     const view = f.load("t3-tabs");
     tabs.forEach(c => { c.active = c.id === "b0"; });
     Object.assign(f.shown, { tab: "b0", pane: "p0" }); view.render(cx);
-    tabs.forEach(c => { c.active = c.id === reviewTab; });
-    Object.assign(f.shown, { tab: reviewTab, pane: "pr" }); view.render(cx); f.calls.length = 0;
+    tabs.forEach(c => { c.active = c.id === modTab; });
+    Object.assign(f.shown, { tab: modTab, pane: "pr" }); view.render(cx); f.calls.length = 0;
     const want = split ? [["agent.focus", { terminal: "t0" }], ["pane.close", { pane: "pr" }]] : [["tab.select", { id: "b0" }], ["pane.close", { pane: "pr" }]];
     await view.settle(cx); assert.deepEqual(plain(f.calls.splice(0)), mode === "lists" ? [] : want, "Settle is the Inbox's");
     assert.equal(f.labelled.length, 0); assert.equal(f.state["t3.notice"], undefined);
     await view.navigation.handle("close-pane-now:pr", cx); assert.deepEqual(plain(f.calls.splice(0)), want, "× returns the same way");
-    f.state["review.status"][reviewTab] = "working";
-    await view.settle(cx); assert.deepEqual(f.calls, [], "analysis in progress cannot be settled");
+    f.state["notes.status"][modTab] = "working";
+    await view.settle(cx); assert.deepEqual(f.calls, [], "a run in progress cannot be settled");
   }
 
   // Closing an agent split leaves the surviving pane in view, in either sidebar mode.
@@ -3187,5 +3173,5 @@ async function checkInbox() {
     f.agents().splice(2); f.terminals().splice(f.terminals().findIndex(k => k.address === "w0")); f.panes().splice(2);
     assert.equal(find(ag.render(cx), "ag-window"), null, "two agents: the whole list, natively scrolled");
   }
-  console.log("ok: sidebar widths, folds, pins, tree, shared hidden navigation, Settle/Undo in both modes, status suppression, Review return, Home.");
+  console.log("ok: sidebar widths, folds, pins, tree, shared hidden navigation, Settle/Undo in both modes, status suppression, a mod pane's return, Home.");
 })().catch(e => { console.error(e); process.exit(1); });

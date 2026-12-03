@@ -115,23 +115,17 @@ prepare_replacement() {
 }
 
 # Keep the theme, valid stack selections, focus ring color and blocks for installed extras.
-# The Review bar keeps its props and goes right before tabs-end. Its companion page goes in panel-body.
-review_extra=false
 theme_export=false
-if [ -d "$app/mods/pulls-review" ]; then review_extra=true; fi
 if [ -d "$app/mods/t3-theme-export" ]; then theme_export=true; fi
 require_object "$src/layouts/herdr-t3.json" "$src/layouts/herdr-t3.json"
-jq -e --slurpfile old "$layout_input" --argjson review_extra "$review_extra" --argjson theme_export "$theme_export" '
+jq -e --slurpfile old "$layout_input" --argjson theme_export "$theme_export" '
     $old[0] as $old
   | [$old | .. | objects | .focus? | objects | .color][0] as $c
   | ([$old | .. | objects | select((.id | strings) and .active) | {(.id): .active}] | add // {}) as $active
-  | ([$old | .. | objects | select(.content?.mod? == "pulls-review")][0]) as $review
   | ([$old | .. | objects | select(.content?.mod? == "t3-theme-export")][0]) as $export
   | (if $old.theme then .theme = $old.theme else . end)
   | (.. | objects | .focus? | objects | .color) |= ($c // .)
-  | (if $review_extra and $review then (.. | objects | select(.id? == "tabs-row") | .children) |= ((map(.id) | index("tabs-end")) as $i | .[0:$i] + [$review] + .[$i:]) else . end)
   | (if $theme_export and $export then (.. | objects | select(.id? == "work") | .children) |= (. + [$export]) else . end)
-  | (if $review_extra then (.. | objects | select(.id? == "panel-body") | .children) |= (. + [{ id: "review", type: "block", content: { mod: "review" } }]) else . end)
   | (.. | objects | select((.id | strings) and .type == "stack")) |= (
       $active[.id] as $choice | if $choice and any(.children[]?; .id == $choice) then .active = $choice else . end
     )' "$src/layouts/herdr-t3.json" > "$staging/layout.new"
@@ -148,7 +142,6 @@ missing=$(printf '%s\n' "$used_mods" | while IFS= read -r m; do
     (t3-*) [ ! -d "$src/mods/$m" ] || dir="$src/mods/$m" ;;
   esac
   case "$m" in
-    (review|pulls-review) [ "$review_extra" = false ] || dir="$src/extras/mods/$m" ;;
     (t3-theme-export) [ "$theme_export" = false ] || dir="$src/extras/mods/$m" ;;
     (asciicn-wallpaper) [ ! -d "$dir" ] || dir="$src/extras/mods/$m" ;;
   esac
@@ -168,10 +161,6 @@ prepare_replacement "$staging/layout.new" "$staging/layout.old" "$layout_tmp"
 prepare_replacement "$staging/keys.new" "$staging/keys.old" "$keys_tmp"
 # One mod at a time: other t3-* folders in the app (yours, a test's) are left alone.
 for d in "$src"/mods/t3-*/; do copy_mod "$d" "$app/mods/$(basename "$d")/"; done
-# The Review extra (pulls-review and review): config.json is the person's own, so it is never shipped or deleted.
-if [ "$review_extra" = true ]; then
-  for m in pulls-review review; do copy_mod --exclude config.json "$src/extras/mods/$m/" "$app/mods/$m/"; done
-fi
 [ "$theme_export" = false ] || copy_mod "$src/extras/mods/t3-theme-export/" "$app/mods/t3-theme-export/"
 [ ! -d "$app/mods/asciicn-wallpaper" ] || copy_mod "$src/extras/mods/asciicn-wallpaper/" "$app/mods/asciicn-wallpaper/"
 for t in "$src"/extras/themes/*.json; do [ ! -f "$app/themes/$(basename "$t")" ] || cp "$t" "$app/themes/"; done

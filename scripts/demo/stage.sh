@@ -2,12 +2,11 @@
 # A made-up scene for the preview pictures, apart from your own Herdr: its own core, app home, HOME and projects.
 #   stage.sh up      build it in $DEMO (defaults to herdr-t3-demo in /private/tmp on macOS) and open its window
 #   stage.sh app     open its window again, if it closed
-#   stage.sh scene <layout|inbox|actions|review>   play that picture's scene and shoot it to $D/<name>.png
+#   stage.sh scene <layout|inbox|actions>   play that picture's scene and shoot it to $D/<name>.png
 #   stage.sh do …    run anything inside it: `stage.sh do herdr-app shot x.png`
 #   stage.sh key     copy your OpenCode Go key in (only that entry of ~/.pi/agent/auth.json); down deletes it
 #   stage.sh down    close it and delete $DEMO
 # Pi runs on OpenCode Go (deepseek-v4.1-flash). Nothing of yours goes in but the OpenCode Go key, which you copy in yourself.
-# Review shuts down through its authenticated daemon command in the demo HOME. The PID file alone grants no authority to signal.
 set -eu
 src=$(cd "$(dirname "$0")/../.." && pwd)
 case $(uname -s) in Darwin) temporary=/private/tmp ;; *) temporary=/tmp ;; esac
@@ -29,7 +28,7 @@ ours() { [ -f "$D/app.pid" ] && ps eww -o command= -p "$(cat "$D/app.pid")" 2>/d
 
 up() {
   [ -e "$D" ] && { echo "$D exists: stage.sh down first" >&2; exit 1; }
-  mkdir -p "$H/.local/bin" "$H/.bun/bin" "$H/.pi/agent" "$H/.pulls.review" "$A/mods" "$A/layouts" "$A/themes" "$D/bin" \
+  mkdir -p "$H/.local/bin" "$H/.bun/bin" "$H/.pi/agent" "$A/mods" "$A/layouts" "$A/themes" "$D/bin" \
     "$D/xdg/config" "$D/xdg/state" "$D/xdg/data" "$D/xdg/run" "$D/xdg/cache"
   touch "$mark"
   printf '[user]\n\tname = Avery Chen\n\temail = avery@example.com\n[init]\n\tdefaultBranch = main\n' > "$H/.gitconfig"
@@ -37,14 +36,11 @@ up() {
   # Pi itself, with a config of its own: one provider and, from the pi-stuff clone, pi-herdr-theme, so Pi wears the window's colors.
   pi=$(realpath "$HOME/.bun/bin/pi" 2>/dev/null || realpath "$(command -v pi)")
   ln -s "$pi" "$H/.bun/bin/pi"; ln -s "$pi" "$H/.local/bin/pi"
-  ln -s "$(realpath "$(command -v jin.review)")" "$H/.local/bin/jin.review"
   # OpenCode Go's DeepSeek V4.1 Flash, straight to opencode.ai. Its key is the one thing you add yourself (see `up`'s last line).
   # Copies, for /retro: a skill it reads shows on screen by its path.
   mkdir -p "$H/.agents/skills"; cp -RL "$HOME/.agents/skills/retro" "$HOME/.agents/skills/writing-for-agents" "$H/.agents/skills/"
   jq -n --arg s "$H/.agents/skills" '{defaultProvider: "opencode-go", defaultModel: "deepseek-v4.1-flash", defaultThinkingLevel: "high", hideThinkingBlock: true,
     skills: [$s + "/retro", $s + "/writing-for-agents"], theme: "herdr", packages: [$t]}' --arg t "${PI_HERDR_THEME:-$H/code/pi-stuff/packages/pi-herdr-theme}" > "$H/.pi/agent/settings.json"
-  # jin.review's daemon, in English, analyzing with that pi.
-  echo '{ "locale": "en", "llm": { "provider": "local-agent", "agent": "pi", "agentModel": "" } }' > "$H/.pulls.review/shared-settings.json"
   for a in claude codex pi; do ln -s "$src/scripts/demo/fake-agent" "$D/bin/$a"; done
 
   demo sh "$src/scripts/demo/repos.sh" "$H" >/dev/null
@@ -103,12 +99,9 @@ SWIFT
 }
 
 # The layout, plus the stagehand and t3-theme-export (for pi-herdr-theme) in 0px blocks under `work`, outside the
-# `work-view` stack (Herdr unloads mods in the branch not shown, so the stagehand stays up at Home too), and the Review extra's page in the
-# space panel, as update.sh adds it; `layout review` adds the Review bar, as its README says.
+# `work-view` stack (Herdr unloads mods in the branch not shown, so the stagehand stays up at Home too).
 layout() {
-  jq --arg r "${1-}" '(.. | objects | select(.id? == "work") | .children) += [{ "id": "stage", "type": "block", "size": { "px": 0 }, "content": { "mod": "demo-stage" } }, { "id": "theme-export", "type": "block", "size": { "px": 0 }, "content": { "mod": "t3-theme-export" } }]
-    | (.. | objects | select(.id? == "panel-body") | .children) += [{ "id": "review", "type": "block", "content": { "mod": "review" } }]
-    | if $r == "review" then (.. | objects | select(.id? == "tabs-row") | .children) |= ((map(.id) | index("tabs-end")) as $i | .[0:$i] + [{ "id": "review-bar", "type": "block", "size": { "px": 0 }, "window_drag": true, "content": { "mod": "pulls-review", "props": { "block": "review-bar", "toggle": false } } }] + .[$i:]) else . end' \
+  jq '(.. | objects | select(.id? == "work") | .children) += [{ "id": "stage", "type": "block", "size": { "px": 0 }, "content": { "mod": "demo-stage" } }, { "id": "theme-export", "type": "block", "size": { "px": 0 }, "content": { "mod": "t3-theme-export" } }]' \
     "$src/layouts/herdr-t3.json" > "$A/layouts/herdr-t3.json"
 }
 
@@ -130,8 +123,7 @@ EOF
     { "id": "retro", "name": "Retro", "command": "pi \"/skill:retro Look over this space's agent sessions: what slowed them down, and what would help next time? Your three strongest findings, a few lines each.\"", "icon": "configure", "place": "tab" },
     { "id": "dev", "name": "Dev server", "command": "npm run dev", "icon": "play", "place": "tab" },
     { "id": "lint", "name": "Lint", "command": "npm run lint", "icon": "lint", "place": "down" }
-  ] },
-  "review.prefs": { "autoAnalyze": true, "split": true }
+  ] }
 }
 EOF
 }
@@ -140,8 +132,6 @@ down() {
   [ -d "$D" ] || { echo "nothing at $D"; return; }
   [ -f "$mark" ] || { echo "$D wasn't made by stage.sh up: not deleting it" >&2; exit 1; }
   ! ours || kill "$(cat "$D/app.pid")" 2>/dev/null || true
-  # The CLI authenticates the daemon on this HOME's recorded port. Start it here so the caller's repo can't pick its Node.
-  (cd "$H" && demo jin.review --stop) >/dev/null 2>&1 || true
   if mine; then
     for t in $(demo hc ls --all --json | jq -r '.terminals[].address'); do demo hc kill "$t" >/dev/null 2>&1 || true; demo hc rm "$t" >/dev/null 2>&1 || true; done
     demo hc server stop >/dev/null 2>&1 || true
@@ -149,7 +139,7 @@ down() {
   sleep 1; rm -rf "$D"; echo "down: $D removed"
 }
 
-# What the scenes share. A clean slate: every space closes, a mod pane's too (a review's outlives its terminals), then
+# What the scenes share. A clean slate: every space closes, a mod pane's too (it outlives its terminals), then
 # the terminals no space shows end.
 clear_stage() {
   for s in $(demo herdr-app ls | jq -r '.spaces[]?.id'); do demo herdr-app do space.close "$(jq -nc --arg s "$s" '{id: $s, confirmed: true}')" >/dev/null || true; done
@@ -183,14 +173,6 @@ fake() { open_tab "$1" "$2" "$D/bin/$3" "$4" "$2"; }
 # `settle <terminal> <minutes ago>`, as the Inbox writes it.
 settle() { demo hc label "$1" "settled=$((($(date +%s) - $2 * 60) * 1000)):$(demo hc get "$1" --json | jq -r '.turn // 0')" >/dev/null; }
 focus() { demo herdr-app do pane.focus "$(jq -nc --arg t "$1" '{terminal: $t}')" >/dev/null; }
-# `shoot_active <file>`: for what reads only in the active window, as the Review bar. Focus goes there and comes back.
-shoot_active() {
-  W=/Applications/OmniWM.app/Contents/MacOS/omniwmctl
-  back=$("$W" query focused-window --format json | jq -r '.result.payload.window.id // empty')
-  "$W" window focus "$("$W" query windows --app Herdr --format json | jq -r --argjson p "$(cat "$D/app.pid")" '.result.payload.windows[] | select(.pid == $p) | .id')" >/dev/null; sleep 2
-  demo herdr-app shot "$1"
-  [ -z "$back" ] || "$W" window focus "$back" >/dev/null
-}
 # `first_turn <terminal>`: until that real agent's first turn is over (at most 10 minutes).
 first_turn() {
   for _ in $(seq 300); do [ "$(demo hc get "$1" --json | jq -r '.turn // 0')" -ge 1 ] && return; sleep 2; done

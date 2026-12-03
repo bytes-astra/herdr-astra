@@ -1,4 +1,4 @@
-// What the Files and Review pages show with nothing else to (panel-states.js), in a fake kit: the failed bar's one action.
+// What the Files page shows with nothing else to (panel-states.js), in a fake kit: the failed bar's one action.
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");

@@ -4,7 +4,8 @@ English · [中文](CHANGELOG.zh-CN.md)
 
 ## 2026-12-04
 
-- A layout that puts a `changes` block in the space panel now offers Herdr's own Changes as a surface: + → Changes (or C) opens it as a closable tab, and `cmd-t` and `cmd-w` work there as in Files and Review. The `herdr-t3` layout has no such block and is unchanged.
+- A layout that puts a `changes` block in the space panel now offers Herdr's own Changes as a surface: + → Changes (or C) opens it as a closable tab, and `cmd-t` and `cmd-w` work there as in Files. The `herdr-t3` layout has no such block and is unchanged.
+- Review is removed: its panel surface, the `review` and `pulls-review` extras, the shared Review modules, the Review keys, the Review spec and ADRs and the Review demo scene are gone, along with the vendored width table only Review used and the script that built it. The space panel now offers Files and, where the layout gives it a slot, Changes. A Review tab left in a space's saved panel record by an older build is no longer shown and goes at the next write.
 - New optional layout `extras/layouts/herdr-t3-blur.json`: this layout with a see-through window and a glass theme for each appearance, with Changes in its panel. Its themes are `extras/themes/t3-code-dark-glass.json` and `t3-code-light-glass.json`.
 
 ## 2026-11-27

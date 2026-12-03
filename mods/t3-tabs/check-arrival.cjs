@@ -50,7 +50,7 @@ function fixture(from, { hidden = false, buttons = false, home = "t3-home" } = {
     layout: () => ++layouts && ({ children: [{ id: "sidebar", hidden, children: [{ id: "sidebar-lists", active: "lists" }] },
       { id: "work", hidden: wide, children: [{ id: "work-view", active: view, children: [{ id: "work-away", children: [{ id: "tabs-row", size: { px: row } },
         { id: "window-end", size: { px: end } }, { id: "work-main", active: child }] }, { id: "work-home", children: [{ id: "home-row", size: { px: 40 } }, { id: "home-surface" }] }] }] },
-      { id: "panel", hidden: !open, children: [{ id: "panel-body", active: page, children: ["panel-empty", "files", "review"].map(id => ({ id })) }] }] }),
+      { id: "panel", hidden: !open, children: [{ id: "panel-body", active: page, children: ["panel-empty", "files", "changes"].map(id => ({ id })) }] }] }),
     run: (cmd, args) => commands.push([cmd, args]), rememberTerminal() {}, hc() {}, home() {}, openOverlay() {}, closeOverlay() {}, notify() {},
     stop: (_, __, ___, node, _radius, opts) => { node.enter = opts?.enter; return node; },
   };

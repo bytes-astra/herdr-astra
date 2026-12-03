@@ -9,14 +9,13 @@ import { split, cardRow } from "./button.js";
 import { KEY } from "./store.js";
 import { MENU_CLOSED, CHEVRON, CARD_MAX, sourceOkay, openLayer, rowMenu, focusSource, splitHot } from "./details-popup.js";
 import { detailsControl, state } from "./actions.js";
-import { reviewDetailsView, prefetchRange } from "./review-details.js";
 import { menuKeys, propsLit } from "./list.js";
 import { menuRow, menuRule, MENU_ROW } from "./menu-row.js";
 import { installedTargets, knownTargets, openTarget, targetIcon, targetsMenu, openInHeight } from "./open-in.js";
 import { glow, tip, tipMark } from "./tip.js";
 import { nameText, measuredTooltip } from "./measured-text.js";
 
-const DETAILS_ITEMS = [["environment", "Machine and folder"], ["openIn", "Open in"], ["scripts", "Actions"], ["review", "Review"]];
+const DETAILS_ITEMS = [["environment", "Machine and folder"], ["openIn", "Open in"], ["scripts", "Actions"]];
 function detailsVisibility() {
   const saved = shared(KEY.detailsItems);
   return Object.fromEntries(DETAILS_ITEMS.map(([id]) => [id, saved?.[id] !== false]));
@@ -29,8 +28,6 @@ export function detailsGrid() {
   let top = 1 + 8 + (v.environment ? 32 : 0);
   if (v.openIn) { rows.push({ ids: ["details-finder", "details-open-more"], label: "Open in", top }); top += 32; }
   if (v.scripts) { rows.push({ ids: state().list.length ? ["action-run", "action-more"] : ["action-add"], label: "Actions", top }); top += 32; }
-  // Workspace's 8 under its rows and the rule, then Review's own 8.
-  if (v.review) rows.push({ ids: ["details-review", "details-review-more"], label: "Review", top: top > 9 ? top + 8 + 1 + 8 : top });
   if (!v.environment && !rows.length) rows.push({ ids: ["details-choose-items"], label: "Choose what to show", top });
   return rows;
 }
@@ -58,8 +55,6 @@ export function initDetails(view, cx) {
   const first = propsLit() >= 0 && detailsGrid()[0]?.ids[0];
   if (first) focusStop(view, first);
   const source = props().source;
-  // The Review row's range menu reads as Details opens, so its first opening has its counts.
-  if (!checking() && detailsVisibility().review !== false) prefetchRange(cx);
   view.machineName = source.machine || "This computer";
   view.targets = knownTargets() ?? ["Finder"];
   view.target = "Finder";
@@ -150,25 +145,25 @@ function openInRow(view, t, s) {
       { targets: available ? targets : [], reason: available ? null : reason }, keys))(more.on_hover(glow(view, "details-open-more"))), 8));
 }
 
-/** The card: Workspace (machine, Open in, Actions) then Review, as T3's thread details. */
+/** The card: Workspace (machine, Open in, Actions), as T3's thread details. */
 export function detailsView(view) {
   const t = theme(), p = props(), s = p.source, visible = detailsVisibility();
   // A menu of its rows closed: its row goes out, the ring back on its chevron (details-popup.js rowMenu). Where keys place them.
   shared(MENU_CLOSED); view.grid = detailsGrid();
-  const shown = ["environment", "openIn", "scripts"].filter(id => visible[id]).length, review = reviewDetailsView(view, t, visible, shown > 0);
+  const shown = ["environment", "openIn", "scripts"].filter(id => visible[id]).length;
   const workspace = v_flex().id("details-workspace").p(8)
     .when(visible.environment, el => el.child(machineRow(view, t, s)))
     .when(visible.openIn, el => el.child(openInRow(view, t, s)))
     .when(visible.scripts, el => el.child(detailsControl(view, t)));
-  // Before the first measure, what the rows will make: 8 round each section, 32 a row, a rule between.
-  const guess = !shown && !review ? 48 : (shown ? 16 + 32 * shown : 0) + (review ? 48 + (shown ? 1 : 0) : 0);
+  // Before the first measure, what the rows will make: 8 round the section, 32 a row.
+  const guess = shown ? 16 + 32 * shown : 48;
   const content = v_flex().id("details-content").w_full().flex_none()
     .on_size_change((size, cx) => {
       const height = Math.ceil(size.height / (Number(settings().zoom) || 1));
       if (height > 0 && height !== view.detailsHeight) { view.detailsHeight = height; cx.notify(); }
     })
-    .when(shown > 0, el => el.child(workspace)).when(Boolean(review), el => el.child(review))
-    .when(!shown && !review, el => el.child(div().p(8).child(stop(view, t, "details-choose-items", rowMenu(view, "details-choose-items", ITEMS_H, chooseDetailsItems)(cardRow(t, "details-choose-items", { on: hasOpen(props().overlay, "details-items") }).role("button").accessibility_label("Choose what to show").cursor_pointer())
+    .when(shown > 0, el => el.child(workspace))
+    .when(!shown, el => el.child(div().p(8).child(stop(view, t, "details-choose-items", rowMenu(view, "details-choose-items", ITEMS_H, chooseDetailsItems)(cardRow(t, "details-choose-items", { on: hasOpen(props().overlay, "details-items") }).role("button").accessibility_label("Choose what to show").cursor_pointer())
       .child(svg("mods/t3-actions/icons/sliders-horizontal.svg").size(16).text_color(t.dim)).child("Choose what to show"), 8))));
   // No shadow: the native popup is the card's own size and would clip one into square corners.
   // A root scroller with only max-height measures to zero in a native popup (layout-implementation.md): its height is set.

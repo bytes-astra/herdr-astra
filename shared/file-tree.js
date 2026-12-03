@@ -1,4 +1,4 @@
-// The space panel's file tree, one for the Files and Review pages (docs/adr/0013): T3's Pierre tree at its compact density.
+// The space panel's file tree, the Files page's (docs/adr/0013): T3's Pierre tree at its compact density.
 import { div, svg } from "gpui-kit";
 import { h_flex } from "gpui-base";
 import { scrollList } from "./list.js";
@@ -26,7 +26,7 @@ export function sortEntries(entries) {
  * The tree as rows, top to bottom. `childrenOf(folder)` gives a folder's entries in order ({ name, dir, path? } and anything
  * else, kept on the row; "" is the top); `isOpen(path)` whether a folder shows them. An open folder holding just one
  * folder is one row with it, `a / b / c`, as Pierre flattens them: the row is the last's (its path, its open), `top` the first's.
- * An entry with `flat: false` (a Review group) is never joined to another.
+ * An entry with `flat: false` (a group of its own) is never joined to another.
  */
 export function treeRows(childrenOf, isOpen, flattenClosed = false) {
   const out = [];
@@ -120,8 +120,8 @@ export function treeList(view, id, rows, draw) {
 }
 
 /**
- * One row, as Pierre's, on the Files and Review pages: `leading` in a fixed lane before the icon (Review's reviewed box),
- * `trailing` after a change's letter. No chevron: a folder's icon opens with it. `guides`, while the tree is hovered: a line
+ * One row, as Pierre's, on the Files page: `leading` in a fixed lane before the icon, `trailing` after a change's letter.
+ * No chevron: a folder's icon opens with it. `guides`, while the tree is hovered: a line
  * down each open folder under its first box, so it never crosses a child's. `mod` is the mod's folder, holding icons/tree and
  * icons/pierre.
  */

@@ -47,68 +47,8 @@ check_actions() {
   echo 'demo Actions scene uses the product store and requires Retro before starting'
 }
 
-check_review_bar() {
-  DEMO=$scratch/actions sh -c 'set -- do true; . "$0"; layout review' "$stage" || return 1
-  if ! jq -e '[.. | objects | select(.content?.mod? == "pulls-review")] | length == 1 and
-    .[0].content.props.block == "review-bar" and (.[0].content.props.toggle | not)' \
-    "$scratch/actions/app/layouts/herdr-t3.json" >/dev/null; then
-    echo 'FAIL the demo Review bar must show counts' >&2
-    return 1
-  fi
-  echo 'demo layout and Review scenes enable the ordinary Review count bar'
-}
-
-check_daemon() {
-  mkdir "$scratch/bin"
-  cat > "$scratch/bin/hc" <<'EOF'
-#!/bin/sh
-printf '{"core":{"id":"same-core"}}\n'
-EOF
-  cat > "$scratch/bin/jin.review" <<'EOF'
-#!/bin/sh
-printf '%s %s %s\n' "$HOME" "$(pwd -P)" "$*" >> "$(dirname "$0")/stop.log"
-exit 1
-EOF
-  cat > "$scratch/bin/ps" <<'EOF'
-#!/bin/sh
-case " $* " in
-  *' 4242 '*) echo 'node /other-demo/jin.review/dist/daemon-process.mjs HOME=/other-demo/home ' ;;
-  *) exit 1 ;;
-esac
-EOF
-  chmod +x "$scratch/bin/hc" "$scratch/bin/jin.review" "$scratch/bin/ps"
-
-  fail_stop=0
-  for pid in 4141 4242; do
-    folder=$scratch/review-$pid
-    mkdir -p "$folder/home/.pulls.review"
-    physical_home=$(cd "$folder/home" && pwd -P)
-    touch "$folder/.herdr-t3-demo"
-    printf '{"pid":%s,"port":7956,"session":"test-session"}\n' "$pid" > "$folder/home/.pulls.review/daemon.pid"
-    DEMO=$folder PATH="$scratch/bin:$PATH" sh -c '
-      signals=$1; set -- down
-      kill() { printf "%s\n" "$*" >> "$signals"; }
-      sleep() { :; }
-      . "$0"
-    ' "$stage" "$scratch/signals" || return 1
-    [ ! -e "$folder" ] || return 1
-    if ! grep -Fqx "$folder/home $physical_home --stop" "$scratch/bin/stop.log"; then
-      echo 'FAIL down did not call Review shutdown from the isolated demo home' >&2
-      fail_stop=1
-    fi
-  done
-  if [ -s "$scratch/signals" ]; then
-    echo "FAIL down tried to signal stale or reused Review PIDs: $(tr '\n' ' ' < "$scratch/signals")" >&2
-    return 1
-  fi
-  [ "$fail_stop" = 0 ] || return 1
-  echo 'demo down did not signal stale or reused Review PIDs'
-}
-
 fail=0
 mkdir -p "$scratch/actions/app/mods" "$scratch/actions/app/layouts" "$scratch/actions/app/themes"
 DEMO=$scratch/actions sh -c 'set -- do true; . "$0"; install_app' "$stage"
 check_actions || fail=1
-check_review_bar || fail=1
-check_daemon || fail=1
 exit "$fail"

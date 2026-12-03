@@ -1,10 +1,10 @@
 # 布局实现中的宿主限制
 
-改 render/timer、键盘/hover、测量/滚动、Review 文本或壁纸转换时读本文。可见规格与验收在 [RECIPE](../../RECIPE.zh-CN.md)；尺寸/颜色以 [t3-tokens](t3-tokens.md) 为准，跨帧数据和文件以 [storage](storage.md) 为准。本文只记不能从 API 签名看出的限制，不复制这两份的表，也不归档旧版 RECIPE。
+改 render/timer、键盘/hover、测量/滚动或壁纸转换时读本文。可见规格与验收在 [RECIPE](../../RECIPE.zh-CN.md)；尺寸/颜色以 [t3-tokens](t3-tokens.md) 为准，跨帧数据和文件以 [storage](storage.md) 为准。本文只记不能从 API 签名看出的限制，不复制这两份的表，也不归档旧版 RECIPE。
 
 ## Render 只造 view
 
-Herdr 在绘制中拒绝会再请求绘制的操作：`cx.notify()`、`cx.new()`、`cx.focus_handle()`、`InputState.new()` 等会抛错，保留旧帧并报 `This view could not be re-rendered`。Review 的首次读取和 `VirtualListScrollHandle.new()` 也要在 `cx.timer.after(0, …)` 启动；绘制中开始的读取可能不返回，直到 30s 超时。绘制发现 Undo 请求、主题变化需重读等，先安排 0ms timer，绘制后执行。
+Herdr 在绘制中拒绝会再请求绘制的操作：`cx.notify()`、`cx.new()`、`cx.focus_handle()`、`InputState.new()` 等会抛错，保留旧帧并报 `This view could not be re-rendered`。绘制发现 Undo 请求、主题变化需重读等，先安排 0ms timer，绘制后执行。
 
 `scripts/render-guard.cjs` 在假的 Herdr 中预加载这些约束。`scripts/check.sh` 还在已装 app home 中运行检查，因为有测试查官方图标；类型检查用脚本里的 `tsc --noEmit` 参数，不用 git 忽略的 `jsconfig.json`，官方 check 新生成的默认配置不适合这些 mod。
 
@@ -19,8 +19,6 @@ Herdr 0.1.16 的 `checking()` 在整个检查期间为真；检查仍执行 `ini
 隐藏 stack 子节点/列里的 mod 不绘制、不收 `<mod>.<command>`；启动后的 timer 继续，首次显示前则尚未启动。Inbox/Agents 的行计算独立于 `render()`，由每秒 timer 也调用，只有当前模式写 agent order；Agents 排在 Inbox 后面时，它的每秒 timer 只更新状态历史、丢掉已结束 agent 的置顶和折叠（`observe`），不排序、不分组。必须随时工作的命令/Snooze 维护在根浮动、视觉为空的 `t3-tabs {part:"keys"}`；不能依赖可被面板放大藏住的标签条。
 
 子 agent 弹层（`t3-pane` 的 `kidsMenu`）每次绘制现读 `terminals()` 建树（`shared/tree.js` 的 `kidTree`），不留快照，快照只会让状态晚到 1 秒。每秒 timer 只为时长刷新，后代全结束时关闭弹层。`tree.js` 对每份 `terminals()` 列表只建一次索引（`WeakMap`，按父地址分组的存活终端、按地址的终端）：Herdr 每次调用都返回新列表，所以按列表对象做键不会过期；同一次绘制内把同一份列表传下去才能复用索引。逐层 `filter` 整份列表是 O(agent × 终端)，5,000 个终端时 Tabs/Agents/Inbox 的一次绘制在 QuickJS 里会 `interrupted`；建索引后约 19ms。检查里的假 `terminals()` 也要每次返回新数组，原地改同一数组会读到旧索引。`shared/project.js` 对每份 `panes()` 列表同样只建一次索引，并把这次绘制读到的 space 图标和字体随它留着：调用方传入这次绘制自己读的那份列表，检查里的假 `panes()` 也每次返回新数组。
-
-面板的 `surface-*` 副本在 render 里判断 Review 能否读取（`probeReview`，key 不变即返回），不开周期定时器：隐藏副本的 timer 不停，250ms 轮询会在窗口空闲时一直读宿主列表。
 
 `t3-tabs/main.js` 的 `nav()` 给 strip/keys 共用同一导航。keys 可单独推进；strip 取模型和标签快捷键取顺序时，`navigation.js` 自己先推进，不依赖绘制顺序。`check-navigation.cjs` 用同一观测交错回放。`shared/sidebar.js` 查 `sidebar`、`sidebar-lists`；缺 stack 不当作 Lists，独立发布 mod 未必有整个布局。
 
@@ -42,7 +40,7 @@ Tooltip 用自己管理时序的 `Popup`：`HoverCard` 会因指针停在卡片�
 
 Herdr 自 0.1.14 起自动处理绑定 `tab.close`/`pane.close` 的关闭键，但布局绑到 `t3-tabs`，每个 popup/dialog 必须另有 `mod:<name>` 四键 `overlay.close` 覆盖。两页面板有自己的 close 覆盖（Files 的弹层菜单也由 `t3-files.close` 先关菜单、没有菜单才关标签，gate 接受 `<mod>.close`）；同时可停靠和弹层的 mod，键盘 Tab 到停靠副本时也会拦这四键、那时不关东西。仓库 gate 查自己打开的 overlay；Herdr 内置弹层名单升级时另核。
 
-点已开的 popup 按钮，outside press 先关弹层、click 才到按钮；`close()` 写时间，按钮经 `shared/trigger.js`（`trigger()`／`opener()`，内部是 `pressed`＋`justClosed`）避免立刻重开，各弹层用自己的键，所以开着一个时点另一个的按钮仍会打开它。Review 页内弹层也一样：外部按下关闭时写 `review.<名字>Closed`。`t3-menu`、Files、Review 和详情的菜单经 `shared/popup-menu.js` 登记谁挂在谁下面（子菜单关掉时在它的 `close()` 里把键盘交还上级；Herdr 不许在 render／layout 里 `focus()`，`scripts/render-guard.cjs` 让检查在那里聚焦时失败）：关闭时连带关掉后代，选中一项关掉整条链，子菜单旁开（`openBeside`）；子菜单关闭写各自的 `<mod>.submenuClosed`（详情的 Commits 写 `t3-actions.menuClosed`），上级渲染时读它重绘并收回键盘（`subGone`）。按钮下方的放置统一用 `shared/trigger.js` 的 `hang`。Review 页内子菜单复用 `shared/submenu.js` 的悬停意图/方向键规则。Snooze `Popover` 的 Enter/Space 要绑定在持 focus handle 的面板 context，否则宿主绑定只关菜单、不选项。滚动列表用 `shared/list.js` 同步 pointer/highlight/scroll，另包滚动容器会跟不上按键。
+点已开的 popup 按钮，outside press 先关弹层、click 才到按钮；`close()` 写时间，按钮经 `shared/trigger.js`（`trigger()`／`opener()`，内部是 `pressed`＋`justClosed`）避免立刻重开，各弹层用自己的键，所以开着一个时点另一个的按钮仍会打开它。`t3-menu`、Files 和详情的菜单经 `shared/popup-menu.js` 登记谁挂在谁下面（子菜单关掉时在它的 `close()` 里把键盘交还上级；Herdr 不许在 render／layout 里 `focus()`，`scripts/render-guard.cjs` 让检查在那里聚焦时失败）：关闭时连带关掉后代，选中一项关掉整条链，子菜单旁开（`openBeside`）；子菜单关闭写各自的 `<mod>.submenuClosed`，上级渲染时读它重绘并收回键盘（`subGone`）。按钮下方的放置统一用 `shared/trigger.js` 的 `hang`。Snooze `Popover` 的 Enter/Space 要绑定在持 focus handle 的面板 context，否则宿主绑定只关菜单、不选项。滚动列表用 `shared/list.js` 同步 pointer/highlight/scroll，另包滚动容器会跟不上按键。
 
 ### macOS 菜单绕过布局规则（Herdr 0.1.16）
 
@@ -58,19 +56,13 @@ macOS 菜单的 `File > New Tab`、`File > Close Tab`、`Window > Go to Tab…` 
 
 Herdr 0.1.15 起普通滚动区可用 `track_scroll(handle)` 和 `ScrollHandle.scroll_to_item(index)` 显示指定的直接子项；不要把 `pt`/`pb` 直接写在 `overflow_y_scroll()` 容器上（尤其是含 `flex_1()` 占位子项的 Inbox 列表），否则 GPUI 会额外算出 `pt + pb` 的可滚动余量，未溢出时也能上下晃动，纵向留白改用首尾 `flex_none()` 占位块。标签条由 `tab-scroll` 裁切、`tab-strip.ml()` 偏移；零高全名副本量完整宽，只有 active/room 改变才修正。手动偏移同时控制滚轮位置和两端渐隐。搜索/树用可控虚拟列表。Agents 列表超过 50 行时窗口化（`mods/t3-agents/main.js`）：行高取自 `planMotion` 已有的条目高度和 y，只画视口内的行及上下各两行，滚轮自己移动，`leavingRows(view, top)` 跟着偏移；首次测量前按 800 高画。宿主的 `v_virtual_list` 行里不能挂处理函数，所以没用它。代价：窗口化时 Tab 只走到已画出的行。200 个 agent、5,000 终端时窗口化一帧约 427 个元素，全画是 13,219。
 
-导航列不用宿主 `h_resizable`：它按 id 留各块大小并随页面等比缩放，面板变宽时会先错误缩放一帧再弹回。共用 `shared/nav-column.js` 自绘边缘，拖动只改本页、释放才保存。`holdWidth` 共用算法但每页独立状态：宽稳定 300ms 后重排；Files 在此之前固定旧 Editor 宽并裁切，Review 保留旧折行列数。Editor 的 soft wrap 配置创建时取，切换后绘制外重建。Files 超过 16KB 的文件被改写或切换 Wrap 时先建纯文本 Editor，着色由 `colorLater` 的 `cx.timer.after` 换上：每次推迟换一个 stamp，旧计时器到点即作废；到点时文件不在显示就不换，等 render 看到仍未着色再排一次，所以隐藏的页面不着色。Files/Review 刷新与缓存生命周期由 storage 定义。
+导航列不用宿主 `h_resizable`：它按 id 留各块大小并随页面等比缩放，面板变宽时会先错误缩放一帧再弹回。用 `shared/nav-column.js` 自绘边缘，拖动只改本页、释放才保存。`holdWidth`：宽稳定 300ms 后重排；Files 在此之前固定旧 Editor 宽并裁切。Editor 的 soft wrap 配置创建时取，切换后绘制外重建。Files 超过 16KB 的文件被改写或切换 Wrap 时先建纯文本 Editor，着色由 `colorLater` 的 `cx.timer.after` 换上：每次推迟换一个 stamp，旧计时器到点即作废；到点时文件不在显示就不换，等 render 看到仍未着色再排一次，所以隐藏的页面不着色。Files 搜索的 `rankPaths` 只保留前 200 条、每 5,000 条让出一次，和 `filterPaths` 一样：一次排完 11 万条以上的命中会被中断。Files 刷新与缓存生命周期由 storage 定义。
 
-Herdr 0.1.16 的 `watchFolder()` 返回可取消的 Promise（`FolderWatch.cancel()`）：取消以空数组结束本次等待，只释放这个调用，不影响同目录的其他订阅者。Spaces 为每个本地仓库保留 token 和当前未决等待；仓库无人使用或视图关闭时移除 token 并取消，迟到 Git 读取不发布已离开的仓库。独立 Review 栏在当前目录变化或关闭时同样释放；旧事件即使正在 `check-ignore` 里等待，也不能修改新 token 的状态。Spaces 另有 60 秒前台补偿，独立 Review 栏 10 秒；T3 的 toggle 模式不启动计数监听。Files／Review 面板按 ADR 0015 轮询；改成事件刷新要另行验证。
+Herdr 0.1.16 的 `watchFolder()` 返回可取消的 Promise（`FolderWatch.cancel()`）：取消以空数组结束本次等待，只释放这个调用，不影响同目录的其他订阅者。Spaces 为每个本地仓库保留 token 和当前未决等待；仓库无人使用或视图关闭时移除 token 并取消，迟到 Git 读取不发布已离开的仓库；旧事件即使正在 `check-ignore` 里等待，也不能修改新 token 的状态。Spaces 另有 60 秒前台补偿。Files 面板按 ADR 0015 轮询；改成事件刷新要另行验证。
 
 ## 外部关闭与未读补偿
 
 布局自己关先离开再删；程序结束/Send back/space 消失则来不及，Herdr 已在同一步显示邻居并标 seen。`navigation.js` 只为前一帧未读、仅被这次自动选择带出的 agent 记欠账，离开视野且 seen 回传后写 `herdr.seen=<turn-1>`（官方 Mark unread），一并归还误清 Woke。仍在视野满 3s 即真实已看；失败仅首次提示、有效期内重试。记忆仅本次运行，不做跨重启猜测；标签写法/归属由 storage 和 `shared/labels.js` 管。
-
-## Review 的文字与树
-
-`rows.js` 从 `vendor/char-width.js` 取宽度表（`scripts/vendor.sh` 用 get-east-asian-width 和 Unicode mark/default-ignorable 生成）：宽/全角 2，组合/连接/变体及被连接字符 0，其余 1；断行避开组合和被连接字符。分别量代码字体的 `0` 与 `中`：后备 CJK 字体每字未必等于两倍拉丁宽，未量到前才用两列。行到达时在读取任务 `clipRows` 建累计列宽；宽度变化只算行数，ASCII 除法、非 ASCII 在累计宽上二分，实际切分仅给可见行，不在每次绘制重算整份 diff。
-
-组计数 `tabStats` 在读入/已看变化时算，不因 Herdr 任意重绘反复遍历。树的文件夹行勾选状态用 `files.js` 的 `underFolders`：建树后按组一次建好「文件夹 → 其下文件」，随 `treeOf` 失效；每行过滤整组是行数 × 文件数，悬停显示缩进线也会触发。Files 搜索的 `rankPaths` 只保留前 200 条、每 5,000 条让出一次，和 `filterPaths` 一样：一次排完 11 万条以上的命中会被中断。读入时一次规范化文件自然顺序，diff、行请求、j/k 同序。子组路径用 `group:<key>/src` 隔离同名目录，不能把子组合并成 lone folder。吸顶文件头需先垫 `background`，半透明 selected 不应透代码；unchecked 颜色先展开短 hex，再缩原 alpha，边框保原色。
 
 ## 壁纸转换而非用户生命周期
 

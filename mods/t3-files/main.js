@@ -707,14 +707,14 @@ export default class Files extends View {
         : v_flex().size_full().min_h(0).child(treeHead("t3-files-head", this.searchHead(st, t))).child(div().flex_1().min_h(0).child(this.tree(st, t))))));
   }
 
-  // 32 high, not T3's 40, so its centre is the work column's pane header's (specs/files.md); its controls centred, as Review's bar,
+  // 32 high, not T3's 40, so its centre is the work column's pane header's (specs/files.md); its controls centred,
   // so Tree stays put between the pages.
   toolbar(st, t) {
     const width = this.size?.width ?? 800, nav = navShown(width, this.navOpen, this.narrowNav);
     const md = kindOf(st.file ?? "") === "markdown", code = shared(KEY.markdown) === "code";
     const parts = (st.trail ?? st.file)?.split("/").filter(Boolean) ?? [], current = st.folder ?? st.file;
     const crumb = (label, path, last) => {
-      // The root's words sit where Review's scope button has them, so switching pages doesn't move the first letter (t3-tokens「规则」R1).
+      // The root's words sit where the panel head's first tab has them, so switching pages doesn't move the first letter (t3-tokens「规则」R1).
       const id = `crumb-${path}`, el = div().id(id).flex_none().max_w(160).truncate().px(2).when(path === "", el => el.pl(10)).rounded(4).text_color(last ? t.foreground : t.dim).when(last, el => el.font_medium())
         .when(!last, el => el.cursor_pointer().role("button").accessibility_label(`Go to ${label}`).hover(s => s.text_color(t.foreground)).on_mouse_down("left", (_e, cx) => cx.stop_propagation()).on_click((_e, cx) => this.navigate(st, path, cx)))
         .child(label);

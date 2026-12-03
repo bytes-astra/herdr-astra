@@ -60,7 +60,7 @@ export function inboxRowView(view, t, model, actions, drag) {
       });
     return tip(view, t, id, label, stop(view, t, id, el, radiusOf("tiny")), { delay });
   };
-  // A right-click: the agent's menu, as an Agents row's and the tab bar title's; a page's card (Review) is its pane's. The
+  // A right-click: the agent's menu, as an Agents row's and the tab bar title's; a mod pane's card is its pane's. The
   // layout names the menu (props.menu); the Inbox on its own has none.
   const menuMod = props()?.menu;
   const context = (a) => (el) => el.on_mouse_down("right", (_e, cx) => {

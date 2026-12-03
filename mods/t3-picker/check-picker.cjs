@@ -116,7 +116,7 @@ assert.deepEqual(take(), [["pane.focus", { pane: "p4" }]], "a new query starts a
 
 // Home has no row, mod or shell.
 shared["t3-tabs.home"] = "s1";
-panes.push({ pane: "ph", tab: "c1", mod: "review", title: "Home", program: {}, focused: false }, { pane: "pb", tab: "c1", terminal: "t5", program: vite, focused: false });
+panes.push({ pane: "ph", tab: "c1", mod: "notes", title: "Home", program: {}, focused: false }, { pane: "pb", tab: "c1", terminal: "t5", program: vite, focused: false });
 { const rows = keys(open()); assert.ok(!rows.includes("pane:ph")); assert.ok(!rows.includes("pane:pb")); }
 panes.splice(-2); delete shared["t3-tabs.home"];
 // Its contents are there from the first frame: a fade leaves the popup blank.

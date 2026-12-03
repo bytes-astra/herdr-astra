@@ -20,7 +20,7 @@ import { rememberNotice, undoNotice } from "./notice.js";
 import { pinList, pin, unpin, putBack } from "./pins.js";
 import { writeLabel } from "./labels.js";
 import { openMenu } from "./menu.js";
-import { panelState, togglePanel, toggleWide, syncPanel, restorePanel, reviewRepo, layoutNode } from "./panel.js";
+import { panelState, togglePanel, toggleWide, syncPanel, restorePanel, layoutNode } from "./panel.js";
 import { rememberTerminal } from "./terminal-context.js";
 import { stripAt, stripWheel, stripFades } from "./scroll-strip.js";
 import { button as drawButton, radiusOf, tint as ghostTint, GROUP_GAP } from "./button.js";
@@ -121,15 +121,6 @@ export default class Tabs extends View {
         else if (command === "settle") await this.settle(cx);
         // The space panel (docs/adr/0017), keyed as VS Code's: a surface opens on it, or puts away the panel showing it; `panel` keeps it as it was.
         else if (command === "files") togglePanel("files");
-        else if (command === "review") {
-          const p = panelState(), sp = spaces().find(s => s.active);
-          if (!p.pages.includes("review")) continue;
-          if (p.open && p.active === "review") { togglePanel("review"); continue; }
-          const { problem } = await reviewRepo(sp?.id);
-          if (spaces().find(s => s.active)?.id !== sp?.id) continue;
-          if (!problem) togglePanel("review");
-          else notify({ title: "Review unavailable", body: problem, level: "warning" });
-        }
         else if (command === "panel") togglePanel();
         else if (command === "details") {
           if (this.navigation.atHome) continue;

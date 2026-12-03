@@ -35,7 +35,7 @@ export function inboxActions(view, model) {
     const cards = [...pinned, ...out, ...busyRows], i = cards.findIndex(viewing);
     if (i < 0 || !xs.includes(cards[i])) return false;
     // With a Home in the layout, that's where it lands: what to look at next stays the person's to say; unless they chose
-    // the next card (t3.settings), and Home once none is left. Review goes back the tab bar's way (docs/adr/0007).
+    // the next card (t3.settings), and Home once none is left. A mod pane goes back the tab bar's way.
     const home = props()?.home;
     if (home && cards[i].mod) return false;
     const next = home && t3Settings().afterAway !== "next" ? null : [...cards.slice(i + 1), ...cards.slice(0, i)].find((a) => !xs.includes(a));

@@ -4,7 +4,8 @@
 
 ## 2026-12-04
 
-- 布局在 space 面板里放了 `changes` 块时，Herdr 自带的 Changes 现在是一个 surface：+ → Changes（或按 C）打开成可关闭的标签，`cmd-t` 和 `cmd-w` 在这里与 Files、Review 里一样。`herdr-t3` 布局没有这个块，行为不变。
+- 布局在 space 面板里放了 `changes` 块时，Herdr 自带的 Changes 现在是一个 surface：+ → Changes（或按 C）打开成可关闭的标签，`cmd-t` 和 `cmd-w` 在这里与 Files 里一样。`herdr-t3` 布局没有这个块，行为不变。
+- Review 已整体移除：面板里的 Review surface、`review` 和 `pulls-review` 两个扩展、共享的 Review 模块、Review 的按键、Review 的规格与 ADR、Review 的演示场景都删掉了，只有 Review 用的宽度表和生成它的脚本也一并删除。space 面板现在只有 Files，以及布局给了槽位时的 Changes。旧版本在 space 面板记录里留下的 Review 标签不再显示，并在下一次写入时从记录里去掉。
 - 新增可选布局 `extras/layouts/herdr-t3-blur.json`：这套布局的透明版，明暗各用一套玻璃主题，面板里带 Changes。配套主题是 `extras/themes/t3-code-dark-glass.json` 和 `t3-code-light-glass.json`。
 
 ## 2026-11-27

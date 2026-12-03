@@ -93,16 +93,12 @@ _Avoid_: Close idle、Clear、Running、Background（旧名）；回收站、Tra
 详情 Actions 行里的一条命令，在新标签或分屏里运行。
 _Avoid_: task、script
 
-**Review**：
-一个 space 的待评审内容，以及显示它的唯一可关闭 Review 标签；切换保留，关闭释放。
-_Avoid_: diff、changes、评审窗格
-
 **space 面板**：
-窗口右侧唯一的面板，由文件标签、通用 Files 标签和可选的唯一 Review 标签组成。内容跨终端标签跟随 space；开关、放大、标签列表和当前项按 space 各记，宽度全窗口一份。隐藏保留，关闭释放。
+窗口右侧唯一的面板，由文件标签和通用 Files 标签组成，布局给了 `changes` 槽位时还有 Herdr 自带的 Changes 标签。内容跨终端标签跟随 space；开关、放大、标签列表和当前项按 space 各记，宽度全窗口一份。隐藏保留，关闭释放。
 _Avoid_: 侧边面板、panel 栏
 
 **导航列**：
-space 面板一个标签里内容右边的那一列：列头加文件树。Files 和 Review 各记自己的宽度和开关。
+space 面板一个标签里内容右边的那一列：列头加文件树。Files 记自己的宽度和开关。
 _Avoid_: aside、侧栏、文件栏
 
 **Files**：

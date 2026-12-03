@@ -2,7 +2,7 @@
 
 布局的圆角、边距、尺寸、字号统一到 T3 Code。本文是统一时的查表入口，**T3 源码优先于本表**：`pingdotgg/t3code` 的 `apps/web/src`，提交 `337c5858`（2026-11-05）。本机副本在 `/private/tmp/t3code-terminal-research`，没有时重新 clone 这个提交。
 
-本文只放全布局共用的规则和 token。只属于一个界面的尺寸和细节（面板标签、详情 popup、Files、Review、壁纸……）在 [specs](specs/) 的对应文件里。
+本文只放全布局共用的规则和 token。只属于一个界面的尺寸和细节（面板标签、详情 popup、Files、壁纸……）在 [specs](specs/) 的对应文件里。
 
 ## 规则
 
@@ -29,10 +29,10 @@
 
 ### 对齐
 
-- **R1 末端对齐**：每条顶栏最右的按钮，框的右缘对齐正下方那一行最右的控件。侧栏是两行都离侧栏边 8；工作列对齐窗格头末端（离窗口边 12）；面板列对齐页头：面板没有卡片，面板头和页面同为 `chrome` 一整面，内容离列边 12（面板头由布局的 padding 给，页内各行自己留），所以开关也离窗口边 12，面板开合时不动。左侧同理：面板头首个标签的框和页头的面包屑框都离列边 12。面板页内每一行都按这条边：首末控件的框（静止无底的 ghost 也按框算，与未选中标签一样）或无框的文字，在所在列内 12，行首静止无底、带文字的按钮也是框在 12、左右用该尺寸按钮的标准内边距，悬停底与面板头首个标签的框左缘对齐；Files 面包屑首级与 Review 范围按钮的文字同在一处，切页时首字不动（数值见 [Files](specs/files.md#file-header)、[Review](specs/review.md#toolbar)）（导航列从左边线内侧算）。Review：顶栏、组页签行、diff 文件头、hunk 行、文件注释、行注释卡、组说明、导航列头和树行；Files：文件头、树头、树行、Markdown 预览。右对齐的代码行号栏（Review 的 diff 与 Files 的宿主 `Editor`）是一列 gutter，不算。
+- **R1 末端对齐**：每条顶栏最右的按钮，框的右缘对齐正下方那一行最右的控件。侧栏是两行都离侧栏边 8；工作列对齐窗格头末端（离窗口边 12）；面板列对齐页头：面板没有卡片，面板头和页面同为 `chrome` 一整面，内容离列边 12（面板头由布局的 padding 给，页内各行自己留），所以开关也离窗口边 12，面板开合时不动。左侧同理：面板头首个标签的框和页头的面包屑框都离列边 12。面板页内每一行都按这条边：首末控件的框（静止无底的 ghost 也按框算，与未选中标签一样）或无框的文字，在所在列内 12，行首静止无底、带文字的按钮也是框在 12、左右用该尺寸按钮的标准内边距，悬停底与面板头首个标签的框左缘对齐；Files 面包屑首级的框离列边 12，切页时首字不动（数值见 [Files](specs/files.md#file-header)）（导航列从左边线内侧算）。Files：文件头、树头、树行、Markdown 预览。右对齐的代码行号栏（Files 的宿主 `Editor`）是一列 gutter，不算。
 - **R2 列内同尺寸**：上下对齐的两行用同一尺寸的按钮，同一组也一样。
 - **R3 内容右缘**：侧栏卡片、slim 行和 Lists 的 Spaces／Agents 行（含子 agent 行和树线）横向内边距 8，状态文字和程序图标的右缘落在按钮图标的右缘上，左缘与 Search 图标、底栏齿轮同线。
-- **R4 子菜单挂在行旁**：子菜单贴着打开它的那一行的右缘，首行与那一行同高（照 T3 `MenuSubPopup` 的 alignOffset，子菜单顶比行顶高 5，抵掉它的边框和内边距）。右侧放得下就放右侧；只有左侧放得下就翻到左侧，右缘贴着行的左缘；两边都放不下，放在空间大的一侧并收窄到那一侧的宽度。无论哪种情况都不盖住那一行。原生 popup 和 Review 页内的子菜单都用 `shared/submenu.js` 的 `subPlace` 定位（页内留出面板两端各 8）；垂直方向只为留在窗口或面板内而移动。
+- **R4 子菜单挂在行旁**：子菜单贴着打开它的那一行的右缘，首行与那一行同高（照 T3 `MenuSubPopup` 的 alignOffset，子菜单顶比行顶高 5，抵掉它的边框和内边距）。右侧放得下就放右侧；只有左侧放得下就翻到左侧，右缘贴着行的左缘；两边都放不下，放在空间大的一侧并收窄到那一侧的宽度。无论哪种情况都不盖住那一行。原生 popup 用 `shared/submenu.js` 的 `subPlace` 定位；垂直方向只为留在窗口或面板内而移动。
 
 ## 圆角
 
@@ -78,7 +78,7 @@
 | `outline` | `outline` | `raised` 底、`input` 边、`foreground` 字 | 透明度 0.9 | — |
 | `danger` | `destructive-outline` | 同 outline，字 `ansi1` | 透明度 0.9 | — |
 | `ghost` | `ghost-muted` | 无底无边，`dim` 字；`hot` 时 `foreground` | 底见下 | 底见下，字 `foreground` |
-| `plain` | `ghost` | 无底无边，`foreground` 字（工具栏里的文字动作，如 Review 的 Analyze、Retry） | 底见下 | 底见下 |
+| `plain` | `ghost` | 无底无边，`foreground` 字（工具栏里的文字动作） | 底见下 | 底见下 |
 
 - ghost 和 plain 的底随它所在的面（`surface`），取 `foreground` 的固定比例，浅色、深色主题都按这个比例：`chrome` 上悬停 4%、on 7%（T3 深色的 `accent` 和 Toggle 按下的 `input/64`；不取主题的 `hover`／`selected`，它们在 maple-dark 等主题里是一块实色）；终端标签栏和面板头的标签也一样，当前标签 7%，悬停 4%；`card`（`background` 卡片、`popover`、对话框）上悬停 7%、on 12%；`row`（侧栏的行和卡片里的控件，T3 行控件）没有底，只变亮；`tab`（标签的 ×）悬停 `raised`，照 T3 tab close 的 `bg-muted`。
 - 禁用：整体透明度 0.64（T3 `disabled:opacity-64`），不换底色和字色，没有悬停，不响应点击；禁用的 toggle 不算按下，不画 on 底。
@@ -86,9 +86,9 @@
 - 指针（全布局）：ghost 按钮、`trigger()` 和分段切换悬停时是箭头，`button()` 不传 `act`、`ghostButton()` 即如此；实底按钮（primary、outline、danger）、菜单行、split 两半和列表行是手形，`button()` 传 `act` 或调用方加 `cursor_pointer()`；能拖动的画面（壁纸取景）是 `cursor_grab()`。
 - 打开弹层或菜单的按钮一律用 `shared/trigger.js` 的 `trigger()`（P6）：它画按钮、提示卡和焦点停靠，弹层开着时按钮 on、提示收起；这次按下刚关掉弹层时，点击不再打开它。是否开着、是否刚关掉，都由弹层 `close()` 写的时间戳键判断（键名见 [storage.md](storage.md)）。不是按钮的触发处（split 的箭头半、详情行、标题、面包屑 ›）用同文件的 `opener()` 接同样的按下和点击，on 态自己画。
 - svg 不吃悬停样式，ghost 的字色变化靠调用方传 `hot`（`view.hot === id`）。卡片上的 ghost 图标按钮一律用同文件的 `ghostButton()`（默认 `card` 面，40px 顶栏上用 `chrome`）：它接好悬停、按下不下传和点击，调用方只加 `stop()` 和 `tip()`。
-- 不是按钮却按 ghost 方式点亮的元素（标签、详情行、Review 分组标签、面包屑 ›），底色取同文件导出的 `tint(t, surface, on)`。
+- 不是按钮却按 ghost 方式点亮的元素（标签、详情行、面包屑 ›），底色取同文件导出的 `tint(t, surface, on)`。
 - 从主题色取比例（悬停底、淡底、焦点环、徽章底）一律经 `shared/color.js` 的 `alpha(color, "12")`：主题色可以是 `#rgb`、`#rrggbb` 或带透明度的 `#rrggbbaa`，后者按自身透明度再乘比例；直接拼两位会得到宿主不认的 5 位或 10 位色。`scripts/check.sh` 拦直接拼接。
-- 尺寸：`default` 32、`sm` 28、`compact` 28（字 12、圆角 6）、`xs` 24、`micro` 20（字 11、圆角 4）、`tiny` 16（圆角 4）；只有图标时是正方形，图标 16/16/14/14/12/12。子标题栏（Files 文件头、Review 顶栏）的 `sm` 按钮传 `iconSize: 14`，照 T3 文件和 diff 工具栏的 `size-3.5`；面板头和其他 40 栏仍是 16。
+- 尺寸：`default` 32、`sm` 28、`compact` 28（字 12、圆角 6）、`xs` 24、`micro` 20（字 11、圆角 4）、`tiny` 16（圆角 4）；只有图标时是正方形，图标 16/16/14/14/12/12。子标题栏（Files 文件头）的 `sm` 按钮传 `iconSize: 14`，照 T3 文件和 diff 工具栏的 `size-3.5`；面板头和其他 40 栏仍是 16。
 
 分体控件（T3 OpenInPicker、ProjectScriptsControl、ThreadDetailsControl 的 primary＋secondary）一律用同文件的 `split()`，mod 不自己画描边。T3 按所在位置分两种画法，`size` 二选一：
 
@@ -101,12 +101,12 @@
 
 所有弹出菜单的行用 `shared/menu-row.js` 的 `menuRow()`，照 T3 `ui/menu.tsx` 的 MenuItem：
 
-- 打开时：用键盘打开的菜单和子菜单（按钮上 Enter／Space、→、快捷键）点亮第一行；用指针打开的什么都不亮，直到第一次按方向键或指针停到行上。由 `shared/list.js` 统一给出：页内菜单打开时取 `openLit(keys)`；原生 popup 由打开方在 props 里放 `litProp(keys)`（`popup-menu.js` 的 `openPopup`／`openBeside` 收 `keys` 参数代放），popup 启动时取 `propsLit()`。按钮的 `opener`／`trigger` 的 `onOpen(b)` 没有按下坐标（`b` 为空）就是按键打开，传 `!b`；命令和快捷键传 `true`；右键传 `false`。带搜索框的选择器（Go to、New、Review 栏菜单、base 选择器）按各自的首项规则，不在此列。
+- 打开时：用键盘打开的菜单和子菜单（按钮上 Enter／Space、→、快捷键）点亮第一行；用指针打开的什么都不亮，直到第一次按方向键或指针停到行上。由 `shared/list.js` 统一给出：页内菜单打开时取 `openLit(keys)`；原生 popup 由打开方在 props 里放 `litProp(keys)`（`popup-menu.js` 的 `openPopup`／`openBeside` 收 `keys` 参数代放），popup 启动时取 `propsLit()`。按钮的 `opener`／`trigger` 的 `onOpen(b)` 没有按下坐标（`b` 为空）就是按键打开，传 `!b`；命令和快捷键传 `true`；右键传 `false`。带搜索框的选择器（Go to、New）按各自的首项规则，不在此列。
 - 只在指针停在行上或键盘选中时用 `selected` 底；指针离开就熄灭，宿主晚到的 leave 不熄灭指针已进入的下一行（`shared/list.js` 的 `litOnHover`）。子菜单开着时（`open`）父行保持点亮。
 - 禁用：整行透明度 0.64（`DISABLED`），不点亮、不响应点击；`hint` 用 `tip()` 说明原因，不用宿主 `.tooltip()`。
 - 行尾提示用 `menuHint`，分隔线用 `menuRule`。按键用 `list.js` 的 `menuKeys`，滚动用 `scrollList`，子菜单用 `popup-menu.js`／`submenu.js`，由各菜单自己接。`label` 不是文字（元素）时，调用方自己设 `accessibility_label`；role 不是按钮的（设置页 Select 的选项 `list_box_option`、base 的 `radio_button`）在调用方覆盖。
 - 行内关闭是唯一例外，只在面包屑的 space 菜单：能关的行在指针点亮时，`trail` 换成 `micro` 的 ghost `×`（`ghostButton`，`x.svg`），键盘点亮的行保持原标记；按下走 `t3-tabs.close-pane` 的确认，菜单保持打开、列表随之更新，方便连续关掉几个。T3 的菜单没有这种控件，别的菜单不照搬。
-- 子 agent 列表也用 `menuRow`：每级缩进 16 用 `lead` 放 `16 × 层级 − 8` 的占位（加上行的 gap 8），状态用 `trail`。Review 的 base 和 Commits 列表、Review 设置的语言／agent／model 子菜单、设置页 Select 的选项也用 `menuRow`：指针离开即熄灭，和其余菜单一致。
+- 子 agent 列表也用 `menuRow`：每级缩进 16 用 `lead` 放 `16 × 层级 − 8` 的占位（加上行的 gap 8），状态用 `trail`。设置页 Select 的选项也用 `menuRow`：指针离开即熄灭，和其余菜单一致。
 
 ## 程序标志
 
@@ -120,12 +120,12 @@
 - 确认框的执行按钮照 Actions 编辑器的 Delete：`raised` 底、`ansi1` 文字，写出动作；底部 bare。T3 的红色实心按钮在浅色调主题里是一块粉色，和布局别处不搭。
 - 收起当前查看的 agent 后回 Home，不跳到下一张。
 - `cmd-]` 在 Lists 下也走折叠的组。
-- 标签栏高度、工作列框架等 T3 没有的结构，以及 Review 的 diff 内容区。
+- 标签栏高度、工作列框架等 T3 没有的结构。
 - 侧栏卡片和 slim 行横向内边距 8，T3 是 10（R3）。
 - ghost 按钮和分段切换悬停时指针不变，T3 的 `Button` 一律 `cursor-pointer`：规则见「按钮」的指针一条。
-- Files 和 Review 的内容区（导航列左边那块）一律 `background`，导航列和页头是面板的 `chrome`：T3 只有代码和 diff 用 `--code-background`，Markdown 预览和图片在 `bg-background` 上；布局让 Files 的 Markdown、图片也在 `background` 上，换文件类型时内容区和树的分界不变。
-- 面板页的边一律12（R1）：树行不取 Pierre 的16，Markdown 预览不取 T3 的 `px-6`，Review 文件头不取 T3 的左8。
-- 文件树没有折叠箭头：目录图标开合两态已经表示展开，再加 chevron 是同一件事说两遍；T3 的 Pierre 树是 chevron。Files 与 Review 两棵树是同一种行。
+- Files 的内容区（导航列左边那块）一律 `background`，导航列和页头是面板的 `chrome`：T3 只有代码用 `--code-background`，Markdown 预览和图片在 `bg-background` 上；布局让 Files 的 Markdown、图片也在 `background` 上，换文件类型时内容区和树的分界不变。
+- 面板页的边一律12（R1）：树行不取 Pierre 的16，Markdown 预览不取 T3 的 `px-6`。
+- 文件树没有折叠箭头：目录图标开合两态已经表示展开，再加 chevron 是同一件事说两遍；T3 的 Pierre 树是 chevron。
 - Spaces 行之间 1，T3 的文件夹之间 8：space 多了太占高度。
 - 子 agent 的 Failed 用 `!` 徽章，`ansi1` 的 15% 底，和 Needs you 同形只换颜色：两者共用一个标记（`shared/status-mark.js`），12px 的底不会成一块粉色。
 - 加载标记是 T3 `ui/spinner.tsx` 的 `LoaderCircleIcon`，画成静止：T3 只在看得见时转，宿主没有这道开关，转动的 svg 让整个窗口每帧重绘。工作中的 `CircleDashedIcon` 在 T3 本来就是静止的。

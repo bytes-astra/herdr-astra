@@ -21,7 +21,7 @@ const element = kit.elements({ args: "all", adds: ["child"] }), { walk, find } =
 const labels = (root) => walk(root).map((n) => n.style.accessibility_label?.[0]).filter(Boolean);
 const space = (id, folder, active = false, machine = null) => ({ id, folder, machine, active, tabs: [{ id: `${id}-tab`, active: true }] });
 
-// The page, started in a fake `herdr`: the panel on `page` with Review installed too, every folder holding a.js (changed) and
+// The page, started in a fake `herdr`: the panel on `page` with Changes installed too, every folder holding a.js (changed) and
 // b.js. Each folder is in Git but `/n…`. `w` is the world: what ran, what's watched, the editors made, reads held back.
 function makePage({ page = "files", spaces = [space("s1", "/r", true)], panes = [], home = "/Users/test", listing = null, appDir = null, clock = Date } = {}) {
   const w = { spaces, panes, home, paneReads: 0, windowActive: true, ran: [], read: [], watchers: [], made: [], hold: null, held: [], stall: null, stalled: [], files: ["a.js", "b.js"], notified: 0,
@@ -65,7 +65,7 @@ function makePage({ page = "files", spaces = [space("s1", "/r", true)], panes = 
   const fire = async (ms) => { for (const [at, f] of timers.splice(0)) if (at <= ms) f(cx); else timers.push([at, f]); await settle(); };
   // A second of Herdr's clock: what runs on the page's repeating timers, hidden or not.
   const tick = async () => { for (const [, f] of everies) f(cx); await settle(); await fire(0); };
-  const body = { id: "panel-body", active: page, children: [{ id: "files" }, { id: "review" }, { id: "panel-empty" }] };
+  const body = { id: "panel-body", active: page, children: [{ id: "files" }, { id: "changes" }, { id: "panel-empty" }] };
   const layout = { id: "root", children: [{ id: "work" }, { id: "panel", children: [body] }] };
   const ctx = vm.createContext({ checking: () => false,
     View: class {}, div: element, svg: element, image: (src) => element("image", src), h_flex: element, v_flex: element,
@@ -115,7 +115,6 @@ async function dragRows() {
     const reads = w.read.length, tree = view.tree(st, ctx.theme());
     for (const name of names) assert.deepEqual(plain(find(tree, `row-${name}`).style.drag_paths ?? null), [[`${root}/${name}`], { on }], "native drag receives the absolute path unchanged and its source machine");
     assert.deepEqual(plain(find(tree, "row-folder/child").style.drag_paths), [[`${root}/folder`], { on }], "a compact folder chain drags its outermost path");
-    assert.equal(ctx.treeRow(ctx.theme(), "mods/review", { path: "x.txt", name: "x.txt", depth: 0 }, "review-row").style.drag_paths, undefined, "Review rows gain no drag source");
     assert.equal(st.file, null, "configuring a drag source does not open a file");
     assert.equal(w.read.length, reads);
     find(tree, `row-${names[0]}`).handlers.on_click({}, cx); await settle();
@@ -141,7 +140,7 @@ async function page() {
     assert.equal(paneHeadCentre.head + head.h[0] / 2, paneHeadCentre.left, "the search row's centre on the pane header's");
     assert.equal(head.h[0] + (head.mb?.[0] ?? 0), 40, "the tree where it was");
   }
-  assert.ok(!w.ran.some(r => r.line.includes(" status ")), "Files reads ignored paths, not Review's change statuses");
+  assert.ok(!w.ran.some(r => r.line.includes(" status ")), "Files reads ignored paths, not change statuses");
   assert.equal(find(root, "row-a.js").style.tooltip, undefined, "tree rows have no path tooltip, including truncated names");
   find(root, "row-a.js").handlers.on_click({ modifiers: {} }, cx); await settle();
   find(view.render(cx), "row-b.js").handlers.on_click({ modifiers: { platform: true } }, cx); await settle();
@@ -153,13 +152,12 @@ async function page() {
   await settle(); view.render(cx); await fire(0); await settle();
   root = view.render(cx);
   assert.ok(find(root, "t3-files-code"), "the file shows");
-  // Its header is Review's bar, controls centred: the Tree switch stays put between the pages (R1). Its centre is the work
+  // Its header is the panel's bar, controls centred: the Tree switch stays put between the pages (R1). Its centre is the work
   // column's pane header's, so the two rows read as one line across the window.
   const bar = find(root, "t3-files-toolbar").style.h[0];
-  assert.ok(bar === 32 && !find(root, "t3-files-toolbar").style.mb, "Review's 32 bar, nothing under it");
+  assert.ok(bar === 32 && !find(root, "t3-files-toolbar").style.mb, "the 32 bar, nothing under it");
   assert.equal(paneHeadCentre.head + bar / 2, paneHeadCentre.left, "its row's centre on the pane header's");
-  // Its first crumb's box under the panel head's first tab's, its words where Review's scope button has them (check-pane.cjs), so
-  // switching pages doesn't move the first letter.
+  // Its first crumb's box under the panel head's first tab's, so switching pages doesn't move the first letter.
   {
     const first = find(root, "crumb-").style, crumbs = find(root, "t3-files-breadcrumbs").style, box = find(root, "t3-files-toolbar").style.px[0] + (crumbs.pl?.[0] ?? 0) + (first.ml?.[0] ?? 0);
     assert.equal(box, paneHeadCentre.tabEdge, "the first crumb's box on the panel head's first tab's");
@@ -179,20 +177,12 @@ async function page() {
   find(root, "t3-files-content").handlers["on_mouse_down:left"]({}, cx);
   if (!cx.stopped) root.handlers["on_mouse_down:left"]({}, cx);
   assert.equal(w.focused, "native-editor", "a native Editor drag-start does not bubble up and lose focus to the Files root");
-  assert.equal(find(root, "t3-files-review"), null, "no Open in Review button");
-  assert.ok(!labels(root).includes("Open in Review"));
   // A row's menu: a popup of this mod's at the pointer, for that row.
   find(root, "row-a.js").handlers["on_mouse_down:right"]({}, cx);
   const rowMenu = w.overlays.at(-1);
   assert.equal(rowMenu.props.source.tab, "s1-tab", "for the space's tab in view, which it closes without");
   assert.deepEqual([rowMenu.mod, rowMenu.kind, rowMenu.props.files, rowMenu.props.path, rowMenu.at], ["t3-files", "popup", "row", "a.js", undefined], "at the pointer");
 
-  // Review's old ask to show a file here is left alone.
-  shared["t3-files.reveal"] = { space: "s1", file: "b.js", n: Date.now() + 60000 };
-  view.render(cx);
-  await fire(0);
-  root = view.render(cx);
-  assert.ok(find(root, "crumb-a.js") && !find(root, "crumb-b.js"), "still on a.js");
 
   // Wrap is this page's: the button writes nothing both pages share.
   find(root, "t3-files-wrap").handlers.on_click({}, cx);
@@ -385,7 +375,7 @@ async function largeFiles() {
   assert.equal(code().language, undefined, "not colored while it may still be being written");
   w.texts["/r/big.js"] = big + "// 2\n"; view.recheck(view.current(), cx); await settle(); view.render(cx);
   const before = colored().length;
-  show("review");
+  show("changes");
   await fire(10000);
   assert.equal(code().language, undefined, "not while hidden");
   show("files"); view.render(cx); await fire(300);
@@ -560,7 +550,7 @@ async function hideQueuedRefresh() {
   assert.equal(w.stalled.length, 8, "all eight slots are occupied, more paths wait");
   const started = w.ran.length, notified = w.notified;
   const old = w.stalled.splice(0);
-  show("review"); // Before the next sync, queued work must see the new layout itself.
+  show("changes"); // Before the next sync, queued work must see the new layout itself.
   old.splice(0, 1).forEach(end => end()); await settle();
   assert.equal(w.ran.length, started, "freeing a slot while hidden must start zero execs");
   assert.equal(w.notified, notified, "a late hidden answer doesn't redraw Files");
@@ -634,7 +624,7 @@ async function expandReach() {
 // nothing runs behind it. The last 3 spaces shown keep all they read; older ones keep their file and open folders, and read
 // again when back. A space closed lets go of all of it.
 async function resources() {
-  const { view, cx, w, tick, settle, show, activate, send } = makePage({ page: "review", spaces: [space("s1", "/r1", true)] });
+  const { view, cx, w, tick, settle, show, activate, send } = makePage({ page: "changes", spaces: [space("s1", "/r1", true)] });
   const ran = () => w.ran.splice(0).map((r) => r.line);
   const st = (id) => view.states.get(id);
   const full = () => [...view.states.values()].filter((s) => s.entries.size).map((s) => s.id);
@@ -682,7 +672,7 @@ async function resources() {
   const hiddenMid = async (start, what) => {
     w.stall = (l) => l.includes(m.LIST) && l.endsWith("/r1/src"); start(); await settle();
     assert.equal(w.stalled.length, 1, `${what}: listing src`);
-    ran(); show("review"); const notified = w.notified;
+    ran(); show("changes"); const notified = w.notified;
     w.stall = null; w.stalled.splice(0).forEach((r) => r()); await settle();
     assert.deepEqual(ran(), [], `${what}: nothing asked after`);
     assert.equal(w.notified, notified, `${what}: nothing drawn`);
@@ -697,7 +687,7 @@ async function resources() {
   // Hidden mid-read: what comes back is dropped, and nothing more is asked, the open file not read again.
   send("open:a.js"); await settle();
   st("s1").refreshed -= 5000; w.stall = (l) => l.includes(m.LIST); await tick();
-  show("review"); await tick();
+  show("changes"); await tick();
   const version = st("s1").version, refreshed = st("s1").refreshed, notified = w.notified;
   ran(); w.read.length = 0; w.stall = null; w.stalled.splice(0).forEach((r) => r()); await settle();
   assert.deepEqual([st("s1").refreshed, w.notified], [refreshed, notified], "hidden: a late refresh notes and draws nothing");
@@ -715,7 +705,7 @@ async function resources() {
   // Outside Git and on another machine: listed, asked again while shown (another machine every 10 s).
   w.spaces = [...w.spaces, space("n", "/n"), space("v", "/x", false, "vps")];
   // Hidden while it asks Git where it is: nothing asked after.
-  w.stall = (l) => l.includes("rev-parse"); activate("n"); await tick(); show("review");
+  w.stall = (l) => l.includes("rev-parse"); activate("n"); await tick(); show("changes");
   w.stall = null; w.stalled.splice(0).forEach((r) => r()); await settle();
   assert.deepEqual(ran(), ["git rev-parse --show-toplevel --show-prefix"], "hidden mid-load: nothing more");
   assert.equal(st("n").git, undefined, "hidden mid-load: Git's answer dropped, so it loads again when back");
@@ -732,7 +722,7 @@ async function resources() {
   // Hidden while another machine's file is checked: it isn't read after.
   w.stall = (l) => l.includes(m.PROBE); view.open(st("v"), "a.js", cx); await settle();
   assert.equal(w.stalled.length, 1, "probing");
-  w.read.length = 0; ran(); show("review");
+  w.read.length = 0; ran(); show("changes");
   w.stall = null; w.stalled.splice(0).forEach((r) => r()); await settle();
   assert.deepEqual([ran(), w.read], [[], []], "hidden mid-probe: not read");
   show("files"); await tick();
@@ -844,11 +834,11 @@ async function behindFirstRead() {
 async function idleTick() {
   const three = [space("s1", "/r1", true), space("s2", "/r2"), space("s3", "/r3")];
   const reads = async (page) => { const was = page.w.hostReads; await page.tick(); return page.w.hostReads - was; };
-  assert.equal(await reads(makePage({ page: "review", spaces: three })), 0, "never shown: its tick reads nothing");
+  assert.equal(await reads(makePage({ page: "changes", spaces: three })), 0, "never shown: its tick reads nothing");
   const hidden = async (ids) => {
     const page = makePage({ spaces: three });
     for (const id of ids) { page.activate(id); page.view.render(page.cx); await page.settle(); }
-    page.show("review"); await page.tick();
+    page.show("changes"); await page.tick();
     return reads(page);
   };
   assert.equal(await hidden(["s1", "s2", "s3"]), await hidden(["s1"]), "hidden: a tick's reads don't grow with the spaces it keeps");
@@ -857,9 +847,6 @@ async function idleTick() {
 async function closeKeys() {
   const { view, cx, w, send, settle, shared, ctx } = makePage();
   const keys = require("../../keys.json"), bindings = keys["mod:t3-files"];
-  for (const key of ["cmd-w", "ctrl-alt-shift-x", "cmd-shift-w", "ctrl-alt-x"]) {
-    assert.equal(keys["mod:review"][key], bindings[key]?.replace(/^t3-files\./, "review."), `${key} routes to the same close action in Files and Review`);
-  }
   shared["t3.panels"] = { s1: { open: true, tabs: [{ id: "files", born: 1 }], active: "files" } };
   view.render(cx); await settle();
   const press = async (key) => {
@@ -958,7 +945,7 @@ async function treeLoadingDelay() {
     await fire(149);
     assert.equal(findLoading(slow), null, "no placeholder before 150ms even with a read still pending");
     if (result === "hidden") {
-      show("review");
+      show("changes");
       const notified = w.notified;
       await fire(150);
       assert.equal(w.notified, notified, "a hidden tree's stale timer cannot request a redraw");
@@ -1104,7 +1091,7 @@ async function liveRootFollowing() {
   }
 
   // 4) Real root change /repoA -> /repoB via render(): no setShared/set_value during draw, no stale read under /repoB,
-  //    resets preview/search/treeReveal/scrollTop/t3.panels (keeping review & falling back to generic files), and invalidates menus.
+  //    resets preview/search/treeReveal/scrollTop/t3.panels (keeping Changes & falling back to generic files), and invalidates menus.
   {
     const listing = new Map([["/repoA", "d\0sub\0f\0old.js\0"], ["/repoA/sub", "f\0in.js\0"], ["/repoB", "f\0new.js\0"]]);
     const sp = space("s1", "/repoA", true);
@@ -1113,7 +1100,7 @@ async function liveRootFollowing() {
     view.render(cx); await settle();
     send("open:old.js"); await settle();
     ctx.navigateFolder("sub", "old.js", true);
-    ctx.showPage("review");
+    ctx.showPage("changes");
     ctx.activateSurface("file:old.js");
     view.render(cx); await fire(0); await settle();
     send("search:old"); await settle();
@@ -1148,7 +1135,7 @@ async function liveRootFollowing() {
     w.props = null;
 
     await fire(0); await settle();
-    assert.deepEqual(plain(shared["t3.panels"].s1.tabs.map(t => t.id)), ["review", "files"], "file/folder tabs dropped, Review kept, generic Files active");
+    assert.deepEqual(plain(shared["t3.panels"].s1.tabs.map(t => t.id)), ["changes", "files"], "file/folder tabs dropped, Changes kept, generic Files active");
     assert.equal(shared["t3.panels"].s1.active, "files");
     assert.equal(view.search.value(), "", "search input cleared after root change");
     assert.ok(!w.read.includes("/repoB/old.js"), "still never reads old path under new root");
@@ -1367,9 +1354,9 @@ async function editorStyleRefresh() {
 
   // Search: every term, case aside; a longer query starts from the last one's matches; it pauses every 5000, and stops
   // when a newer query comes.
-  assert.deepEqual(plain(m.terms("  Review  DIFF ")), ["review", "diff"]);
-  assert.equal(m.narrows("review d", "review"), true);
-  assert.equal(m.narrows("revie", "review"), false);
+  assert.deepEqual(plain(m.terms("  Notes  DIFF ")), ["notes", "diff"]);
+  assert.equal(m.narrows("notes d", "notes"), true);
+  assert.equal(m.narrows("note", "notes"), false);
   const paths = Array.from({ length: 12000 }, (_, i) => `packages/pkg-${i % 7}/src/Component-${i}.tsx`), lower = paths.map((p) => p.toLowerCase());
   let pauses = 0;
   const pause = async () => { pauses++; };

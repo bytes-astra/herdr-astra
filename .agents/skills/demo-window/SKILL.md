@@ -25,7 +25,7 @@ description: Build, drive and screenshot Herdr T3's demo window, a Herdr App kep
 
 - `stage.sh do herdr-app commands` lists every command; run one with `stage.sh do herdr-app do <command> '<json>'`. `stage.sh do herdr-app ls` shows spaces, tabs and terminals; `stage.sh do hc …` works on terminals.
 - Drive it only with commands, never the mouse. Report hover, drag and real clicks as unverified.
-- `stage.sh scene <layout|inbox|actions|review>` closes every space, plays that README picture and writes `$DEMO/<name>.png`. `inbox` uses stand-in agents only. `layout`, `actions` and `review` run real pi turns: copy the OpenCode Go key in first with `stage.sh key`, and expect minutes per scene.
+- `stage.sh scene <layout|inbox|actions>` closes every space, plays that README picture and writes `$DEMO/<name>.png`. `inbox` uses stand-in agents only. `layout` and `actions` run real pi turns: copy the OpenCode Go key in first with `stage.sh key`, and expect minutes per scene.
 
 ## Shoot
 
@@ -35,4 +35,4 @@ description: Build, drive and screenshot Herdr T3's demo window, a Herdr App kep
 
 ## Stop
 
-Leave the window up while the person is still looking. `stage.sh down` closes it, stops its core and Review daemon, and deletes `$DEMO`. It refuses a folder `up` didn't make; `down` only the demo you brought up.
+Leave the window up while the person is still looking. `stage.sh down` closes it, stops its core and deletes `$DEMO`. It refuses a folder `up` didn't make; `down` only the demo you brought up.

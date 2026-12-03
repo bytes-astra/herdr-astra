@@ -41,7 +41,7 @@ function runAction(a) {
   if (!sourceOkay(source)) { closeChain(); return; }
   focusSource(source);
   setShared(KEY.actions, { ...state(), last: a.id });
-  // A mod pane (a review beside its agent) has no folder: use a terminal's in the same tab, else the space's.
+  // A mod pane beside its agent has no folder: use a terminal's in the same tab, else the space's.
   const f = focused();
   const folder = a.cwd?.startsWith("~") ? home() + a.cwd.slice(1)
     : a.cwd || source?.folder || f?.cwd || panes().find(p => p.tab === f?.tab && p.cwd)?.cwd || spaces().find(s => s.active)?.folder;

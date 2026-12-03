@@ -1,4 +1,4 @@
-// The space panel's navigation column, one for the Files and Review pages (docs/adr/0013), sized as T3's FileExplorerPane.
+// The space panel's navigation column, the Files page's (docs/adr/0013), sized as T3's FileExplorerPane.
 // Each page keeps its width (`nav.width`) and whether its column is open (`nav.open`) in its own localStorage.
 import { div } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
@@ -37,7 +37,7 @@ let drag = null;
 
 /**
  * The tree's head, the navigation column's and generic Files' (docs/internals/specs/files.md#tree-header): the page headers'
- * height, not T3's 36, so its centre lines up with the pane header's and with Review's file header beside it.
+ * height, not T3's 36, so its centre lines up with the pane header's beside it.
  * @param {string} id @param {any} head
  */
 export const treeHead = (id, head) => h_flex().id(id).h(32).mb(8).flex_none().px(12).gap(8).items_center().child(head);

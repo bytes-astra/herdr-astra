@@ -6,8 +6,7 @@ retro=$(jq -ce --arg f "$code/herdr-t3" 'first(."t3-actions.actions".list[]? | s
   exit 1
 }
 clear_stage
-# The layout without the Review bar another scene adds.
-reopen layout
+reopen
 # Only these runs in /retro's reach, and the clone as published.
 rm -rf "$H/.pi/agent/sessions"
 git -C "$code/herdr-t3" reset -q --hard; git -C "$code/herdr-t3" clean -qfd

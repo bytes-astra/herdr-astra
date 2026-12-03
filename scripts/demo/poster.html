@@ -85,14 +85,6 @@ const posters = {
     text("h1", "", "Your commands,<br><em>one click away.</em>", "font-size: 68px;");
     text("div", "sub", "Tests, a dev server, a retro over your agents' sessions.", "top: 232px; width: 620px; font-size: 21px;");
   },
-  review() {
-    accent("#e86bb0", "#8f6bff", "50%", "70%");
-    // One thing to see: the groups the analysis made, over what it says one of them does and its files.
-    shot("review.png", { x: 600, y: 400, w: 2300, h: 1000, left: 60, top: 352, cssW: 1080 });
-    shot("review.png", { x: 610, y: 255, w: 2068, h: 118, left: 60, top: 268, cssW: 1080, cls: "lift" });
-    text("div", "kicker", "HERDR T3 · PULLS.REVIEW");
-    text("h1", "", "A 43-file PR,<br><em>sorted by AI.</em>");
-  },
 };
 posters[location.search.slice(1)]();
 </script>

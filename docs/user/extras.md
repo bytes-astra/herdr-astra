@@ -4,12 +4,6 @@ English · [中文](extras.zh-CN.md)
 
 Not part of the layout and not copied by an install; add them by hand if you want them.
 
-## pulls.review
-
-`extras/mods/pulls-review` and `extras/mods/review` add Review to the space panel, using [my pulls.review fork](https://github.com/JinJieBeWater/pulls.review/tree/multi-repo) (`jin.review`). Install both mods; `scripts/update.sh` adds the review render slot. In Herdr T3, + → Review or `cmd-shift-g` opens its unique closable tab. The layout has no Review bar by default; you can add one yourself. An older toggle-only bar collapses to nothing. Switching retains the range, group, file and reading position; closing and re-adding resets to the default range. Pick Changes, Uncommitted, Outgoing, Incoming or Commits in its own toolbar, independently of Files. Its tree keeps reviewed boxes and shares Files' drag-to-terminal and right-click actions without changing the current file or reviewed state. Deleted files only offer Copy path and cannot drag; subgroup rows have neither action. In Herdr's own layout the Review bar's counts still open the chosen diff. See [the guide](guide.md) for reading controls and resource limits.
-
-Review follows your theme, including translucent checkbox colors in themes such as Graphite. The stuck file header keeps an opaque background so scrolling code cannot overlap its filename.
-
 ## Theme export for Pi
 
 `extras/mods/t3-theme-export` is the Herdr half of [pi-herdr-theme](https://github.com/JinJieBeWater/pi-stuff/tree/main/packages/pi-herdr-theme), a Pi extension in [my Pi setup](https://github.com/JinJieBeWater/pi-stuff) that makes Pi's colors follow Herdr's. The mod has no UI: whenever the colors Herdr draws with change (a pick in Settings, a layout's theme, the system's light or dark mode, a built-in preset), it writes `{ "name", "colors" }` to `~/.cache/herdr-app-theme.json`; the extension watches that file and regenerates Pi's theme. Install both: copy the folder into `~/.config/herdr-app/mods/`, then ask your Herdr agent to add `{ "id": "theme-export", "type": "block", "size": { "px": 0 }, "content": { "mod": "t3-theme-export" } }` at the end of this layout's `work` column, once. Leave it shown: a hidden block never starts. It only runs in a layout that has it: switch to another and Pi keeps its colors, so add the block there too if you want Pi to follow. `scripts/update.sh` keeps that block when it updates this layout.
@@ -62,6 +56,6 @@ Copy the files you want into `~/.config/herdr-app/themes/` and pick one in Setti
 
 ## See-through layout
 
-`extras/layouts/herdr-t3-blur.json` is this layout with a see-through window: the window is blurred, the canvas is transparent and the sidebar, work area, tab row and panel draw no fill of their own, and each appearance uses a glass theme. Its space panel also has Herdr's own Changes as a surface: `+` → Changes (or C) opens it as a closable tab, and `cmd-t` and `cmd-w` work there as in Files and Review.
+`extras/layouts/herdr-t3-blur.json` is this layout with a see-through window: the window is blurred, the canvas is transparent and the sidebar, work area, tab row and panel draw no fill of their own, and each appearance uses a glass theme. Its space panel also has Herdr's own Changes as a surface: `+` → Changes (or C) opens it as a closable tab, and `cmd-t` and `cmd-w` work there as in Files.
 
 Copy the layout into `~/.config/herdr-app/layouts/` and the two glass themes into `~/.config/herdr-app/themes/`, then pick the layout in Herdr. `scripts/update.sh` writes no layout but `herdr-t3.json`, so it leaves this one alone while it keeps the mods it uses current. Changes needs Herdr's own `changes` mod, which ships with Herdr.

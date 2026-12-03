@@ -207,7 +207,7 @@ async function checkCleanup() {
     const confirmation = view.handle(closeAnswer(f.overlays[0]), f.cx);
     f.shown.tab = idle.tab;
     settled.a.status = "working";
-    f.panes().push({ pane: "new-mod", tab: quiet.tab, mod: "review" });
+    f.panes().push({ pane: "new-mod", tab: quiet.tab, mod: "notes" });
     finish();
     await confirmation;
     assert.deepEqual(f.calls, [["pane.close", { pane: "split-shell" }], ["pane.close", { pane: "quiet" }]],
@@ -649,7 +649,7 @@ async function check() {
     f.spaces().push({ id: "h", machine: null, named: true, name: "Home\u200b", tabs: [{ id: "hp" }] });
     // A mod's pane has the focus, so who's in view is worked out from the panes.
     f.spaces()[0].tabs[0].active = true; f.agents()[0].focused = false;
-    f.panes().push({ pane: "pm", tab: "b0", mod: "review" });
+    f.panes().push({ pane: "pm", tab: "b0", mod: "notes" });
     Object.assign(f.shown, { tab: "b0", pane: "pm", agent: null });
     f.navigation(undefined, counted).advance();
     assert.deepEqual([reads, scans], [{ spaces: 1, panes: 1, agents: 1, terminals: 1 }, 0]);
@@ -746,7 +746,7 @@ async function check() {
       const adding = ["tab.new", { space: "local-home", name: "Home", mod: "t3-home", focus: false }];
       assert.deepEqual(f.calls.slice(1), [adding], "adding the page does not show Home yet");
       local.tabs.push({ id: "unrelated" }, { id: "local-page", named: true, name: "Home" });
-      f.panes().push({ pane: "other", tab: "unrelated", mod: "review" });
+      f.panes().push({ pane: "other", tab: "unrelated", mod: "notes" });
       await f.tick();
       assert.deepEqual(f.calls.slice(1), [adding], "neither another mod tab nor a tab without the Home pane is ready to show");
       f.panes().push({ pane: "home", tab: "local-page", mod: "t3-home" });
@@ -781,7 +781,7 @@ async function check() {
       tabs[0].active = true;
       tabs.push({ id: "previous", active: false });
       f.spaces().push({ id: "h", name: "Home\u200b", named: true, machine: null, tabs: [] });
-      f.panes().push({ pane: "sibling", tab: "b0", ...(kind === "mod" ? { mod: "review" } : { terminal: "sibling-terminal" }) });
+      f.panes().push({ pane: "sibling", tab: "b0", ...(kind === "mod" ? { mod: "notes" } : { terminal: "sibling-terminal" }) });
       if (kind === "agent") {
         const sibling = { ...f.agents()[0], address: "sibling-terminal", pane: "sibling", focused: false, status: "done" };
         f.agents().push(sibling); f.terminals().push({ ...sibling, turn: 1, labels: { "herdr.seen": "0" } });
@@ -803,21 +803,21 @@ async function check() {
     }
   }
 
-  // Review's tab returns to the preceding tab; its split returns focus to the agent in that tab.
+  // A mod pane's tab returns to the preceding tab; its split returns focus to the agent in that tab.
   for (const split of [false, true]) {
     const f = fixture(), view = f.navigation(), tabs = f.spaces()[0].tabs;
     tabs[0].active = true;
     Object.assign(f.shown, { tab: "b0", pane: "p0", agent: "t0" }); view.frame();
-    const reviewTab = split ? "b0" : "review";
-    if (!split) { tabs[0].active = false; tabs.push({ id: reviewTab, active: true }); }
-    f.panes().push({ pane: "pr", tab: reviewTab, mod: "review", terminal: null });
-    f.state["review.program"] = { inbox: true };
-    Object.assign(f.shown, { tab: reviewTab, pane: "pr" }); view.frame(); f.calls.length = 0;
+    const modTab = split ? "b0" : "notes";
+    if (!split) { tabs[0].active = false; tabs.push({ id: modTab, active: true }); }
+    f.panes().push({ pane: "pr", tab: modTab, mod: "notes", terminal: null });
+    f.state["notes.program"] = { inbox: true };
+    Object.assign(f.shown, { tab: modTab, pane: "pr" }); view.frame(); f.calls.length = 0;
     await view.handle("close-pane-now:pr", f.cx);
     assert.deepEqual(plain(f.calls), split
       ? [["agent.focus", { terminal: "t0" }], ["pane.close", { pane: "pr" }]]
-      : [["tab.select", { id: "b0" }], ["pane.close", { pane: "pr" }]], "Review returns before closing");
-    assert.deepEqual(f.labelled, [], "closing Review writes no agent labels");
+      : [["tab.select", { id: "b0" }], ["pane.close", { pane: "pr" }]], "the mod pane returns before closing");
+    assert.deepEqual(f.labelled, [], "closing it writes no agent labels");
   }
   // A second navigation gets its own history; keys alone keep it current without asking for a strip model.
   {
@@ -956,7 +956,7 @@ async function check() {
     f.agents().splice(0, f.agents().length, ...list);
     f.terminals().splice(0, f.terminals().length, ...list);
     f.panes().splice(0, f.panes().length, ...list.map(a => ({ ...a, terminal: a.address })),
-      { pane: "p-prog", terminal: "sh", tab: "prog", title: "lazygit" }, { pane: "p-rev", terminal: null, mod: "review", tab: "rev", title: "review" });
+      { pane: "p-prog", terminal: "sh", tab: "prog", title: "lazygit" }, { pane: "p-rev", terminal: null, mod: "notes", tab: "rev", title: "notes" });
     const view = f.navigation(), say = command => view.handle(command, f.cx);
     const taken = () => plain(f.calls.splice(0));
     const pick = (id, address) => { tabs.forEach(c => { c.active = c.id === id; }); list.forEach(a => { a.focused = a.address === address; }); f.shown.agent = address ?? null; };
@@ -1458,7 +1458,7 @@ async function check() {
   }
 
   // The Home preference picks the first visible tab, whether a custom mod or the Terminal.
-  for (const mod of ["review", null]) {
+  for (const mod of ["notes", null]) {
     const f = fixture(), list = f.spaces(), view = f.navigation();
     f.state["t3.settings"] = { homeMod: mod };
     const pending = view.handle("home", f.cx); await flush();
@@ -1468,9 +1468,9 @@ async function check() {
     view.arrive = id => f.calls.push(["arrive", id, f.state["t3-tabs.home"] === id]);
     await f.tick();
     if (mod) {
-      assert.deepEqual(plain(f.calls.splice(0)), [["tab.new", { space: "h", name: "Home", mod: "review", focus: false }]]);
+      assert.deepEqual(plain(f.calls.splice(0)), [["tab.new", { space: "h", name: "Home", mod: "notes", focus: false }]]);
       h.tabs.push({ id: "page", named: true, name: "Home" });
-      f.panes().push({ pane: "pr", tab: "page", mod: "review" });
+      f.panes().push({ pane: "pr", tab: "page", mod: "notes" });
       await f.tick();
       assert.deepEqual(plain(f.calls.splice(0)), [["arrive", "h", true], ["tab.select", { id: "page" }], ["tab.close", { id: "shell", confirmed: true }]]);
     } else {
@@ -1515,9 +1515,9 @@ async function check() {
     };
     const page = { pane: "ph", tab: "ht", mod: "t3-home" }, shell = { pane: "ps", tab: "ht", terminal: "t9" };
     assert.deepEqual(await say("home", "t3-home", [page]), [["tab.select", { id: "ht" }]]);
-    assert.deepEqual(await say("home-mod", "review", [page]), [["pane.split", { direction: "right", pane: "ph", mod: "review" }], ["pane.close", { pane: "ph" }]], "a change shows at once, staying where you are");
+    assert.deepEqual(await say("home-mod", "notes", [page]), [["pane.split", { direction: "right", pane: "ph", mod: "notes" }], ["pane.close", { pane: "ph" }]], "a change shows at once, staying where you are");
     assert.deepEqual(await say("home-mod", null, [page]), [["pane.split", { direction: "right", pane: "ph" }], ["pane.close", { pane: "ph" }]]);
-    assert.deepEqual(await say("home", "review", [page]), [["pane.split", { direction: "right", pane: "ph", mod: "review" }], ["pane.close", { pane: "ph" }], ["tab.select", { id: "ht" }]], "the setting changed");
+    assert.deepEqual(await say("home", "notes", [page]), [["pane.split", { direction: "right", pane: "ph", mod: "notes" }], ["pane.close", { pane: "ph" }], ["tab.select", { id: "ht" }]], "the setting changed");
     assert.deepEqual(await say("home", "t3-home", [shell]), [["pane.split", { direction: "right", pane: "ps", mod: "t3-home" }], ["pane.close", { pane: "ps" }], ["tab.select", { id: "ht" }]], "an idle shell gives way");
     busy = true;
     assert.deepEqual(await say("home", "t3-home", [shell]), [["tab.new", { space: "h", name: "Home", folder: "/home/test", mod: "t3-home" }]], "a program running stays; a new tab shows itself");

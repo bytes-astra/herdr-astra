@@ -21,7 +21,7 @@ assert.equal(subPlace({ ...row, x: 300 }, 220, 0, 600).side, "left");
 const tight = { ...row, x: 50 }, roomy = subPlace(tight, 400, 0, 500);
 assert.deepEqual({ ...roomy }, { side: "right", x: 250, y: 35, width: 250 }, "neither fits: the roomier side, as wide as its room");
 assert.ok(!over(roomy, tight));
-// The Review settings' case: a panel on the pane's right, little room either side.
+// A settings case: a panel on the pane's right, little room either side.
 const panelRow = { x: 145, y: 230, width: 310, height: 28 };
 for (const [w, l, r] of [[320, 8, 620], [240, 8, 470], [220, 0, 455]]) {
   const p = subPlace(panelRow, w, l, r);
