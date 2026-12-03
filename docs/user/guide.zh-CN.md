@@ -6,6 +6,7 @@
 
 ## 功能
 
+- **透明窗口**：窗口开毛玻璃、canvas 透明，侧栏、工作区、标签行和面板都能透出桌面。界面用自带的 T3 Code 明暗配色，chrome 是玻璃质感。
 - **两种侧栏**：`cmd-shift-l` 切换 Inbox（注意力）和 Lists（space），`cmd-]`／`cmd-[` 都可逐个走。Settle、Snooze 藏 agent 属于 Inbox，Lists 关闭后回之前的标签。
   - Spaces：只在不寻常时显示仓库、分支和领先/落后；worktree 折叠在所属仓库下，checkout 开没开都一样；机器多于一台时按机器分组，`ctrl-1…9` 和切换下一个 space 的键按看到的顺序走。
   - Agents：按 space 或按优先级分组，可置顶，子 agent 缩进在父级下。

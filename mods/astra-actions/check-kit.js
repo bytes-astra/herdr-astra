@@ -80,8 +80,9 @@ function bundle(read, file = "main.js", own = () => null, seen = new Set()) {
 function paneHeadCentre(json) {
   const root = JSON.parse(json), node = (n, id) => n?.id === id ? n : (n?.children ?? []).map((c) => node(c, id)).find(Boolean);
   const pane = node(root, "main").content.pane, side = (n) => [].concat(n?.padding ?? 0).at(-1);
+  const inset = (n) => side(n) || (((n?.children) ?? []).find((c) => c.id === "panel-head-pad-l")?.size?.px ?? 0);
   return { left: node(root, "tabs-row").size.px + pane.border.width + pane.header.height / 2, head: node(root, "panel-head").size.px,
-    tabEdge: side(node(root, "panel")) + side(node(root, "panel-head")) };
+    tabEdge: side(node(root, "panel")) + inset(node(root, "panel-head")) };
 }
 
 module.exports = { elements, find, walk, strings, fire, plain, strip, bundle, paneHeadCentre };

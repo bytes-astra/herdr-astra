@@ -65,10 +65,12 @@ const mod = (p) => { props = p; const v = new c.Mod(); v.init({}, cx); return v;
     // panel's does (astra-tabs check-buttons); the pages start at the column's edge, on the head's colour, down to the window's bottom.
     const real = JSON.parse(require('node:fs').readFileSync(__dirname + '/../../layouts/astra.json', 'utf8'));
     const node = (n, id) => n?.id === id ? n : (n?.children ?? []).map(k => node(k, id)).find(Boolean), side = n => [].concat(n?.padding ?? 0).at(-1);
-    const panel = node(real, 'panel'), body = node(real, 'panel-body'), paint = n => n.background ?? panel.background;
-    assert.equal(side(panel) + side(node(real, 'panel-head')) + (root.style.px ?? 0), 12, "the panel head's ends, 12 inside the panel");
+    const panel = node(real, 'panel'), body = node(real, 'panel-body'), head = node(real, 'panel-head');
+    const padL = (head?.children ?? []).find(c => c.id === 'panel-head-pad-l'), inset = side(head) || padL?.size?.px || 0;
+    const paint = n => n.background ?? panel.background, headPaint = padL ? (padL.background ?? paint(head)) : paint(head);
+    assert.equal(side(panel) + inset + (root.style.px ?? 0), 12, "the panel head's ends, 12 inside the panel");
     assert.equal(side(panel) + side(body), 0, 'the pages start at the panel column edge');
-    assert.deepEqual([paint(body), body.radius ?? 0, panel.children.at(-1).id], [paint(node(real, 'panel-head')), 0, 'panel-body'], 'one surface, head to bottom');
+    assert.deepEqual([paint(body), body.radius ?? 0, panel.children.at(-1).id], [headPaint, 0, 'panel-body'], 'one surface, head to bottom');
   }
   {
     // Tabs and buttons light as T3's: the text color at 7% for the one shown or on, 4% hovered, not the theme's selected.

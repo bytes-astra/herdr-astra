@@ -24,7 +24,7 @@ Built with Herdr's layout JSON and mod API, in T3 Code's proportions. The person
 | Space panel | Rightmost full-height column; initially hidden, 540 logical px by default, min 360px; draggable outside divider; no card: head and pages one `chrome` surface from the top to the window's bottom, set apart from work by the divider; their content 12 in from the column's edges |
 | Dividers | 1px `border` |
 
-There is no title bar; terminal opacity is 0 and terminal padding `[8, 0]`. A pane's 2px focus border defaults to `background`, invisible without changing the terminal's size; setting the layout's `focus.color` to `accent` shows it. In a split, unfocused headers fade to 50% until hovered. The shipped `workspace-status` bar exists but is hidden.
+There is no title bar; terminal opacity is 0 and terminal padding `[8, 0]`. The window is see-through: `window_blur` is on, and the canvas, sidebar, work area, tab row and panel draw `#00000000`, so the desktop shows through; the panel head pads its ends with 12px `chrome` blocks. Its colours are `astra-dark` and `astra-light`, T3 Code's palette with a 70% chrome (`#000000b3` and `#fcfcfcb3`). A pane's 2px focus border defaults to `background`, invisible without changing the terminal's size; setting the layout's `focus.color` to `accent` shows it. In a split, unfocused headers fade to 50% until hovered. The shipped `workspace-status` bar exists but is hidden.
 
 ### Sidebar frame
 

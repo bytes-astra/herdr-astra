@@ -26,9 +26,11 @@ const PAGES = { files: ["Files", "mods/astra-chrome/icons/folder-tree.svg"], cha
 const MENU_W = 220, menuHeight = (rows) => rows * MENU_ROW + 8;
 const zoomOf = () => Number(settings()?.zoom) || 1;
 const side = (n) => [].concat(n?.padding ?? 0).at(-1);
+// The head's padding, or the 12px pad block a see-through layout puts there: either way the mod's ends sit 12 inside the panel.
+const inset = (n) => side(n) || (((n?.children) ?? []).find((c) => c.id === "panel-head-pad-l")?.size?.px ?? 0);
 // The layout's room each side of the panel head's mod: the panel's and the head's padding put its ends 12 in, as the
 // surfaces' own rows below it (t3-tokens「规则」R1).
-const headPad = (root) => side(layoutNode(root, "panel")) + side(layoutNode(root, "panel-head"));
+const headPad = (root) => side(layoutNode(root, "panel")) + inset(layoutNode(root, "panel-head"));
 // Stamped as `+`'s menu closes: a press on `+` that closed it mustn't reopen it (trigger.js).
 const SURFACE_CLOSED = closedKey("astra-chrome", "surface");
 

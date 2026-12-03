@@ -24,7 +24,7 @@ Herdr App 的一个安静、近似 T3 Code 的窗口，在 agent 越开越多时
 | space 面板 | 最右全高列；初始隐藏，默认 540 逻辑 px、最小 360；外部分隔线可拖；没有卡片：面板头和页面同为 `chrome` 一整面，从顶到窗口底，靠分隔线与工作区分开；内容离列边 12 |
 | 分隔线 | 1px `border` |
 
-无标题栏，terminal opacity 0、padding `[8, 0]`。窗格聚焦边框是 2px `background`，默认不可见且不改变终端尺寸；把布局的 `focus.color` 改成 `accent` 即可显示。分屏时非聚焦窗格的标题降为 50%，悬停恢复。布局保留但隐藏自带 `workspace-status`。
+无标题栏，terminal opacity 0、padding `[8, 0]`。窗口透明：开着 `window_blur`，canvas、侧栏、工作区、标签行和面板都画 `#00000000`，透出桌面；面板头两端各垫一个 12px 的 `chrome` 块。配色是 `astra-dark`、`astra-light`，即 T3 Code 的色板、chrome 70%（`#000000b3` 和 `#fcfcfcb3`）。窗格聚焦边框是 2px `background`，默认不可见且不改变终端尺寸；把布局的 `focus.color` 改成 `accent` 即可显示。分屏时非聚焦窗格的标题降为 50%，悬停恢复。布局保留但隐藏自带 `workspace-status`。
 
 ### 侧栏框架
 

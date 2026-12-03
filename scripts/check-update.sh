@@ -41,8 +41,8 @@ reject_preflight() {
   fi
 }
 
-mkdir -p "$app/mods/astra-tabs" "$app/mods/mine" "$app/layouts" "$app/themes"
-touch "$app/mods/astra-tabs/stale.js" "$app/mods/astra-tabs/check-old.cjs" "$app/mods/astra-tabs/jsconfig.json" "$app/mods/mine/main.js" "$app/themes/astra-dark.json"
+mkdir -p "$app/mods/astra-tabs" "$app/mods/mine" "$app/mods/changes" "$app/layouts" "$app/themes"
+touch "$app/mods/astra-tabs/stale.js" "$app/mods/astra-tabs/check-old.cjs" "$app/mods/astra-tabs/jsconfig.json" "$app/mods/mine/main.js" "$app/mods/changes/main.js" "$app/themes/astra-dark.json"
 echo '{"global":{"a":"b"},"layout:astra":{"cmd-p":"old","cmd-x":"mine"}}' > "$app/keys.json"
 chmod 640 "$app/keys.json"
 jq '.theme = "win98" | (.. | objects | .focus? | objects | .color) = "accent"' "$src/layouts/astra.json" > "$layout"
@@ -113,10 +113,10 @@ is '.["mod:astra-picker"]["cmd-w"]' "$app/keys.json" overlay.close
 case "$out" in *"replaced: cmd-p = old"*) ;; *) echo "FAIL check-update: no word of the replaced key"; exit 1 ;; esac
 case "$out" in *"kept, not in the repo: cmd-x = mine"*) ;; *) echo "FAIL check-update: no word of the kept key"; exit 1 ;; esac
 
-# The panel's pages are the layout's own, Files and the empty page; no id twice.
+# The panel's pages are the layout's own: Files, Herdr's Changes and the empty page; no id twice.
 pages='[.. | objects | select(.id? == "panel-body") | .children[].id] | join(",")'
 unique='[.. | objects | .id? | strings] | length == (unique | length)'
-is "$pages" "$layout" files,panel-empty
+is "$pages" "$layout" files,changes,panel-empty
 is "$unique" "$layout" true
 
 # rsync --delete would remove the installed entry, so the copied source must have one too.
@@ -142,14 +142,14 @@ mv "$tmp/layout.json" "$layout"
 update >/dev/null
 is '(.. | objects | select(.content?.mod? == "astra-theme-export"))' "$layout" "$(printf '%s\n' "$export_block" | jq -cS .)"
 is '(.. | objects | select(.id? == "panel-body") | .active)' "$layout" panel-empty
-is "$pages" "$layout" files,panel-empty
+is "$pages" "$layout" files,changes,panel-empty
 is "$unique" "$layout" true
 
 # Uninstall the extra while the layout still names it.
 rm -rf "$app/mods/astra-theme-export"
 update >/dev/null
 is '[.. | objects | .mod? | strings | select(. == "astra-theme-export")]' "$layout" '[]'
-is "$pages" "$layout" files,panel-empty
+is "$pages" "$layout" files,changes,panel-empty
 is '(.. | objects | select(.id? == "panel-body") | .active)' "$layout" panel-empty
 ok test ! -e "$app/mods/astra-theme-export"
 
@@ -166,8 +166,8 @@ reject_preflight "$app" absent-popover 'missing nested popover'
 # Pause the first update at its first copy while testing a competing one and an independent home.
 held="$tmp/overlap-home"
 other="$tmp/other-home"
-mkdir -p "$held/mods/workspace-status" "$other/mods/workspace-status" "$tmp/bin"
-touch "$held/mods/workspace-status/main.js" "$other/mods/workspace-status/main.js"
+mkdir -p "$held/mods/workspace-status" "$held/mods/changes" "$other/mods/workspace-status" "$other/mods/changes" "$tmp/bin"
+touch "$held/mods/workspace-status/main.js" "$held/mods/changes/main.js" "$other/mods/workspace-status/main.js" "$other/mods/changes/main.js"
 mkdir "$held/layouts"
 cp "$src/layouts/astra.json" "$held/layouts/"
 echo '{}' > "$held/keys.json"

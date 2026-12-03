@@ -25,7 +25,7 @@ I'd worked this way in T3 Code: what's running stays out of sight, what needs me
 - **Clean up** (`cmd-shift-r` / `ctrl-alt-r`, or the trash can in the sidebar footer) reclaims what's finished without leaving Inbox: **Settled** agents and **Idle shells** appear in separate folded blocks you can close individually or all at once, and each program left behind, still running where no agent is at work any more, is a card you can go to or **Stop**.
 - **New** lists open spaces first, followed by remembered projects whose last terminal closed. Pick a remembered project to reopen it in its original folder and on its original machine, or remove stale records with `×` or `ctrl-d`.
 - **Details** (`cmd-shift-b`): locked computer/directory, Open in and global Actions. Installed T3 editors, including VSCodium and JetBrains, share one preference with Files; choosing only remembers it, and the main button opens it. Right-click the card to choose what to show.
-- **Slim tabs and framed panes**, in T3 Code's look. In Inbox, clicking the space name in the tab bar breadcrumb opens a menu with New tab and all agents, sub-agents and terminal programs in that space.
+- **Slim tabs and framed panes** in a see-through window, in T3 Code's look. In Inbox, clicking the space name in the tab bar breadcrumb opens a menu with New tab and all agents, sub-agents and terminal programs in that space.
 - **Sub-agent menu**: a descendant count opens only the tree, in its original order. Click a row or use arrows and Enter to peek; right-click for the same agent menu as the sidebar, including Send back and Copy address. Each row has the mark an Agents row uses: idle shows elapsed time, Failed is red, and a done dot goes once you've seen it.
 - **Other machines**: their spaces grouped by machine, their Inbox cards marked. In Lists, hover an Agents row to see its machine's name.
 - **Disconnect warning**: a machine heading warns when its agents will stop after you disconnect. Click the warning for Herdr's fix instructions; nothing privileged runs automatically.
@@ -97,8 +97,7 @@ The layout sends no telemetry.
 
 - **Theme export for Pi**: Pi's colors follow Herdr's.
 - **asciicn wallpaper**: Home as a still picture in your theme's colours: four built in, your own images in Dots, Braille, Blocks or Quadrants, chosen from `+` or dropped on Home. Frame any picture with the wheel, trackpad or drag; in a light theme an image is drawn like ink on paper. See [the extras](docs/user/extras.md#asciicn-wallpaper).
-- **See-through layout**: this layout with a see-through window, a glass theme for each appearance, and Herdr's own Changes as a panel surface.
-- **Themes**: Catppuccin and T3 Code, light and dark, plus a glass pair for the see-through layout.
+- **Themes**: Catppuccin, light and dark. The layout's own colours are T3 Code's, light and dark, with a see-through chrome.
 
 How to add them: [the extras](docs/user/extras.md).
 

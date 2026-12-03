@@ -36,12 +36,10 @@ Install: copy `extras/mods/asciicn-wallpaper` into `~/.config/herdr-app/mods/`, 
 
 ## Theme and settings
 
-The layout sets no theme: yours stays. `extras/themes/` holds three light and dark pairs if you want them:
+The layout draws with its own pair, `astra-dark` and `astra-light`; `extras/themes/` also has a Catppuccin pair.
 
 - `catppuccin-mocha` and `catppuccin-latte`: [Catppuccin](https://catppuccin.com)'s official palette, terminal colors as its spec gives them and the panels in Catppuccin's own surfaces (mantle behind, base for cards, surface0 for selection and borders), with blue as the accent.
-- `astra-dark` and `astra-light`: the colors T3 Code's web app draws by default, a true black canvas with accent `#346bf1` and a `#fcfcfc` canvas with accent `#1b4ed8`, with the VS Code terminal palette T3 Code uses. Terminal text takes the chat's 90% foreground, so an agent's replies read like T3 Code's.
-- `astra-dark-glass` and `astra-light-glass`: the T3 Code colors again with the chrome at 70% (`#000000b3` and `#fcfcfbb3`), for a see-through window: see [See-through layout](#see-through-layout).
-
+- `astra-dark` and `astra-light`: the colors T3 Code's web app draws by default, a true black canvas with accent `#346bf1` and a `#fcfcfc` canvas with accent `#1b4ed8`, with the VS Code terminal palette T3 Code uses. Terminal text takes the chat's 90% foreground, so an agent's replies read like T3 Code's. The chrome is see-through (`#000000b3` and `#fcfcfcb3`).
 Copy the files you want into `~/.config/herdr-app/themes/` and pick one in Settings, or set a pair in `settings.json` so it follows the system's light and dark mode, for example `"theme": { "light": "catppuccin-latte", "dark": "catppuccin-mocha" }`. The preview's other settings:
 
 ```json
@@ -53,9 +51,3 @@ Copy the files you want into `~/.config/herdr-app/themes/` and pick one in Setti
   "minimum_contrast": 3
 }
 ```
-
-## See-through layout
-
-`extras/layouts/astra-blur.json` is this layout with a see-through window: the window is blurred, the canvas is transparent and the sidebar, work area, tab row and panel draw no fill of their own, and each appearance uses a glass theme. Its space panel also has Herdr's own Changes as a surface: `+` → Changes (or C) opens it as a closable tab, and `cmd-t` and `cmd-w` work there as in Files.
-
-Copy the layout into `~/.config/herdr-app/layouts/` and the two glass themes into `~/.config/herdr-app/themes/`, then pick the layout in Herdr. `scripts/update.sh` writes no layout but `astra.json`, so it leaves this one alone while it keeps the mods it uses current. Changes needs Herdr's own `changes` mod, which ships with Herdr.

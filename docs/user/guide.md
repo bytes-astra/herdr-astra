@@ -6,6 +6,7 @@ Each part in more detail than the [README](../../README.md).
 
 ## Features
 
+- **See-through window**: the window is blurred and its canvas transparent, so your desktop shows through the sidebar, work area, tab row and panel. It draws with its own T3 Code colours, light and dark, with a glass chrome.
 - **Two sidebars**: `cmd-shift-l` switches Inbox (attention) and Lists (spaces). `cmd-]` / `cmd-[` walk either mode. Settle and Snooze hiding agents belong to Inbox; Lists closes back to the previous tab.
   - Spaces: repo, branch and ahead/behind only when they're unusual; worktrees folded under their repo, checkout open or not; grouped by machine once there's more than one, and `ctrl-1…9` and the next-space keys follow the list as drawn.
   - Agents: grouped by space or by priority, pins, sub-agents nested under their parent.
