@@ -5,6 +5,7 @@ English · [中文](CHANGELOG.zh-CN.md)
 ## 2026-12-04
 
 - A layout that puts a `changes` block in the space panel now offers Herdr's own Changes as a surface: + → Changes (or C) opens it as a closable tab, and `cmd-t` and `cmd-w` work there as in Files and Review. The `herdr-t3` layout has no such block and is unchanged.
+- New optional layout `extras/layouts/herdr-t3-blur.json`: this layout with a see-through window and a glass theme for each appearance, with Changes in its panel. Its themes are `extras/themes/t3-code-dark-glass.json` and `t3-code-light-glass.json`.
 
 ## 2026-11-27
 

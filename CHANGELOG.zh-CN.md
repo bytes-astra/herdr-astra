@@ -5,6 +5,7 @@
 ## 2026-12-04
 
 - 布局在 space 面板里放了 `changes` 块时，Herdr 自带的 Changes 现在是一个 surface：+ → Changes（或按 C）打开成可关闭的标签，`cmd-t` 和 `cmd-w` 在这里与 Files、Review 里一样。`herdr-t3` 布局没有这个块，行为不变。
+- 新增可选布局 `extras/layouts/herdr-t3-blur.json`：这套布局的透明版，明暗各用一套玻璃主题，面板里带 Changes。配套主题是 `extras/themes/t3-code-dark-glass.json` 和 `t3-code-light-glass.json`。
 
 ## 2026-11-27
 
