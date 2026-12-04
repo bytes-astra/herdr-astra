@@ -15,6 +15,8 @@ import { recentSessions, sessionFolder, sessionPreview, resumeArgv, resumeProble
 
 // As T3's command item: 6 + a 20px title + a 16px line + 6.
 const ROW = 48;
+// Sessions Surface rows get a little more air top and bottom; the New popup keeps T3's 48.
+const SURFACE_ROW = 56;
 const HEAD = 28;
 // The list's share of T3's 420 once its border, search, top inset and heading, bottom inset and footer are in; the popup hugs its content.
 const LIST_MAX = 420 - 2 - 48 - 8 - 28 - 8 - 41;
@@ -472,7 +474,7 @@ export default class NewMenu extends View {
     // Another machine's folder is said whole: `~` here is this computer's home. An empty one on a live remote space is its home.
     const sub = session ? `${SESSION_LABELS[session.agent]} · ${shortFolder(session.folder)}` : entry ? (entry.machine ? folder || "~" : shortFolder(folder)) : item.sub;
     const title = session?.title ?? entry?.name ?? item.name;
-    return h_flex().id(item.key).w_full().h(ROW).px(8).py(6).gap(8).rounded(4).items_center().flex_none()
+    return h_flex().id(item.key).w_full().h(this.surface ? SURFACE_ROW : ROW).px(8).py(6).gap(8).rounded(4).items_center().flex_none()
       .role("button").accessibility_label(title)
       .when(on, el => el.bg(t.selected))
       .when(Boolean(item.off) || missing, el => el.opacity(0.64))
@@ -531,12 +533,13 @@ export default class NewMenu extends View {
 
   rowsView(t, items, ps, liveCount, dormantCount) {
     const id = "new-rows";
+    const H = this.surface ? SURFACE_ROW : ROW;
     const hasProjects = !this.picking && dormantCount > 0;
     const hasProjectsHead = !this.picking && liveCount > 0 && dormantCount > 0;
-    const headTop = liveCount * ROW;
-    const rowTop = (i) => i * ROW + (hasProjectsHead && i >= liveCount ? HEAD : 0);
+    const headTop = liveCount * H;
+    const rowTop = (i) => i * H + (hasProjectsHead && i >= liveCount ? HEAD : 0);
     const needTop = (i) => hasProjectsHead && i === liveCount ? headTop : rowTop(i);
-    const totalH = items.length * ROW + (hasProjectsHead ? HEAD : 0);
+    const totalH = items.length * H + (hasProjectsHead ? HEAD : 0);
     const seen = Math.min(totalH, this.surface ? this.sessionListHeight ?? LIST_MAX : LIST_MAX);
     const max = Math.max(0, totalH - seen);
     let top = Math.max(0, Math.min(this.scrollTop?.[id] ?? 0, max));
@@ -545,12 +548,12 @@ export default class NewMenu extends View {
     if (py !== undefined) {
       const y = py + top;
       if (y >= 0 && y < totalH) {
-        if (!hasProjectsHead || y < headTop) pointed = Math.floor(y / ROW);
-        else if (y >= headTop + HEAD) pointed = Math.floor((y - HEAD) / ROW);
+        if (!hasProjectsHead || y < headTop) pointed = Math.floor(y / H);
+        else if (y >= headTop + HEAD) pointed = Math.floor((y - HEAD) / H);
       }
     }
     if (this.at >= 0 && this.at < items.length && this.at !== pointed) {
-      top = Math.max(0, Math.min(top, needTop(this.at), max), rowTop(this.at) + ROW - seen);
+      top = Math.max(0, Math.min(top, needTop(this.at), max), rowTop(this.at) + H - seen);
     }
     this.scrollTop = { ...this.scrollTop, [id]: top };
     const rows = [];
@@ -561,7 +564,7 @@ export default class NewMenu extends View {
           .absolute().left(0).right(0).top(headTop - top));
       }
       const y = rowTop(i);
-      if (y + ROW > top && y < top + seen) {
+      if (y + H > top && y < top + seen) {
         rows.push(this.row(items[i], i, ps, hasProjects).absolute().left(0).right(0).top(y - top));
       }
     }
@@ -576,7 +579,7 @@ export default class NewMenu extends View {
         this.scrollTop = { ...this.scrollTop, [id]: next };
         let firstFull = -1, lastFull = -1;
         for (let i = 0; i < items.length; i++) {
-          if (needTop(i) >= next && rowTop(i) + ROW <= next + seen) {
+          if (needTop(i) >= next && rowTop(i) + H <= next + seen) {
             if (firstFull < 0) firstFull = i;
             lastFull = i;
           }
