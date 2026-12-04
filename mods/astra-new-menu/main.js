@@ -1,16 +1,17 @@
 // New: open a tab in a live space, reopen a bookmarked project, or start a space on a chosen machine.
-import { View, div, svg } from "gpui-kit";
+import { View, div, image, svg } from "gpui-kit";
 import { h_flex, v_flex, InputState, Input } from "gpui-base";
-import { checking, exec, notify, theme, spaces, panes, machines, settings, run, closeOverlay, props, home, window, shared, setShared } from "herdr";
+import { checking, exec, notify, theme, spaces, panes, machines, terminals, focused, layout, settings, run, closeOverlay, props, home, window, shared, setShared } from "herdr";
 import { projectMark, placeOf } from "./project.js";
 import { dormantProjects, forgetProject } from "./projects.js";
 import { newSpacePlan } from "./new-space.js";
 import { step } from "./list.js";
-import { keyOf, keyLabel } from "./tip.js";
-import { ghostButton } from "./button.js";
+import { keyOf, keyLabel, tip } from "./tip.js";
+import { button, ghostButton } from "./button.js";
 import { stopsInit, stop, focusRoot } from "./focus.js";
 import { KEY, closedKey } from "./store.js";
 import { keycap, footAction, paletteFooter } from "./palette.js";
+import { recentSessions, sessionFolder, sessionPreview, resumeArgv, resumeProblem, SESSION_LABELS } from "./sessions.js";
 
 // As T3's command item: 6 + a 20px title + a 16px line + 6.
 const ROW = 48;
@@ -18,6 +19,24 @@ const HEAD = 28;
 // The list's share of T3's 420 once its border, search, top inset and heading, bottom inset and footer are in; the popup hugs its content.
 const LIST_MAX = 420 - 2 - 48 - 8 - 28 - 8 - 41;
 const STATE = { ready: "Connected", loading: "Loading…", unavailable: "Unavailable" };
+const RECENT_KEY = "r";
+const SCOPES = { folder: "This folder", space: "This space", all: "All sessions" };
+const SESSION_ICONS = { codex: "icons/codex.svg", claude: "icons/claude.svg", pi: "icons/pi.svg", omp: "icons/omp.svg", grok: "icons/grok.svg", opencode: "icons/opencode.svg" };
+
+function sessionAge(updated) {
+  const minutes = Math.floor((Date.now() / 1000 - updated) / 60);
+  if (minutes < 1) return "now";
+  if (minutes < 60) return `${minutes}m`;
+  if (minutes < 1440) return `${Math.floor(minutes / 60)}h`;
+  return `${Math.floor(minutes / 1440)}d`;
+}
+
+function sessionIcon(agent, foreground) {
+  const path = SESSION_ICONS[agent];
+  return agent === "grok" || agent === "opencode"
+    ? svg(path).size(16).text_color(foreground)
+    : image(path).w(16).h(16);
+}
 
 function shortFolder(folder) {
   const h = home();
@@ -41,7 +60,9 @@ async function missingFolders(folders) {
 
 export default class NewMenu extends View {
   init(_props, cx) {
-    stopsInit(this, cx, "modal");
+    this.surface = Boolean(props()?.surface);
+    this.scope = this.surface ? "space" : "all";
+    stopsInit(this, cx, this.surface ? undefined : "modal");
     this.at = 0;
     this.hot = null;
     this.filter = "";
@@ -49,6 +70,9 @@ export default class NewMenu extends View {
     this.probed = new Set();
     this.choosing = false;
     this.closed = false;
+    this.sessions = null;
+    this.preview = null;
+    this.resumeFocus = cx.focus_handle();
     this.scrollTop = /** @type {Record<string, number>} */ ({});
     this.pointerY = /** @type {Record<string, number | undefined>} */ ({});
     this.picking = Boolean(props()?.pick); // choosing the machine for a new space; the sidebar's New space opens here
@@ -60,6 +84,12 @@ export default class NewMenu extends View {
     };
     this.spaceInput = field("Search spaces…");
     this.machineInput = field("Search machines…");
+    this.sessionInput = field("Search sessions…");
+    if (this.surface) {
+      this.showSessions(cx, false);
+      if (!checking()) cx.timer.every(500, cx => this.syncScope(cx));
+      return;
+    }
     (this.picking ? this.machineInput : this.spaceInput).focus();
     if (!this.picking && !checking()) this.probeFolders(cx);
   }
@@ -67,7 +97,7 @@ export default class NewMenu extends View {
   // For the buttons that open this: see justClosed in focus.js. New space's and New tab in…'s apart, as each opens the other's step.
   close() {
     this.closed = true;
-    setShared(closedKey("astra-new-menu", this.picking ? "pick" : undefined), Date.now());
+    if (!this.surface) setShared(closedKey("astra-new-menu", this.picking ? "pick" : undefined), Date.now());
   }
 
   probeFolders(cx) {
@@ -98,6 +128,7 @@ export default class NewMenu extends View {
   // The current space first, then its machine's, so a machine's spaces stay together. `ps`: panes(), read once a draw.
   items(plan = undefined, ps = panes()) {
     const q = this.filter.toLowerCase();
+    if (this.sessions) return this.sessions.items.filter(({ session }) => `${session.title} ${session.folder} ${session.agent} ${SESSION_LABELS[session.agent]}`.toLowerCase().includes(q));
     if (this.picking) return (plan ?? newSpacePlan()).candidates.map(({ machine, layout }) => ({
       key: `machine:${machine ?? ""}`, machine, name: machine ?? "This computer", sub: machine ? STATE[layout] : "Local", off: layout !== "ready",
     })).filter((m) => m.name.toLowerCase().includes(q));
@@ -118,6 +149,7 @@ export default class NewMenu extends View {
 
   choose(item, cx) {
     if (!item) return;
+    if (item.session) return this.openPreview(item.session, cx);
     if (item.off) {
       if (item.project?.machine) notify({ title: "Machine unavailable", body: `${item.project.machine} is not connected.`, level: "warning" });
       return;
@@ -186,23 +218,160 @@ export default class NewMenu extends View {
     cx.notify();
   }
 
+  scopeFolder(scope = this.scope) {
+    if (scope === "all") return null;
+    const space = spaces().find(entry => entry.active);
+    if (!space || space.machine || space.id === shared(KEY.home)) return null;
+    if (scope === "space") return sessionFolder(space.folder);
+    const current = focused();
+    return current?.space === space.id && current.terminal ? sessionFolder(current.cwd) : null;
+  }
+
+  syncScope(cx) {
+    if (this.closed || this.scope === "all") return;
+    const panel = /** @type {any} */ (layout())?.children?.find(node => node.id === "panel");
+    if (!panel || panel.hidden || panel.children?.find(node => node.id === "panel-body")?.active !== "sessions") return;
+    if (this.scopeFolder() !== this.sessions?.folder) this.showSessions(cx, false, true);
+  }
+
+  showSessions(cx, focus = true, keepQuery = false) {
+    const folder = this.scopeFolder(), canRead = this.scope === "all" || Boolean(folder);
+    const current = this.sessions = { folder, items: [], loading: !checking() && canRead, error: false };
+    this.preview = null;
+    this.at = 0;
+    if (!keepQuery) {
+      this.filter = "";
+      this.sessionInput.set_value("");
+    }
+    if (focus) this.sessionInput.focus();
+    this.scrollTop = {};
+    this.pointerY = {};
+    cx.notify();
+    if (!current.loading) return;
+    const descendants = this.scope === "space";
+    const isCurrent = () => !this.closed && this.sessions === current;
+    cx.spawn(async (cx) => {
+      try {
+        const found = await recentSessions(folder, descendants, isCurrent);
+        if (!isCurrent()) return;
+        current.items = found.map((session) => ({ key: `session:${session.agent}:${session.id}`, session }));
+      } catch {
+        current.error = true;
+      } finally {
+        current.loading = false;
+        if (!this.closed && this.sessions === current) cx.notify();
+      }
+    });
+  }
+
+  scopeBar(t, count) {
+    const refresh = "sessions-refresh";
+    return h_flex().min_w(0).flex_none().px(12).pt(4).gap(6).items_center()
+      .child(h_flex().gap(2).p(2).rounded(8).border_1().border_color(t.border)
+        .children(Object.entries(SCOPES).map(([scope, label]) => {
+          const id = `sessions-scope-${scope}`;
+          return stop(this, t, id, button(t, id, { text: label, on: scope === this.scope, act: cx => {
+            if (scope === this.scope) return;
+            this.scope = scope;
+            this.showSessions(cx, false, true);
+          } }).px(6), 8);
+        })))
+      .child(div().flex_1().min_w(0).truncate().text_right().text_size(12).text_color(t.dim)
+        .child(this.sessions.loading || this.sessions.error ? "" : `${count} ${count === 1 ? "session" : "sessions"}`))
+      .child(tip(this, t, refresh, "Refresh sessions", stop(this, t, refresh, ghostButton(this, t, refresh, {
+        icon: "mods/astra-new-menu/icons/refresh-cw.svg", label: "Refresh sessions", surface: "chrome",
+        act: cx => this.showSessions(cx, false, true),
+      }), 8), { below: true }));
+  }
+
+  openPreview(session, cx) {
+    const preview = this.preview = { session, messages: [], loading: !checking(), busy: false, error: "" };
+    cx.notify();
+    if (checking()) return;
+    cx.spawn(async (cx) => {
+      try { preview.messages = await sessionPreview(session); }
+      catch { preview.error = "Preview unavailable"; }
+      finally {
+        preview.loading = false;
+        if (!this.closed && this.preview === preview) cx.notify();
+      }
+    });
+  }
+
+  backFromSessions(cx) {
+    if (this.preview) {
+      if (this.preview.busy) return;
+      this.preview = null;
+      this.sessionInput.focus();
+    } else if (!this.surface) {
+      this.sessions = null;
+      this.scrollTop = {};
+      this.pointerY = {};
+      this.showMachines(false, cx);
+      return;
+    }
+    cx.notify();
+  }
+
+  resume(cx) {
+    const preview = this.preview;
+    if (!preview || preview.busy || checking()) return;
+    const session = preview.session, argv = resumeArgv(session);
+    preview.busy = true;
+    cx.notify();
+    cx.spawn(async (cx) => {
+      try {
+        const problem = await resumeProblem(session);
+        if (this.closed || this.preview !== preview) return;
+        if (problem) { preview.error = problem; return; }
+        const live = terminals().find((terminal) => terminal.address && !terminal.address.includes("/")
+          && terminal.status && argv.every((part, index) => terminal.argv?.[index] === part));
+        const all = spaces(), ps = panes(), homeId = shared(KEY.home);
+        const space = all.find((entry) => !entry.machine && entry.id !== homeId
+          && (entry.folder === session.folder || placeOf(entry, ps) === session.folder));
+        if (live) run("agent.focus", { terminal: live.address });
+        else if (space) run("tab.new", { space: space.id, folder: session.folder, name: session.title, argv });
+        else run("space.new", { machine: "", folder: session.folder, tab: session.title, argv });
+        if (this.surface) { this.preview = null; cx.notify(); }
+        else closeOverlay(props().overlay);
+      } catch {
+        if (!this.closed && this.preview === preview) preview.error = "Couldn't resume the session";
+      } finally {
+        preview.busy = false;
+        if (!this.closed && this.preview === preview) cx.notify();
+      }
+    });
+  }
+
+  previewView(t) {
+    const { session, messages, loading, error } = this.preview;
+    return v_flex().id("session-preview").px(16).pb(8).gap(4).min_w(0)
+      .child(div().truncate().font_medium().text_color(t.foreground).child(session.title))
+      .child(div().truncate().text_size(12).text_color(t.dim).child(shortFolder(session.folder)))
+      .children(messages.map(({ role, text }) => div().when(!this.surface, el => el.truncate()).text_color(t.muted).child(`${role === "user" ? "You" : SESSION_LABELS[session.agent]}: ${text}`)))
+      .when(!messages.length && !error, (el) => el.child(div().text_color(t.dim).child(loading ? "Loading preview…" : "No recent messages to preview.")))
+      .when(Boolean(error), (el) => el.child(div().text_color(t.ansi1).child(error)));
+  }
+
   row(item, i, ps, hasProjects) {
-    const t = theme(), on = this.at === i, { space, project } = item, entry = space ?? project;
+    const t = theme(), on = this.at === i, { space, project, session } = item, entry = space ?? project;
     const folder = space ? placeOf(space, ps) : project?.folder;
     const missing = Boolean(entry && !entry.machine && folder && this.missing.has(folder));
     // Another machine's folder is said whole: `~` here is this computer's home. An empty one on a live remote space is its home.
-    const sub = entry ? (entry.machine ? folder || "~" : shortFolder(folder)) : item.sub;
+    const sub = session ? `${SESSION_LABELS[session.agent]} · ${shortFolder(session.folder)}` : entry ? (entry.machine ? folder || "~" : shortFolder(folder)) : item.sub;
+    const title = session?.title ?? entry?.name ?? item.name;
     return h_flex().id(item.key).w_full().h(ROW).px(8).py(6).gap(8).rounded(4).items_center().flex_none()
-      .role("button").accessibility_label(entry?.name ?? item.name)
+      .role("button").accessibility_label(title)
       .when(on, el => el.bg(t.selected))
       .when(Boolean(item.off) || missing, el => el.opacity(0.64))
       .on_hover((over, cx) => { if (over && this.at !== i) { this.at = i; cx.notify(); } })
       .on_click((_e, cx) => this.choose(item, cx))
       // As T3's CommandPaletteTitleIcon: level with the title, not the row.
       .child(h_flex().w(16).h(20).pt(2).self_start().flex_none().items_center().justify_center()
-        .child(entry ? projectMark("mods/astra-new-menu", entry, 16, t, ps) : svg(`mods/astra-new-menu/icons/${item.machine ? "server" : "monitor"}.svg`).size(16).text_color(t.muted)))
+        .child(session ? sessionIcon(session.agent, t.foreground)
+          : entry ? projectMark("mods/astra-new-menu", entry, 16, t, ps) : svg(`mods/astra-new-menu/icons/${item.machine ? "server" : "monitor"}.svg`).size(16).text_color(t.muted)))
       .child(v_flex().flex_1().min_w(0)
-        .child(div().truncate().text_color(t.foreground).child(entry?.name ?? item.name))
+        .child(div().truncate().text_color(t.foreground).child(title))
         .child(h_flex().min_w(0).gap(4).items_center().text_size(12).line_height("16px").text_color(t.dim)
           // As T3 marks a remote thread: a server icon, then the name.
           .when(Boolean(entry?.machine), el => el
@@ -210,6 +379,7 @@ export default class NewMenu extends View {
             .child(div().flex_none().text_color(t.muted).child(`${entry.machine} ·`)))
           .child(div().min_w(0).truncate().child(sub))
           .when(missing, el => el.child(div().flex_none().text_color(t.ansi1).child("· Folder not found")))))
+      .when(Boolean(session) && this.surface, el => el.child(div().flex_none().text_size(12).text_color(t.dim).child(sessionAge(session.updated))))
       .when(Boolean(entry) && i < 9, el => el.child(div().flex_none().text_size(12).font_medium().text_color(t.muted).child(keyLabel(`cmd-${i + 1}`))))
       .when(Boolean(space) && hasProjects, el => el.child(div().w(20).flex_none()))
       .when(Boolean(project), el => {
@@ -229,7 +399,7 @@ export default class NewMenu extends View {
     const rowTop = (i) => i * ROW + (hasProjectsHead && i >= liveCount ? HEAD : 0);
     const needTop = (i) => hasProjectsHead && i === liveCount ? headTop : rowTop(i);
     const totalH = items.length * ROW + (hasProjectsHead ? HEAD : 0);
-    const seen = Math.min(totalH, LIST_MAX);
+    const seen = Math.min(totalH, this.surface ? this.sessionListHeight ?? LIST_MAX : LIST_MAX);
     const max = Math.max(0, totalH - seen);
     let top = Math.max(0, Math.min(this.scrollTop?.[id] ?? 0, max));
     const py = this.pointerY?.[id];
@@ -281,21 +451,36 @@ export default class NewMenu extends View {
 
   render() {
     const t = theme(), ps = panes(), plan = newSpacePlan(), items = this.items(plan, ps);
-    const liveCount = this.picking ? 0 : items.filter(it => Boolean(it.space)).length;
-    const dormantCount = this.picking ? 0 : items.length - liveCount;
+    const liveCount = this.picking || this.sessions ? 0 : items.filter(it => Boolean(it.space)).length;
+    const dormantCount = this.picking || this.sessions ? 0 : items.length - liveCount;
     const hasProjects = !this.picking && dormantCount > 0;
-    const heading = this.picking ? "Machines" : liveCount === 0 && dormantCount > 0 ? "Projects" : "Spaces";
+    const heading = this.sessions ? "Sessions" : this.picking ? "Machines" : liveCount === 0 && dormantCount > 0 ? "Projects" : "Spaces";
     // ⌘N doesn't ask: it only names what this button does when there's nothing to ask.
     const newKey = plan.ask ? "" : keyOf("space.new");
     const hints = [
       ["↑ ↓", "Navigate"],
-      ["Enter", this.picking ? "New space" : "New tab"],
+      ["Enter", this.sessions ? "Preview" : this.picking ? "New space" : "New tab"],
       ...(hasProjects ? [[window()?.platform === "macos" ? "⌃D" : "Ctrl+D", "Remove"]] : []),
-      ["Esc", "Close"],
+      ["Esc", this.sessions ? "Back" : "Close"],
     ];
-    return focusRoot(this, v_flex().id("new-menu").size_full().min_h(0).rounded(16).border(1).border_color(t.border).bg(t.popover).shadow_2xl().text_size(14).line_height("20px")
+    return focusRoot(this, v_flex().id("new-menu").size_full().min_h(0)
+      .when(!this.surface, el => el.rounded(16).border(1).border_color(t.border).bg(t.popover).shadow_2xl())
+      .text_size(14).line_height("20px")
       .on_key_down((e, cx) => {
-        if (e.key === "escape") return closeOverlay(props().overlay);
+        if (e.key === "escape") {
+          if (this.surface && !this.preview) return;
+          if (this.sessions) { cx.stop_propagation(); return this.backFromSessions(cx); }
+          return closeOverlay(props().overlay);
+        }
+        if (this.preview) {
+          if (e.key === "enter") { cx.stop_propagation(); this.resume(cx); }
+          return;
+        }
+        const mods = e.modifiers;
+        if (!this.sessions && !this.picking && e.key === RECENT_KEY && mods?.platform && !mods.shift && !mods.alt && !mods.control) {
+          cx.stop_propagation();
+          return this.showSessions(cx);
+        }
         const to = step(e, this.at, items.length);
         if (to >= 0) this.at = to;
         else if (!this.picking && e.key === "d" && e.modifiers?.control) {
@@ -303,23 +488,49 @@ export default class NewMenu extends View {
           cx.stop_propagation();
           return this.forget(items[this.at].project, cx);
         }
-        else if (!this.picking && /^[1-9]$/.test(e.key) && e.modifiers?.platform) { cx.stop_propagation(); return this.choose(items[Number(e.key) - 1], cx); }
+        else if (!this.sessions && !this.picking && /^[1-9]$/.test(e.key) && e.modifiers?.platform) { cx.stop_propagation(); return this.choose(items[Number(e.key) - 1], cx); }
         else return;
         cx.stop_propagation();
         cx.notify();
       })
-      .child(h_flex().h(36).my(6).flex_none().pl(18).pr(20).gap(7).items_center()
+      .when(this.surface && !this.preview, el => el.child(this.scopeBar(t, items.length)))
+      .when(!this.preview, el => el.child(h_flex().h(36).my(6).flex_none().pl(18).pr(20).gap(7).items_center()
         .child(svg("mods/astra-new-menu/icons/search.svg").size(16).flex_none().text_color(t.dim))
-        .child(Input.new(this.picking ? this.machineInput : this.spaceInput).flex_1().h_full().text_size(14).text_color(t.foreground)))
-      .child(div().mt(8).px(16).py(6).flex_none().text_size(12).line_height("16px").font_medium().text_color(t.muted).child(heading))
-      .child(div().flex_none().mb(8).px(8)
+        .child(Input.new(this.sessions ? this.sessionInput : this.picking ? this.machineInput : this.spaceInput).flex_1().min_w(0).h_full().text_size(14).text_color(t.foreground))))
+      .when(!this.surface || Boolean(this.preview), el => el.child(div().mt(8).px(16).py(6).flex_none().text_size(12).line_height("16px").font_medium().text_color(t.muted).child(heading)))
+      .when(Boolean(this.preview), el => el.child(this.surface ? div().id("surface-session-preview").flex_1().min_h(0).overflow_y_scroll().child(this.previewView(t)) : this.previewView(t)))
+      .when(!this.preview, el => el.child(div().mb(8).px(8)
+        .when(this.surface, el => el.id("surface-session-rows").flex_1().min_h(0).overflow_hidden().on_size_change((size, cx) => {
+          const height = Math.max(0, Math.floor(size.height / (Number(settings()?.zoom) || 1)));
+          if (this.sessionListHeight === height) return;
+          this.sessionListHeight = height;
+          cx.notify();
+        }))
+        .when(!this.surface, el => el.flex_none())
         .when(items.length > 0, el => el.child(this.rowsView(t, items, ps, liveCount, dormantCount)))
-        .when(items.length === 0, el => el.child(div().py(40).text_center().text_color(t.dim).child(this.picking ? "No matching machines." : "No matching spaces."))))
-      .child(paletteFooter(t, hints, this.picking
+        .when(items.length === 0, el => el.child(div().py(40).text_center().text_color(t.dim).child(this.sessions
+          ? this.sessions.loading ? "Loading sessions…" : this.sessions.error ? "Couldn't read recent sessions."
+            : this.scope !== "all" && !this.sessions.folder ? this.scope === "folder" ? "No local terminal folder." : "No local space folder." : "No matching sessions."
+          : this.picking ? "No matching machines." : "No matching spaces.")))))
+      .when(!this.surface || Boolean(this.preview), el => el.child(paletteFooter(t, this.surface ? [] : this.preview ? [["Esc", "Back"]] : hints, this.sessions
+        ? h_flex().gap(4).items_center()
+          .child(stop(this, t, "sessions-back", footAction(t, "sessions-back", this.preview ? "Back to sessions" : "Back to spaces")
+            .on_click((_e, cx) => this.backFromSessions(cx)).child(this.preview ? "← Sessions" : "← Spaces"), 8))
+          .when(Boolean(this.preview), el => el.child(stop(this, t, "session-resume", footAction(t, "session-resume", "Resume")
+            .on_size_change(() => {
+              if (!this.preview || this.preview.focused) return;
+              this.preview.focused = true;
+              this.resumeFocus.focus();
+            })
+            .on_click((_e, cx) => this.resume(cx)).child(this.preview.busy ? "Opening…" : "Resume").child(keycap(t, "Enter")), 8, { handle: this.resumeFocus })))
+        : this.picking
         ? stop(this, t, "new-back", footAction(t, "new-back", "Back to spaces").on_click((_e, cx) => this.showMachines(false, cx)).child("← Spaces"), 8)
-        : stop(this, t, "space-new", footAction(t, "space-new", "New space").on_click((_e, cx) => plan.ask ? this.showMachines(true, cx) : this.choose(plan.candidates[0], cx))
-          .child(svg("mods/astra-new-menu/icons/folder-plus.svg").size(14).text_color(t.muted))
-          .child("New space")
-          .when(Boolean(newKey), row => row.child(keycap(t, newKey))), 8))));
+        : h_flex().gap(4).items_center()
+          .child(stop(this, t, "recent-sessions", footAction(t, "recent-sessions", "Sessions")
+            .on_click((_e, cx) => this.showSessions(cx)).child("Sessions").child(keycap(t, keyLabel(`cmd-${RECENT_KEY}`))), 8))
+          .child(stop(this, t, "space-new", footAction(t, "space-new", "New space").on_click((_e, cx) => plan.ask ? this.showMachines(true, cx) : this.choose(plan.candidates[0], cx))
+            .child(svg("mods/astra-new-menu/icons/folder-plus.svg").size(14).text_color(t.muted))
+            .child("New space")
+            .when(Boolean(newKey), row => row.child(keycap(t, newKey))), 8))))));
   }
 }

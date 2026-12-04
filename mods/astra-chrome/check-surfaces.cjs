@@ -36,8 +36,11 @@ const mod = (p) => { props = p; const v = new c.Mod(); v.init({}, cx); return v;
   key('cmd-f'); assert.equal(calls.length, 0, 'a modified letter does nothing');
   key('down'); key('enter'); assert.deepEqual(calls.pop(), ['add', 'files']);
   key('c'); assert.deepEqual(calls.pop(), ['add', 'changes']);
+  s.pages = ['files', 'changes', 'sessions', 'panel-empty'];
+  key('s'); assert.deepEqual(calls.pop(), ['add', 'sessions']);
   // Changes only where the layout has its slot; nothing here runs on a clock while the window idles.
   s.pages = ['files', 'panel-empty']; assert.equal(find(view.surfaceView(t), 'surface-option-1'), null, 'no Changes slot, no Changes row');
+  key('s'); assert.equal(calls.length, 0, 'no Sessions slot, no Sessions action');
   s.pages = ['files', 'changes', 'panel-empty'];
   for (const part of ['surface-empty', 'surface-menu']) {
     props = { part }; const clocks = [];

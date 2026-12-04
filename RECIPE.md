@@ -151,6 +151,7 @@ Clicking a space switches to it; dragging reorders it within its machine (`space
 
 ### Go to, New, Clean up and Actions
 
+New → Sessions and the right-hand panel's Sessions tab share recent local Codex, Claude Code, Pi, OMP, Grok and OpenCode sessions. The right-hand tab starts at This space and can switch to This folder or All sessions; New always searches all local folders. The New footer button shows the platform shortcut; select a session to preview the latest messages, then Resume in the recorded directory.
 
 Go to (`cmd-p`) lists every pane, recent first, opening on the previous pane so `cmd-p`, Enter toggles back; Enter focuses across spaces, `ctrl-d` closes safely. New lists live spaces first (current first within the list) and then the Projects from `astra.projects` that aren't open. The always-on `astra-tabs` records Projects, and New shows one when its machine and folder have no live space. Pick a live space to open a tab at its current location. Pick a Project to reopen its folder on the original machine with `space.new`, keeping its explicit name. The platform modifier plus `1…9` picks rows. The footer creates a space, asking which machine when there are several. See [New](docs/internals/specs/dialogs.md#new) and [storage](docs/internals/storage.md).
 
@@ -240,6 +241,8 @@ root: row, background=canvas, terminal_menu=astra-menu
    ├─ panel-head: astra-chrome {part:"panel"} [40], padding[0,12]
    ├─ panel-body: stack, active=panel-empty
    │  ├─ files: astra-files
+   │  ├─ changes: Herdr's Changes {bare:true}
+   │  ├─ sessions: astra-new-menu {surface:true}
    │  └─ panel-empty: astra-chrome {part:"surface-empty"}
 floating root: tabs-keys:astra-tabs {part:"keys"}, bottom/end, visually empty
 ```

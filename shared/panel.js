@@ -19,12 +19,13 @@ function newBorn(space = activeSpaceId()) {
 
 // A tab this build has a page for: the generic Files, Changes, or a file/folder. One an older build kept for a page that is
 // gone (Review) is left out here, and goes from the record at the next write.
-const knownTab = (id) => id === "files" || id === "changes" || (typeof id === "string" && id.startsWith("file:"));
+const dedicated = (id) => id === "changes" || id === "sessions";
+const knownTab = (id) => id === "files" || dedicated(id) || (typeof id === "string" && id.startsWith("file:"));
 
 /** `space`'s tabs and the active one; Changes' only where the layout has its slot. */
 export function surfacesFor(space = activeSpaceId(), slots = panelSlots()) {
   const kept = shared(KEY.panels)?.[space];
-  const tabs = (kept?.tabs ?? []).filter(t => knownTab(t.id) && (t.id !== "changes" || slots.includes("changes")));
+  const tabs = (kept?.tabs ?? []).filter(t => knownTab(t.id) && (!dedicated(t.id) || slots.includes(t.id)));
   return { tabs, active: tabs.some(t => t.id === kept?.active) ? kept.active : tabs[0]?.id ?? null };
 }
 
@@ -65,7 +66,7 @@ function sizeWindowEnd(open, space, force = false) {
   if (force || end.size?.px !== px) run("layout.resize", { id: "window-end", px });
 }
 
-const slot = (active) => active === "changes" ? active : active ? "files" : "panel-empty";
+const slot = (active) => dedicated(active) ? active : active ? "files" : "panel-empty";
 
 // The active space's record, only its fields: what an older build kept beside them goes at the first write.
 function save(want) {

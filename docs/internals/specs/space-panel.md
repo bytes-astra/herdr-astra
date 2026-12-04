@@ -23,7 +23,7 @@ On a layout jump to a known space, restore the destination's panel slot, visibil
 ## Surface menu
 
 - `+`'s menu: left-aligned, 6 below; opened by keyboard, it computes the same position from the head's width and scroll. 220 wide, rows × 28 + 8 high; rows from t3-tokens「菜单行」.
-- Rows: Files (F), Changes (C) where the layout has its slot. Letters pick, arrows and Enter work; letters with modifiers, or with an input focused, pass through.
+- Rows: Files (F), Changes (C) and Sessions (S), where the layout has each slot. Letters pick, arrows and Enter work; letters with modifiers, or with an input focused, pass through.
 - In Files or Changes, `cmd-t` opens this menu under `+` and `cmd-w` closes the active tab, never the terminal: both through `keys.json`'s `mod:astra-files` / `mod:changes` contexts (`astra-chrome.surface-menu`, `astra-files.close`, `astra-chrome.close`), not `on_key_down`. Changes has no menus of its own, so its pane-close keys bind `astra-chrome.close:menu`, which the head takes and leaves at that.
 
 ## Empty page
@@ -34,7 +34,8 @@ On a layout jump to a known space, restore the destination's panel slot, visibil
 
 ## Tabs and their lifecycle
 
-- No fixed pages: one tab per file, at most one generic Files, and Changes where the layout has its slot. Without the slot there is no Changes tab and no Changes page, whatever the saved tabs say. A tab saved for a page this build doesn't have (an older build's Review) isn't shown and goes from the record at the next write.
+- No fixed pages: one tab per file, at most one generic Files, Changes and Sessions where the layout has their slots. A tab saved for a page this layout doesn't have isn't shown and goes from the record at the next write.
+- Sessions shares local history, search, preview and Resume with New. Its scope bar shows **This folder**, **This space** (default), and **All sessions**, followed by the visible result count and Refresh. Folder scope follows the active terminal's exact `cwd`; space scope matches the local space's original directory and its descendants, not sibling worktrees. A scope without a local directory shows no sessions. Scope filtering precedes the 30-session limit; rows show the session title, agent and path, and compact time since modification. Resume leaves the Surface tab open.
 - `+` Files adds or selects the full-width tree. Opening a file replaces generic Files, or selects the file's existing tab.
 - All file tabs share one tree. Selecting a tab bumps its `reveal`: Files clears the search and reveals the file. Opening a file from the tree or search results isn't a selection and keeps the search.
 - Close with `×` or a middle click. Closing the active tab picks the right neighbour, else the left; closing another keeps the active one. Closing the last hides the panel; reopening shows the empty page.

@@ -21,7 +21,12 @@ import { alpha } from "./color.js";
 
 // The space panel's surfaces (docs/adr/0017) that aren't a file: their names and icons. Changes wears Herdr's own Changes
 // mark, in this mod's copy at the panel's stroke (t3-tokens P4).
-const PAGES = { files: ["Files", "mods/astra-chrome/icons/folder-tree.svg"], changes: ["Changes", "mods/astra-chrome/icons/changes.svg"] };
+const PAGES = {
+  files: ["Files", "mods/astra-chrome/icons/folder-tree.svg", "f"],
+  changes: ["Changes", "mods/astra-chrome/icons/changes.svg", "c"],
+  sessions: ["Sessions", "mods/astra-chrome/icons/clock.svg", "s"],
+};
+const surfaceOptions = (pages) => Object.entries(PAGES).filter(([page]) => pages.includes(page));
 // The surface menus: as wide as astra-menu's, as tall as their rows and their 4 in (docs/internals/t3-tokens.md「菜单行」).
 const MENU_W = 220, menuHeight = (rows) => rows * MENU_ROW + 8;
 const zoomOf = () => Number(settings()?.zoom) || 1;
@@ -202,7 +207,7 @@ export default class WorkspaceChrome extends View {
   // + 's menu: under its press, else (the panel's cmd-t) under where + stands: the head's mod ends its padding in from the
   // window's right, + after the tabs as the strip has them scrolled. A popup's `at` is in zoomed px.
   openSurfaceMenu(press) {
-    const z = zoomOf(), pages = panelState().pages, rows = 1 + (pages.includes("changes") ? 1 : 0);
+    const z = zoomOf(), rows = surfaceOptions(panelState().pages).length;
     let at = hang(press, 0, { align: "start", gap: 6 }).at;
     if (!at && this.headW) {
       const root = layout(), high = layoutNode(root, "panel-head")?.size?.px ?? 40;
@@ -267,16 +272,13 @@ export default class WorkspaceChrome extends View {
     const p = props(), s = panelState(), empty = p.part === "surface-empty", context = p.part === "surface-context";
     const at = s.tabs.findIndex(tab => tab.id === p.target), tab = s.tabs[at];
     const finish = () => { if (!empty) closeOverlay(p.overlay); };
-    const items = context ? [
+    const items = /** @type {{label: string, key?: string, icon?: string, disabled?: boolean, reason?: string, act: (cx: any) => void}[]} */ (context ? [
       ...(tab?.path ? [{ label: "Copy path", act: cx => cx.write_to_clipboard(tab.path) }] : []),
       { label: "Close", act: () => closeSurface(p.target) },
       { label: "Close others", disabled: s.tabs.length < 2, act: () => closeSurface(p.target, "others") },
       { label: "Close to the right", disabled: at === s.tabs.length - 1, act: () => closeSurface(p.target, "right") },
       { label: "Close all", act: () => closeSurface(p.target, "all") },
-    ] : [
-      { label: "Files", key: "f", icon: "mods/astra-chrome/icons/folder-tree.svg", act: () => showPage("files") },
-      ...(s.pages.includes("changes") ? [{ label: "Changes", key: "c", icon: "mods/astra-chrome/icons/changes.svg", act: () => showPage("changes") }] : []),
-    ];
+    ] : surfaceOptions(s.pages).map(([page, [label, icon, key]]) => ({ label, key, icon, act: () => showPage(page) })));
     const choose = (i, cx) => {
       // The popup's tab can disappear or be reopened before a repaint; its path isn't its instance.
       if (context && (p.space !== spaces().find(sp => sp.active)?.id || !panelState().tabs.some(tab => tab.id === p.target && tab.born === p.born))) return finish();

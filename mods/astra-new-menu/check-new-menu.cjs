@@ -13,6 +13,8 @@ let openProps = {};
 const calls = [], state = {}, notifications = [];
 const missingOnDisk = new Set();
 let execHandler = null;
+let sessionExec = null, terminals = [];
+let focus = null, panelHidden = false;
 const execCalls = [];
 const flush = () => new Promise((r) => setImmediate(r));
 const cx = {
@@ -20,17 +22,26 @@ const cx = {
   stop_propagation() {},
   focus_handle: () => ({ focus() {}, is_focused: () => false }),
   spawn: (fn) => fn(cx),
+  timer: { every() {} },
 };
 let platform = "macos";
 const context = vm.createContext({
   View: class {}, div: element, svg: element, image: element, h_flex: element, v_flex: element, Input: { new: element },
+  Popup: { new: (id, trigger) => element().id(id).child(trigger) },
   InputState: { new: () => { const on = {}; let value = ""; return { on: (e, f) => { on[e] = f; }, value: () => value, focus() {}, set_value(v) { value = v; }, type(v) { value = v; on.change({}, cx); }, submit() { on.submit({}, cx); } }; } },
   settings: () => ({ zoom: 1 }),
   theme: () => ({ foreground: "#fff", ansi1: "#f00" }), spaces: () => spaces, machines: () => machines, panes: () => { paneReads++; return [...panes]; }, run: (name, args) => calls.push([name, args]),
   notify: (n) => notifications.push(n),
   shared: (k) => state[k], setShared: (k, v) => { state[k] = v; }, closeOverlay() { closed++; }, props: () => ({ overlay: "o", ...openProps }), window: () => ({ platform }), keys: () => [{ section: "global", keys: "cmd-n", action: "space.new" }], home: () => "/home/me",
   checking: () => checking,
+  focused: () => focus,
+  layout: () => ({ children: [{ id: "panel", hidden: panelHidden, children: [{ id: "panel-body", active: "sessions" }] }] }),
+  terminals: () => terminals,
   exec: async (cmd, args = [], opts) => {
+    if (sessionExec) {
+      const result = sessionExec(cmd, args);
+      if (result) return result;
+    }
     if (cmd === "sh" && args[0] === "-c" && typeof args[1] === "string" && args[1].includes("[ -d ")) {
       const folders = args.slice(3);
       execCalls.push(folders);
@@ -46,7 +57,7 @@ const projects = `const { projectMark, placeOf, dormantProjects, forgetProject }
 ${["project.js", "projects.js"].map((file) => kit.strip(read(file))).join("\n")}
 return { projectMark, placeOf, dormantProjects, forgetProject };
 })();`;
-const src = ["color.js", "store.js", "list.js", "tip.js", "button.js", "focus.js", "palette.js", "new-space.js", "main.js"]
+const src = ["color.js", "store.js", "list.js", "tip.js", "button.js", "focus.js", "palette.js", "new-space.js", "sessions.js", "main.js"]
   .map((file) => kit.strip(read(file))).join("\n").replace("export default class", "globalThis.Mod = class");
 vm.runInContext(projects + "\n" + src, context);
 const open = () => { const m = new context.Mod(); m.init({}, cx); return m; };
@@ -609,6 +620,169 @@ openProps = {};
   assert.equal(closed, beforeOff, "Ctrl+D removes offline remote project without closing New");
   assert.equal(state["astra.projects"].some((p) => p.machine === "away"), false, "offline remote project removed");
 
+  const codexId = "00000000-0000-0000-0000-000000000001";
+  const claudeId = "00000000-0000-0000-0000-000000000002";
+  const codexFile = `/home/me/.codex/sessions/rollout-${codexId}.jsonl`;
+  const claudeFile = `/home/me/.claude/projects/repo/${claudeId}.jsonl`;
+  const codexFolder = "/home/me/repo worktree";
+  const codexHeader = [
+    { type: "session_meta", payload: { id: codexId, cwd: codexFolder, source: "cli" } },
+    { type: "response_item", payload: { type: "message", role: "user", content: [{ type: "input_text", text: "Review the worktree" }] } },
+    { type: "response_item", payload: { type: "message", role: "assistant", content: [{ type: "output_text", text: "The tests pass." }] } },
+  ].map(JSON.stringify).join("\n");
+  const claudeHeader = [
+    { type: "custom-title", sessionId: claudeId, customTitle: "Read the docs" },
+    { type: "user", sessionId: claudeId, cwd: "/home/me/docs", message: { role: "user", content: "Check docs" } },
+  ].map(JSON.stringify).join("\n");
+  let resumeCode = 0;
+  sessionExec = (cmd, args) => {
+    if (cmd === "sh" && args[1].includes("CODEX_HOME")) return { code: 0, stdout: `200 ${codexFile}\n\0${100} ${claudeFile}\n` };
+    if (cmd === "sh" && args[1].includes('head -c')) return { code: 0, stdout: `${codexHeader}\0${claudeHeader}\0` };
+    if (cmd === "tail") return { code: 0, stdout: args.at(-1) === codexFile ? codexHeader : claudeHeader };
+    if (cmd === "sh" && args[1].includes("command -v")) return { code: resumeCode, stdout: "" };
+  };
+  spaces = [{ ...local("worktree"), folder: codexFolder }, { ...remote("duplicate"), folder: codexFolder }];
+  pm = open();
+  press(pm, "r");
+  pm.render().handlers.on_key_down({ key: "r", modifiers: { platform: true, shift: true } }, cx);
+  assert.equal(pm.sessions, null, "typing r or using the Clean up shortcut does not open Sessions");
+  assert.ok(kit.strings(find(pm.render(), "recent-sessions")).includes("⌘R"));
+  press(pm, "r", true);
+  await flush();
+  assert.deepEqual(keysOf(pm), [`session:codex:${codexId}`, `session:claude:${claudeId}`]);
+  pm.sessionInput.type("worktree");
+  press(pm, "r", true);
+  assert.equal(pm.filter, "worktree", "the shortcut does not restart an open session search");
+  pm.sessionInput.type("");
+  pm.sessionInput.submit();
+  await flush();
+  assert.ok(text(find(pm.render(), "session-preview")).includes("The tests pass."));
+  assert.deepEqual(take(), [], "preview never launches the session");
+  resumeCode = 2;
+  press(pm, "enter");
+  await flush();
+  assert.ok(text(find(pm.render(), "session-preview")).includes("Folder not found"));
+  assert.deepEqual(take(), [], "missing worktree never falls back to another directory");
+  resumeCode = 0;
+  press(pm, "enter");
+  await flush();
+  assert.deepEqual(take(), [["tab.new", { space: "worktree", folder: codexFolder, name: "Review the worktree", argv: ["codex", "resume", codexId] }]]);
+  pm = open();
+  platform = "linux";
+  assert.ok(kit.strings(find(pm.render(), "recent-sessions")).includes("Super+R"));
+  platform = "macos";
+  find(pm.render(), "recent-sessions").handlers.on_click({}, cx);
+  await flush();
+  pm.sessionInput.type("docs");
+  pm.sessionInput.submit();
+  await flush();
+  press(pm, "escape");
+  assert.deepEqual(keysOf(pm), [`session:claude:${claudeId}`]);
+  pm.sessionInput.submit();
+  await flush();
+  find(pm.render(), "session-resume").handlers.on_click({}, cx);
+  await flush();
+  assert.deepEqual(take(), [["space.new", { machine: "", folder: "/home/me/docs", tab: "Read the docs", argv: ["claude", "--resume", claudeId] }]]);
+
+  const piId = "00000000-0000-0000-0000-000000000003", ompId = "00000000-0000-0000-0000-000000000004";
+  const grokId = "00000000-0000-0000-0000-000000000005", openCodeId = "ses_Example123";
+  const piFile = `/home/me/.pi/agent/sessions/project/start_${piId}.jsonl`;
+  const ompFile = `/home/me/.omp/agent/sessions/project/start_${ompId}.jsonl`;
+  const grokFile = `/home/me/.grok/sessions/project/${grokId}/summary.json`;
+  const database = "/home/me/.local/share/opencode/opencode.db";
+  const sessionLines = (values) => values.map(JSON.stringify).join("\n");
+  const headers = {
+    [piFile]: sessionLines([{ type: "session", id: piId, cwd: codexFolder }, { type: "session_info", name: "Pi session" }]),
+    [ompFile]: sessionLines([{ type: "title", title: "OMP session" }, { type: "session", id: ompId, cwd: codexFolder }]),
+    [grokFile]: JSON.stringify({ info: { id: grokId, cwd: codexFolder }, generated_title: "Grok session" }),
+  };
+  const openCodeRow = { id: openCodeId, folder: codexFolder, title: "OpenCode session", updated: 450 };
+  let exists = true;
+  sessionExec = (cmd, args) => {
+    if (cmd === "sh" && args[1].includes("CODEX_HOME")) return { code: 0, stdout: ["", "", `400 ${piFile}`, `500 ${ompFile}`, `300 ${grokFile}`, database, JSON.stringify([openCodeRow])].join("\0") };
+    if (cmd === "sh" && args[1].includes("head -c")) return { code: 0, stdout: args.slice(4).map((file) => headers[file]).join("\0") };
+    if (cmd === "sh" && args[1].includes("command -v")) return { code: 0 };
+    if (cmd === "sqlite3" && args.includes("-json")) return { code: 0, stdout: JSON.stringify([{ role: "assistant", text: "OpenCode reply" }, { role: "user", text: "OpenCode input" }]) };
+    if (cmd === "sqlite3") return { code: 0, stdout: exists ? "1\n" : "" };
+    if (cmd === "tail" && args.at(-1) === grokFile.replace("summary.json", "chat_history.jsonl")) return { code: 0, stdout: sessionLines([{ type: "user", content: [{ type: "text", text: "Grok input" }] }, { type: "assistant", content: "Grok reply" }]) };
+    if (cmd === "tail") return { code: 0, stdout: sessionLines([{ type: "message", message: { role: "user", content: "Agent input" } }, { type: "message", message: { role: "assistant", content: [{ type: "text", text: "Agent reply" }] } }]) };
+  };
+  spaces = [{ ...spaces[0], active: true }, spaces[1]];
+  openProps = { surface: true };
+  pm = open();
+  await flush();
+  assert.deepEqual(keysOf(pm), [`session:omp:${ompId}`, `session:opencode:${openCodeId}`, `session:pi:${piId}`, `session:grok:${grokId}`]);
+  for (const { agent, id, argument, expected, reply } of [
+    { agent: "omp", id: ompId, argument: "--resume", expected: ompFile, reply: "Agent reply" },
+    { agent: "pi", id: piId, argument: "--session", expected: piFile, reply: "Agent reply" },
+    { agent: "grok", id: grokId, argument: "--resume", expected: grokId, reply: "Grok reply" },
+    { agent: "opencode", id: openCodeId, argument: "--session", expected: openCodeId, reply: "OpenCode reply" },
+  ]) {
+    const beforeResume = closed;
+    click(pm, `session:${agent}:${id}`);
+    await flush();
+    assert.ok(text(find(pm.render(), "session-preview")).includes(reply));
+    if (agent === "opencode") {
+      exists = false;
+      press(pm, "enter");
+      await flush();
+      assert.equal(pm.preview.error, "Session not found");
+      assert.deepEqual(take(), []);
+      exists = true;
+    }
+    press(pm, "enter");
+    await flush();
+    assert.deepEqual(take().map(([, args]) => args.argv), [[agent, argument, expected]]);
+    assert.equal(pm.preview, null);
+    assert.equal(closed, beforeResume, "a Sessions Surface is not a popup");
+  }
+  const otherFolder = `${codexFolder}-other`;
+  const subFolder = `${codexFolder}/docs`;
+  const records = Array.from({ length: 121 }, (_, index) => {
+    const id = `00000000-0000-0000-0001-${String(index).padStart(12, "0")}`;
+    return { id, path: `/home/me/.codex/sessions/rollout-${id}.jsonl`, folder: otherFolder, updated: 1000 + index };
+  });
+  records.push({ id: codexId, path: codexFile, folder: subFolder, updated: 200 });
+  const byPath = new Map(records.map((record) => [record.path, record]));
+  sessionExec = (cmd, args) => {
+    if (cmd === "sh" && args[1].includes("CODEX_HOME")) return { code: 0, stdout: records.map((record) => `${record.updated} ${record.path}`).join("\n") };
+    if (cmd === "sh" && args[1].includes("head -c")) return { code: 0, stdout: args.slice(4).map((file) => {
+      const record = byPath.get(file);
+      return JSON.stringify({ type: "session_meta", payload: { id: record.id, cwd: record.folder, source: "cli" } });
+    }).join("\0") };
+  };
+  focus = { space: spaces[0].id, terminal: "t1", cwd: codexFolder };
+  pm = open();
+  await flush();
+  assert.equal(pm.scope, "space");
+  assert.deepEqual(keysOf(pm), [`session:codex:${codexId}`], "the project result survives more than 120 newer unrelated sessions");
+  assert.ok(text(pm.render()).includes("1 session"));
+  find(pm.render(), "sessions-scope-folder").handlers.on_click({}, cx);
+  await flush();
+  assert.equal(pm.items().length, 0, "This folder does not include subdirectories");
+  focus = { ...focus, cwd: subFolder };
+  pm.syncScope(cx);
+  await flush();
+  assert.deepEqual(keysOf(pm), [`session:codex:${codexId}`]);
+  panelHidden = true;
+  focus = { ...focus, cwd: codexFolder };
+  pm.syncScope(cx);
+  assert.equal(pm.sessions.folder, subFolder, "a hidden surface does not rescan");
+  panelHidden = false;
+  find(pm.render(), "sessions-scope-all").handlers.on_click({}, cx);
+  await flush();
+  assert.equal(pm.items().length, 30);
+  assert.ok(pm.items().every(({ session }) => session.folder === otherFolder));
+  let query;
+  sessionExec = (cmd, args) => {
+    if (cmd !== "sh" || !args[1].includes("CODEX_HOME")) return;
+    query = args[3];
+    return { code: 0, stdout: "" };
+  };
+  vm.runInContext(`globalThis.checkScopeQuery = recentSessions`, context);
+  await context.checkScopeQuery("/tmp/a'b", true);
+  assert.match(query, /rtrim\(directory, '\/'\) = '\/tmp\/a''b' OR instr\(directory, '\/tmp\/a''b\/'\) = 1\) ORDER BY time_updated DESC LIMIT 30/);
+  openProps = {};
   checking = true;
   console.log("ok new menu");
 })().catch((e) => { console.error(e); process.exit(1); });

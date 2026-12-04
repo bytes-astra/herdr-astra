@@ -384,6 +384,14 @@
               }
             },
             {
+              "id": "sessions",
+              "type": "block",
+              "content": {
+                "mod": "astra-new-menu",
+                "props": { "surface": true }
+              }
+            },
+            {
               "id": "panel-empty",
               "type": "block",
               "content": {

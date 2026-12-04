@@ -5,9 +5,13 @@
 ## 2026-12-04
 
 - 右侧 Surface 和顶部标签栏滚动时，不再在半透明底色上叠出色条。
+- Sessions 保留 agent 图标原色，Codex 不再显示为灰色方块。
+- Sessions Surface 默认显示 This space，可切换 This folder 或 All sessions，并显示结果数和每条会话的相对更新时间。
+- Sessions 可作为右侧面板标签打开，New 底栏也可按 `⌘R`（非 macOS 为 `Super+R`）。本机会话列表在 Codex、Claude Code 之外新增 Pi、OMP、Grok 和 OpenCode。
 - 标签栏下方固定留 `10px`，与各列之间的间距一致。
 - 玻璃面板的圆角收至 `12px`，深色 theme 的描边更清楚，半透明底色保持不变。
 - 终端标题栏的程序图标和目录路径往右留出更多空间，与左上圆角拉开距离。
+- New → Recent sessions 可找回本机 Codex 和 Claude Code 会话，预览最近消息，并在原目录或 worktree 恢复。
 - 侧栏、标签栏、终端和 space 面板各有独立圆角玻璃边框，间距 10px。
 - 窗格标题里的目录路径不再伸到分屏、zoom、关闭按钮下面：按钮出现时路径在它们前面截断，也不再有东西盖在上面，透明主题下那里不会出现色块。Files 的内容区和搜索框仍然取主题的 `background`，在 Astra 的主题里就是面板的玻璃：内容区和树列同在 `chrome` 上，搜索框聚焦时只有 accent 边框和 ring，没有填充。
 - Home 行恢复成玻璃了。整个 Home 上方那 40px 的行原本画主题的 `background`，下面那条 light 修复把它变成透明后，这一行直接把桌面透了出来。现在它画 `chrome`（`home-surface` 所在的底），Undo 通知的圆角块改成 `raised`，在上面仍然看得清。

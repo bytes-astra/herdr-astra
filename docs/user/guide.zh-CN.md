@@ -7,6 +7,7 @@
 ## 功能
 
 - **透明窗口**：侧栏、标签栏、终端窗格和 space 面板各有独立的圆角玻璃边框，10px 间距和半透明面板都能透出桌面，支持 T3 Code 明暗配色。
+- **Sessions**：从右侧面板选 **+ → Sessions**（也可在 Surface 菜单按 `S`）。默认 **This space**，匹配本机 Space 的原目录和子目录，不合并同仓库的其他 worktree；**This folder** 精确匹配当前终端目录；**All sessions** 跨本机目录，也是 New 中 `⌘R`（非 macOS 为 `Super+R`）的范围。每个范围最多列出最近 30 天内修改过的 30 条会话，支持 Codex、Claude Code、Pi、OMP、Grok 和 OpenCode；OpenCode 需要 `sqlite3`。按标题、目录或 agent 搜索，选中后预览，再按 **Resume** 在原目录恢复。原目录缺失时提示并保留预览。右侧 Surface 可用 **Refresh sessions** 刷新，点标签的 `×` 关闭。
 - **两种侧栏**：`cmd-shift-l` 切换 Inbox（注意力）和 Lists（space），`cmd-]`／`cmd-[` 都可逐个走。Settle、Snooze 藏 agent 属于 Inbox，Lists 关闭后回之前的标签。
   - Spaces：只在不寻常时显示仓库、分支和领先/落后；worktree 折叠在所属仓库下，checkout 开没开都一样；机器多于一台时按机器分组，`ctrl-1…9` 和切换下一个 space 的键按看到的顺序走。
   - Agents：按 space 或按优先级分组，可置顶，子 agent 缩进在父级下。

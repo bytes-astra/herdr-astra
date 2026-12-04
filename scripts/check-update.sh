@@ -116,7 +116,7 @@ case "$out" in *"kept, not in the repo: cmd-x = mine"*) ;; *) echo "FAIL check-u
 # The panel's pages are the layout's own: Files, Herdr's Changes and the empty page; no id twice.
 pages='[.. | objects | select(.id? == "panel-body") | .children[].id] | join(",")'
 unique='[.. | objects | .id? | strings] | length == (unique | length)'
-is "$pages" "$layout" files,changes,panel-empty
+is "$pages" "$layout" files,changes,sessions,panel-empty
 is "$unique" "$layout" true
 
 # rsync --delete would remove the installed entry, so the copied source must have one too.
@@ -142,14 +142,14 @@ mv "$tmp/layout.json" "$layout"
 update >/dev/null
 is '(.. | objects | select(.content?.mod? == "astra-theme-export"))' "$layout" "$(printf '%s\n' "$export_block" | jq -cS .)"
 is '(.. | objects | select(.id? == "panel-body") | .active)' "$layout" panel-empty
-is "$pages" "$layout" files,changes,panel-empty
+is "$pages" "$layout" files,changes,sessions,panel-empty
 is "$unique" "$layout" true
 
 # Uninstall the extra while the layout still names it.
 rm -rf "$app/mods/astra-theme-export"
 update >/dev/null
 is '[.. | objects | .mod? | strings | select(. == "astra-theme-export")]' "$layout" '[]'
-is "$pages" "$layout" files,changes,panel-empty
+is "$pages" "$layout" files,changes,sessions,panel-empty
 is '(.. | objects | select(.id? == "panel-body") | .active)' "$layout" panel-empty
 ok test ! -e "$app/mods/astra-theme-export"
 

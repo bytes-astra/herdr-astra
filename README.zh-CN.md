@@ -16,6 +16,7 @@
 
 ## 功能
 
+- **Sessions**：从右侧面板的 `+` 打开，按当前目录、Space 或全部本机会话查看；在 New 中按 `⌘R`（非 macOS 为 `Super+R`）跨目录搜索。支持 Codex、Claude Code、Pi、OMP、Grok 和 OpenCode，预览后回原目录恢复。
 - **玻璃面板**：侧栏、标签栏、终端和 space 面板各有独立圆角边框，间距 10px。
 - **Inbox 搜索**：输入名字，侧栏显示紧凑的结果列表。用 ↑、↓ 选择，Enter 打开。
 - **Inbox 和 Lists**：用 `cmd-shift-l` 或在布局设置里切换。Inbox 按注意力排列 agent，支持 Settle、Snooze 和 Mark unread（从右键菜单把已读空闲 agent 标回 Done）。**Settled** 收纳已收起的 agent，**Filter by space** 只列出有 Inbox 条目或已在筛选中选中的 space。Lists 列出 space 和其中的 agent。
