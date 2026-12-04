@@ -2,7 +2,9 @@
 
 English · [中文](CHANGELOG.zh-CN.md)
 
-## 2026-12-04
+## 2026-12-05
+
+- Resume recognises a session opened from here even when its terminal recorded a full program path or a wrapper, and focuses that terminal instead of opening a second one.
 
 - OpenCode sessions list again: the reader now uses OpenCode's current tables (`session_v2`, `session_message`, `session_part`), so recent OpenCode work shows up with its preview.
 

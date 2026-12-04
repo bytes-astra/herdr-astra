@@ -2,7 +2,9 @@
 
 [English](CHANGELOG.md) · 中文
 
-## 2026-12-04
+## 2026-12-05
+
+- 从这里打开的会话，即便终端记录的是完整程序路径或包装脚本，Resume 也能认出来并聚焦那个终端，不再重复打开。
 
 - OpenCode 会话重新能列出：读取改用 OpenCode 当前的 `session_v2`、`session_message`、`session_part` 表，近期 OpenCode 会话连同预览都能显示。
 

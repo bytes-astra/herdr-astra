@@ -385,9 +385,17 @@ export default class NewMenu extends View {
       if (this.closed || this.busyKey !== session) return;
       this.busyKey = null;
       if (problem) { notify({ title: "Can't resume", body: problem, level: "warning" }); cx.notify(); return; }
+      // Match on the program (argv[0]'s basename) so a full path and a bare name are the same command; the trailing
+      // id/path or a pane in the same folder tells apart open copies of that agent.
+      const tail = (list) => (list && list.length ? list[list.length - 1] : null);
+      const program = (path) => (path ?? "").split("/").pop();
+      const want = tail(argv);
+      const ps = panes();
+      const cwdOf = new Map(ps.filter((pane) => pane.terminal).map((pane) => [pane.terminal, pane.cwd]));
       const live = terminals().find((terminal) => terminal.address && !terminal.address.includes("/")
-        && terminal.status && argv.every((part, index) => terminal.argv?.[index] === part));
-      const all = spaces(), ps = panes(), homeId = shared(KEY.home);
+        && program(terminal.argv?.[0]) === session.agent
+        && (tail(terminal.argv) === want || cwdOf.get(terminal.address) === session.folder));
+      const all = spaces(), homeId = shared(KEY.home);
       const space = all.find((entry) => !entry.machine && entry.id !== homeId
         && (entry.folder === session.folder || placeOf(entry, ps) === session.folder));
       if (live) run("agent.focus", { terminal: live.address });
