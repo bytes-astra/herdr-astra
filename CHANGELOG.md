@@ -4,6 +4,11 @@ English · [中文](CHANGELOG.zh-CN.md)
 
 ## 2026-12-04
 
+- OpenCode sessions list again: the reader now uses OpenCode's current tables (`session_v2`, `session_message`, `session_part`), so recent OpenCode work shows up with its preview.
+
+- Sessions rows no longer open a preview page: pointing at a session shows its latest message and its Resume/Delete buttons, a click only selects, and Enter or Resume opens it where it was recorded.
+- Delete asks first, then removes the session's record file (Grok's transcript with its summary); OpenCode rows show no Delete, and it can't be undone.
+
 - `⌘⇧N` (`Super+Shift+N` off macOS) opens New with its search focused, the same popup as the sidebar's New tab in… button.
 - New and Go to are 680 wide instead of T3's 576, so New's footer holds `Navigate`, `New tab`, `Remove`, `Esc Close`, `Sessions` and `New space` on one line instead of clipping `New space`.
 - Sessions clears the old `This space` results and preview as soon as you switch to a space in a different folder, then loads the new results.

@@ -19,7 +19,7 @@ function openCodeList(folder, descendants) {
   const quote = (value) => `'${value.replace(/'/g, "''")}'`;
   const exact = folder ? `rtrim(directory, '/') = ${quote(folder === "/" ? "" : folder)}` : "";
   const inside = folder && descendants ? ` OR instr(directory, ${quote(folder === "/" ? "/" : `${folder}/`)}) = 1` : "";
-  return `SELECT id, directory AS folder, title, time_updated / 1000 AS updated FROM session
+  return `SELECT id, directory AS folder, title, time_updated / 1000 AS updated FROM session_v2
     WHERE parent_id IS NULL AND time_archived IS NULL AND time_updated >= (unixepoch() - 2592000) * 1000
     ${exact ? `AND (${exact}${inside})` : ""} ORDER BY time_updated DESC LIMIT ${LIMIT}`;
 }
@@ -161,12 +161,14 @@ export async function recentSessions(folder = null, descendants = false, isCurre
 const openCodeWhere = (session) => OPENCODE_ID.test(session.id) ? `id = '${session.id}'` : "0";
 
 async function openCodePreview(session) {
-  const result = await exec("sqlite3", ["-readonly", "-json", session.path, `SELECT json_extract(message.data, '$.role') AS role,
-    substr(group_concat(substr(json_extract(part.data, '$.text'), 1, 170), ' '), 1, 170) AS text
-    FROM message JOIN part ON part.message_id = message.id
-    WHERE message.session_id IN (SELECT id FROM session WHERE ${openCodeWhere(session)})
-      AND json_extract(message.data, '$.role') IN ('user', 'assistant') AND json_extract(part.data, '$.type') = 'text'
-    GROUP BY message.id ORDER BY message.time_created DESC, message.id DESC LIMIT 20`], { timeout: 4000 });
+  const result = await exec("sqlite3", ["-readonly", "-json", session.path, `SELECT m.type AS role,
+    substr(COALESCE(NULLIF(json_extract(m.data, '$.text'), ''),
+      (SELECT group_concat(json_extract(p.data, '$.text'), ' ') FROM session_part p
+        WHERE p.message_id = m.id AND json_extract(p.data, '$.type') = 'text')), 1, 170) AS text
+    FROM session_message m
+    WHERE m.session_id IN (SELECT id FROM session_v2 WHERE ${openCodeWhere(session)})
+      AND m.type IN ('user', 'assistant')
+    ORDER BY m.seq DESC LIMIT 20`], { timeout: 4000 });
   if (result.code !== 0) throw new Error(result.stderr || "Session preview could not be read");
   const messages = json(result.stdout, []);
   return messages.reverse().flatMap(({ role, text }) => typeof text === "string" && text.trim() ? [{ role, text: text.replace(/\s+/g, " ").trim() }] : []);
@@ -201,7 +203,7 @@ export async function resumeProblem(session) {
   if (result.code === 0) {
     if (session.agent !== "opencode") return null;
     const check = await exec("sqlite3", ["-readonly", session.path,
-      `SELECT 1 FROM session WHERE ${openCodeWhere(session)} AND time_archived IS NULL`], { timeout: 4000 });
+      `SELECT 1 FROM session_v2 WHERE ${openCodeWhere(session)} AND time_archived IS NULL`], { timeout: 4000 });
     if (check.code !== 0) return "Couldn't check the session";
     return check.stdout.trim() === "1" ? null : "Session not found";
   }
@@ -209,4 +211,25 @@ export async function resumeProblem(session) {
   if (result.code === 3) return "Session file not found";
   if (result.code === 4) return `${session.agent} is not available on PATH`;
   return "Couldn't check the session";
+}
+
+// The files a session's record lives in. Grok keeps the transcript beside the summary; OpenCode keeps a database row.
+const DELETE_ROOTS = ["/.codex/sessions/", "/.claude/projects/", "/.pi/", "/.omp/agent/sessions/", "/.grok/sessions/"];
+export function deleteTargets(session) {
+  if (!session || session.agent === "opencode") return null;
+  const files = [session.path];
+  if (session.agent === "grok") files.push(session.path.replace(/summary\.json$/, "chat_history.jsonl"));
+  return files;
+}
+
+// A deleted session can't come back: only paths the scan could have produced are removed. An OpenCode row isn't touched.
+export async function deleteSession(session) {
+  if (session?.agent === "opencode") return { ok: false, error: "OpenCode sessions can't be deleted here" };
+  const files = deleteTargets(session);
+  if (!files) return { ok: false, error: "This session can't be deleted" };
+  const safe = files.every((file) => typeof file === "string" && file.startsWith("/")
+    && !/[\x00-\x1f\x7f]/.test(file) && DELETE_ROOTS.some((root) => file.includes(root)));
+  if (!safe) return { ok: false, error: "Refused to delete an unrecognised session file" };
+  const result = await exec("sh", ["-c", 'for file do rm -f -- "$file"; done', "sh", ...files], { timeout: 4000 });
+  return result.code === 0 ? { ok: true } : { ok: false, error: result.stderr?.trim() || "Couldn't delete the session" };
 }

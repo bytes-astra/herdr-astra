@@ -151,7 +151,7 @@ pane mod 只有通过 `shared("<mod>.program") = { icon, tint, name, inbox: true
 
 ### Go to、New、Clean up 与 Actions
 
-New → Sessions 与右侧面板的 Sessions 标签共用本机近期会话列表，支持 Codex、Claude Code、Pi、OMP、Grok 和 OpenCode。右侧默认 This space，可切换 This folder 或 All sessions；New 始终跨本机目录搜索，底栏显示对应平台的快捷键。选中后预览最近消息，再按 Resume 在原目录恢复。
+New → Sessions 与右侧面板的 Sessions 标签共用本机近期会话列表，支持 Codex、Claude Code、Pi、OMP、Grok 和 OpenCode。右侧默认 This space，可切换 This folder 或 All sessions；New 始终跨本机目录搜索，底栏显示对应平台的快捷键。指向会话即可看到最近消息和 Resume/Delete 按钮；单击只选中，按 Enter 或 Resume 在原目录恢复。删除会先确认，再删除记录文件（Grok 连转录一起删）；OpenCode 的行没有 Delete。
 
 Go to（`cmd-p`）列出所有 pane，最近的在前，打开时选中之前的 pane，所以 `cmd-p`、Enter 来回切换；Enter 跨 space 聚焦，`ctrl-d` 走安全关闭。New 从侧栏的 New tab in… 按钮或 `cmd-shift-n` 打开并聚焦搜索框，先列出已打开的 space，当前项排最前，再列出 `astra.projects` 记住但尚未打开的 Project。常驻的 `astra-tabs` 记录 Project。New 按机器和目录这一对值判断 Project 是否已打开。选已打开的 space 在其当前位置新建标签，选 Project 则用 `space.new` 在原机器和目录重新打开，并保留显式命名。平台修饰键加 `1…9` 选择对应行。底栏可新建 space，多机器时先问哪台。见 [New](docs/internals/specs/dialogs.md#new) 和 [storage](docs/internals/storage.md)。
 

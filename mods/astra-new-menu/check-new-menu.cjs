@@ -655,17 +655,19 @@ openProps = {};
   press(pm, "r", true);
   assert.equal(pm.filter, "worktree", "the shortcut does not restart an open session search");
   pm.sessionInput.type("");
-  pm.sessionInput.submit();
   await flush();
-  assert.ok(text(find(pm.render(), "session-preview")).includes("The tests pass."));
-  assert.deepEqual(take(), [], "preview never launches the session");
+  const codexKey = `session:codex:${codexId}`;
+  find(list(pm), codexKey).handlers.on_hover(true, cx);
+  await flush();
+  assert.ok(text(find(list(pm), codexKey)).includes("The tests pass."), "hovering previews the latest message");
+  assert.deepEqual(take(), [], "hovering never launches the session");
   resumeCode = 2;
-  press(pm, "enter");
+  find(find(list(pm), codexKey), `session-resume-${codexKey}`).handlers.on_click({}, cx);
   await flush();
-  assert.ok(text(find(pm.render(), "session-preview")).includes("Folder not found"));
+  assert.equal(notifications.at(-1)?.body, "Folder not found");
   assert.deepEqual(take(), [], "missing worktree never falls back to another directory");
   resumeCode = 0;
-  press(pm, "enter");
+  find(find(list(pm), codexKey), `session-resume-${codexKey}`).handlers.on_click({}, cx);
   await flush();
   assert.deepEqual(take(), [["tab.new", { space: "worktree", folder: codexFolder, name: "Review the worktree", argv: ["codex", "resume", codexId] }]]);
   pm = open();
@@ -675,13 +677,12 @@ openProps = {};
   find(pm.render(), "recent-sessions").handlers.on_click({}, cx);
   await flush();
   pm.sessionInput.type("docs");
-  pm.sessionInput.submit();
   await flush();
-  press(pm, "escape");
   assert.deepEqual(keysOf(pm), [`session:claude:${claudeId}`]);
-  pm.sessionInput.submit();
+  const claudeKey = `session:claude:${claudeId}`;
+  find(list(pm), claudeKey).handlers.on_hover(true, cx);
   await flush();
-  find(pm.render(), "session-resume").handlers.on_click({}, cx);
+  find(find(list(pm), claudeKey), `session-resume-${claudeKey}`).handlers.on_click({}, cx);
   await flush();
   assert.deepEqual(take(), [["space.new", { machine: "", folder: "/home/me/docs", tab: "Read the docs", argv: ["claude", "--resume", claudeId] }]]);
 
@@ -705,6 +706,7 @@ openProps = {};
     if (cmd === "sh" && args[1].includes("command -v")) return { code: 0 };
     if (cmd === "sqlite3" && args.includes("-json")) return { code: 0, stdout: JSON.stringify([{ role: "assistant", text: "OpenCode reply" }, { role: "user", text: "OpenCode input" }]) };
     if (cmd === "sqlite3") return { code: 0, stdout: exists ? "1\n" : "" };
+    if (cmd === "sh" && args[1] === 'for file do rm -f -- "$file"; done') return { code: 0 };
     if (cmd === "tail" && args.at(-1) === grokFile.replace("summary.json", "chat_history.jsonl")) return { code: 0, stdout: sessionLines([{ type: "user", content: [{ type: "text", text: "Grok input" }] }, { type: "assistant", content: "Grok reply" }]) };
     if (cmd === "tail") return { code: 0, stdout: sessionLines([{ type: "message", message: { role: "user", content: "Agent input" } }, { type: "message", message: { role: "assistant", content: [{ type: "text", text: "Agent reply" }] } }]) };
   };
@@ -719,24 +721,35 @@ openProps = {};
     { agent: "grok", id: grokId, argument: "--resume", expected: grokId, reply: "Grok reply" },
     { agent: "opencode", id: openCodeId, argument: "--session", expected: openCodeId, reply: "OpenCode reply" },
   ]) {
-    const beforeResume = closed;
-    click(pm, `session:${agent}:${id}`);
+    const key = `session:${agent}:${id}`;
+    pm.hoverKey = null;
+    find(list(pm), key).handlers.on_hover(true, cx);
     await flush();
-    assert.ok(text(find(pm.render(), "session-preview")).includes(reply));
+    assert.ok(text(find(list(pm), key)).includes(reply), `hovering ${agent} previews its latest message`);
+    if (agent === "opencode") assert.equal(find(find(list(pm), key), `session-delete-${key}`), null, "OpenCode rows show no Delete");
+    const beforeResume = closed;
     if (agent === "opencode") {
       exists = false;
-      press(pm, "enter");
+      find(find(list(pm), key), `session-resume-${key}`).handlers.on_click({}, cx);
       await flush();
-      assert.equal(pm.preview.error, "Session not found");
       assert.deepEqual(take(), []);
+      assert.equal(notifications.at(-1)?.title, "Can't resume");
       exists = true;
     }
-    press(pm, "enter");
+    find(find(list(pm), key), `session-resume-${key}`).handlers.on_click({}, cx);
     await flush();
     assert.deepEqual(take().map(([, args]) => args.argv), [[agent, argument, expected]]);
-    assert.equal(pm.preview, null);
     assert.equal(closed, beforeResume, "a Sessions Surface is not a popup");
   }
+  // The row's Delete asks first, then removes the record and takes the row away.
+  const delKey = `session:pi:${piId}`;
+  find(list(pm), delKey).handlers.on_hover(true, cx);
+  await flush();
+  find(find(list(pm), delKey), `session-delete-${delKey}`).handlers.on_click({}, cx);
+  assert.ok(find(find(list(pm), delKey), `session-delete-yes-${delKey}`), "the row asks before deleting");
+  find(find(list(pm), delKey), `session-delete-yes-${delKey}`).handlers.on_click({}, cx);
+  await flush();
+  assert.ok(!keysOf(pm).includes(delKey), "a deleted session leaves the list");
   const otherFolder = `${codexFolder}-other`;
   const subFolder = `${codexFolder}/docs`;
   const records = Array.from({ length: 121 }, (_, index) => {
@@ -816,6 +829,33 @@ openProps = {};
   vm.runInContext(`globalThis.checkScopeQuery = recentSessions`, context);
   await context.checkScopeQuery("/tmp/a'b", true);
   assert.match(query, /rtrim\(directory, '\/'\) = '\/tmp\/a''b' OR instr\(directory, '\/tmp\/a''b\/'\) = 1\) ORDER BY time_updated DESC LIMIT 30/);
+  // Deleting removes only a recognised session's file; Grok's transcript goes with its summary, OpenCode's row isn't touched.
+  vm.runInContext(`globalThis.checkDelete = { deleteTargets, deleteSession }`, context);
+  const plain = (v) => JSON.parse(JSON.stringify(v));
+  assert.deepEqual(plain(context.checkDelete.deleteTargets({ agent: "codex", path: "/Users/me/.codex/sessions/rollout-x.jsonl" })),
+    ["/Users/me/.codex/sessions/rollout-x.jsonl"]);
+  assert.deepEqual(plain(context.checkDelete.deleteTargets({ agent: "grok", path: "/Users/me/.grok/sessions/a/summary.json" })),
+    ["/Users/me/.grok/sessions/a/summary.json", "/Users/me/.grok/sessions/a/chat_history.jsonl"]);
+  assert.equal(context.checkDelete.deleteTargets({ agent: "opencode", path: "/Users/me/opencode.db" }), null);
+  let deleted = null;
+  sessionExec = (cmd, args) => {
+    if (cmd === "sh" && args[1] === 'for file do rm -f -- "$file"; done') { deleted = args.slice(3); return { code: 0, stdout: "", stderr: "" }; }
+  };
+  assert.deepEqual(plain(await context.checkDelete.deleteSession({ agent: "claude", path: "/Users/me/.claude/projects/p/s.jsonl", id: "x" })), { ok: true });
+  assert.deepEqual(plain(deleted), ["/Users/me/.claude/projects/p/s.jsonl"]);
+  assert.equal((await context.checkDelete.deleteSession({ agent: "codex", path: "/etc/passwd", id: "x" })).ok, false, "a path outside a session root is refused");
+  assert.equal((await context.checkDelete.deleteSession({ agent: "opencode", path: "/Users/me/opencode.db", id: "ses_1" })).ok, false, "an OpenCode session is not deleted");
+  sessionExec = null;
+
+  // The preview offers Delete, and asks in place before it goes.
+  const pv = open();
+  pv.sessions = { folder: null, items: [], loading: false, error: false };
+  pv.preview = { session: { agent: "codex", id: "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee", folder: "/Users/me/a", title: "T", path: "/Users/me/.codex/sessions/rollout-x.jsonl" }, messages: [], loading: false, busy: false, error: "", confirming: false };
+  assert.ok(find(pv.previewView({ foreground: "#fff", dim: "#999", muted: "#aaa", ansi1: "#f00" }), "session-delete"), "the preview shows Delete");
+  pv.preview.confirming = true;
+  const asking = pv.previewView({ foreground: "#fff", dim: "#999", muted: "#aaa", ansi1: "#f00" });
+  assert.ok(find(asking, "session-delete-confirm") && find(asking, "session-delete-cancel"), "a confirming preview asks before deleting");
+
   openProps = {};
   checking = true;
   console.log("ok new menu");

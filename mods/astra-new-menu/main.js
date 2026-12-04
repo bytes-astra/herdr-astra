@@ -1,6 +1,6 @@
 // New: open a tab in a live space, reopen a bookmarked project, or start a space on a chosen machine.
 import { View, div, image, svg } from "gpui-kit";
-import { h_flex, v_flex, InputState, Input } from "gpui-base";
+import { h_flex, v_flex, InputState, Input, Popup } from "gpui-base";
 import { checking, exec, notify, theme, spaces, panes, machines, terminals, focused, layout, settings, run, closeOverlay, props, home, window, shared, setShared } from "herdr";
 import { projectMark, placeOf } from "./project.js";
 import { dormantProjects, forgetProject } from "./projects.js";
@@ -11,7 +11,7 @@ import { button, ghostButton } from "./button.js";
 import { stopsInit, stop, focusRoot } from "./focus.js";
 import { KEY, closedKey } from "./store.js";
 import { keycap, footAction, paletteFooter } from "./palette.js";
-import { recentSessions, sessionFolder, sessionPreview, resumeArgv, resumeProblem, SESSION_LABELS } from "./sessions.js";
+import { recentSessions, sessionFolder, sessionPreview, resumeArgv, resumeProblem, deleteSession, SESSION_LABELS } from "./sessions.js";
 
 // As T3's command item: 6 + a 20px title + a 16px line + 6.
 const ROW = 48;
@@ -72,6 +72,11 @@ export default class NewMenu extends View {
     this.closed = false;
     this.sessions = null;
     this.preview = null;
+    this.hoverKey = null;
+    this.hoverMessages = null;
+    this.hoverBusy = false;
+    this.confirmKey = null;
+    this.busyKey = null;
     this.resumeFocus = cx.focus_handle();
     this.scrollTop = /** @type {Record<string, number>} */ ({});
     this.pointerY = /** @type {Record<string, number | undefined>} */ ({});
@@ -79,7 +84,7 @@ export default class NewMenu extends View {
     const field = (placeholder) => {
       const input = InputState.new({ placeholder });
       input.on("change", (_e, cx) => { this.filter = input.value(); this.at = 0; cx.notify(); });
-      input.on("submit", (_e, cx) => { this.choose(this.items()[this.at], cx); });
+      input.on("submit", (_e, cx) => { const it = this.items()[this.at]; if (this.sessions && it?.session) { this.resumeSession(it.session, cx); return; } this.choose(it, cx); });
       return input;
     };
     this.spaceInput = field("Search spaces…");
@@ -149,7 +154,7 @@ export default class NewMenu extends View {
 
   choose(item, cx) {
     if (!item) return;
-    if (item.session) return this.openPreview(item.session, cx);
+    if (item.session) return; // a session row selects on click; Resume is its hover button or Enter
     if (item.off) {
       if (item.project?.machine) notify({ title: "Machine unavailable", body: `${item.project.machine} is not connected.`, level: "warning" });
       return;
@@ -290,7 +295,7 @@ export default class NewMenu extends View {
   }
 
   openPreview(session, cx) {
-    const preview = this.preview = { session, messages: [], loading: !checking(), busy: false, error: "" };
+    const preview = this.preview = { session, messages: [], loading: !checking(), busy: false, error: "", confirming: false };
     cx.notify();
     if (checking()) return;
     cx.spawn(async (cx) => {
@@ -348,14 +353,116 @@ export default class NewMenu extends View {
     });
   }
 
+  // Pointing at a session floats its latest messages beside the row, as Inbox's hover card; nothing opens on a click.
+  hoverSession(item, cx) {
+    if (!item?.session || this.hoverKey === item.key) return;
+    this.hoverKey = item.key;
+    this.hoverMessages = null;
+    this.hoverBusy = true;
+    cx.notify();
+    cx.spawn(async (cx) => {
+      let messages = [];
+      try { messages = await sessionPreview(item.session); } catch { /* no messages to show */ }
+      if (this.closed || this.hoverKey !== item.key) return;
+      this.hoverMessages = messages;
+      this.hoverBusy = false;
+      cx.notify();
+    });
+  }
+
+  // Resume is the row's hover button and Enter: it opens the session where it was recorded.
+  resumeSession(session, cx) {
+    if (!session || checking() || this.busyKey) return;
+    const argv = resumeArgv(session);
+    this.busyKey = session;
+    cx.notify();
+    cx.spawn(async (cx) => {
+      let problem = null;
+      try { problem = await resumeProblem(session); }
+      catch { problem = "Couldn't resume the session"; }
+      if (this.closed || this.busyKey !== session) return;
+      this.busyKey = null;
+      if (problem) { notify({ title: "Can't resume", body: problem, level: "warning" }); cx.notify(); return; }
+      const live = terminals().find((terminal) => terminal.address && !terminal.address.includes("/")
+        && terminal.status && argv.every((part, index) => terminal.argv?.[index] === part));
+      const all = spaces(), ps = panes(), homeId = shared(KEY.home);
+      const space = all.find((entry) => !entry.machine && entry.id !== homeId
+        && (entry.folder === session.folder || placeOf(entry, ps) === session.folder));
+      if (live) run("agent.focus", { terminal: live.address });
+      else if (space) run("tab.new", { space: space.id, folder: session.folder, name: session.title, argv });
+      else run("space.new", { machine: "", folder: session.folder, tab: session.title, argv });
+      cx.notify();
+    });
+  }
+
+  // A deleted session can't come back: the row asks first, then its files go and it leaves the list.
+  deleteRow(session, cx) {
+    if (!session || this.busyKey) return;
+    this.busyKey = session;
+    cx.notify();
+    cx.spawn(async (cx) => {
+      let result;
+      try { result = await deleteSession(session); }
+      catch { result = { ok: false, error: "Couldn't delete the session" }; }
+      if (this.closed || this.busyKey !== session) return;
+      this.busyKey = null;
+      this.confirmKey = null;
+      if (!result.ok) { notify({ title: "Can't delete", body: result.error, level: "warning" }); cx.notify(); return; }
+      this.sessions.items = this.sessions.items.filter(({ session: other }) => !(other.agent === session.agent && other.id === session.id));
+      this.at = Math.min(this.at, Math.max(0, this.items().length - 1));
+      this.sessionInput.focus();
+      cx.notify();
+    });
+  }
+
+  // A deleted session can't come back, so the preview asks first; the second press removes its files and its row.
+  deletePreview(cx) {
+    const preview = this.preview;
+    if (!preview || preview.busy || checking()) return;
+    preview.busy = true;
+    cx.notify();
+    cx.spawn(async (cx) => {
+      try {
+        const result = await deleteSession(preview.session);
+        if (this.closed || this.preview !== preview) return;
+        if (!result.ok) {
+          preview.error = result.error;
+          preview.busy = false;
+          preview.confirming = false;
+          cx.notify();
+          return;
+        }
+        const gone = preview.session;
+        this.sessions.items = this.sessions.items.filter(({ session }) => !(session.agent === gone.agent && session.id === gone.id));
+        this.preview = null;
+        this.at = Math.min(this.at, Math.max(0, this.items().length - 1));
+        this.sessionInput.focus();
+        cx.notify();
+      } catch {
+        if (!this.closed && this.preview === preview) {
+          preview.error = "Couldn't delete the session";
+          preview.busy = false;
+          preview.confirming = false;
+          cx.notify();
+        }
+      }
+    });
+  }
+
   previewView(t) {
-    const { session, messages, loading, error } = this.preview;
+    const { session, messages, loading, error, confirming } = this.preview;
     return v_flex().id("session-preview").px(16).pb(8).gap(4).min_w(0)
       .child(div().truncate().font_medium().text_color(t.foreground).child(session.title))
       .child(div().truncate().text_size(12).text_color(t.dim).child(shortFolder(session.folder)))
       .children(messages.map(({ role, text }) => div().when(!this.surface, el => el.truncate()).text_color(t.muted).child(`${role === "user" ? "You" : SESSION_LABELS[session.agent]}: ${text}`)))
       .when(!messages.length && !error, (el) => el.child(div().text_color(t.dim).child(loading ? "Loading preview…" : "No recent messages to preview.")))
-      .when(Boolean(error), (el) => el.child(div().text_color(t.ansi1).child(error)));
+      .when(Boolean(error), (el) => el.child(div().text_color(t.ansi1).child(error)))
+      .child(h_flex().id("session-preview-actions").mt(8).gap(8).items_center()
+        .when(!confirming, (el) => el.child(button(t, "session-delete", { variant: "danger", size: "xs", text: "Delete", act: cx => { this.preview.confirming = true; cx.notify(); } })))
+        .when(confirming, (el) => el
+          .child(div().text_size(13).text_color(t.ansi1).child("Delete this session permanently?"))
+          .child(button(t, "session-delete-cancel", { size: "xs", text: "Cancel", act: cx => { this.preview.confirming = false; cx.notify(); } }))
+          .child(button(t, "session-delete-confirm", { variant: "danger", size: "xs", text: "Delete", act: cx => this.deletePreview(cx) }))));
   }
 
   row(item, i, ps, hasProjects) {
@@ -369,8 +476,14 @@ export default class NewMenu extends View {
       .role("button").accessibility_label(title)
       .when(on, el => el.bg(t.selected))
       .when(Boolean(item.off) || missing, el => el.opacity(0.64))
-      .on_hover((over, cx) => { if (over && this.at !== i) { this.at = i; cx.notify(); } })
-      .on_click((_e, cx) => this.choose(item, cx))
+      .on_hover((over, cx) => {
+        if (over) { if (this.at !== i) this.at = i; if (session) this.hoverSession(item, cx); cx.notify(); }
+        else if (session && this.hoverKey === item.key) { this.hoverKey = null; this.hoverMessages = null; cx.notify(); }
+      })
+      .on_click((_e, cx) => {
+        if (session) { if (this.at !== i) { this.at = i; cx.notify(); } return; }
+        this.choose(item, cx);
+      })
       // As T3's CommandPaletteTitleIcon: level with the title, not the row.
       .child(h_flex().w(16).h(20).pt(2).self_start().flex_none().items_center().justify_center()
         .child(session ? sessionIcon(session.agent, t.foreground)
@@ -384,7 +497,17 @@ export default class NewMenu extends View {
             .child(div().flex_none().text_color(t.muted).child(`${entry.machine} ·`)))
           .child(div().min_w(0).truncate().child(sub))
           .when(missing, el => el.child(div().flex_none().text_color(t.ansi1).child("· Folder not found")))))
-      .when(Boolean(session) && this.surface, el => el.child(div().flex_none().text_size(12).text_color(t.dim).child(sessionAge(session.updated))))
+      .when(Boolean(session), el => {
+        const key = item.key;
+        if (this.confirmKey === key) return el.child(h_flex().gap(4).items_center().flex_none()
+          .child(div().text_size(12).text_color(t.ansi1).child("Delete?"))
+          .child(button(t, `session-delete-yes-${key}`, { variant: "danger", size: "micro", text: "Delete", act: cx => { cx.stop_propagation(); this.deleteRow(session, cx); } }))
+          .child(button(t, `session-delete-no-${key}`, { size: "micro", text: "Cancel", act: cx => { cx.stop_propagation(); this.confirmKey = null; cx.notify(); } })));
+        if (this.hoverKey === key && !this.busyKey) return el.child(h_flex().gap(4).items_center().flex_none()
+          .child(button(t, `session-resume-${key}`, { size: "compact", text: "Resume", act: cx => { cx.stop_propagation(); this.resumeSession(session, cx); } }))
+          .when(session.agent !== "opencode", h => h.child(button(t, `session-delete-${key}`, { variant: "danger", size: "compact", text: "Delete", act: cx => { cx.stop_propagation(); this.confirmKey = key; cx.notify(); } }))));
+        return this.surface ? el.child(div().flex_none().text_size(12).text_color(t.dim).child(sessionAge(session.updated))) : el;
+      })
       .when(Boolean(entry) && i < 9, el => el.child(div().flex_none().text_size(12).font_medium().text_color(t.muted).child(keyLabel(`cmd-${i + 1}`))))
       .when(Boolean(space) && hasProjects, el => el.child(div().w(20).flex_none()))
       .when(Boolean(project), el => {
@@ -393,7 +516,18 @@ export default class NewMenu extends View {
           icon: "mods/astra-new-menu/icons/x.svg", label: `Remove ${project.name}`, size: "micro", surface: "card",
           act: (cx) => this.forget(project, cx),
         }), 4));
-      });
+      })
+      // A session's hover card floats left of the row (this panel is at the window's right), as Inbox's card does from a row.
+      .when(Boolean(session), el => el.child(
+        Popup.new(`session-card-${item.key}`, div()).absolute().top(-1).left(-1).size(1).anchor("top_right")
+          .when(this.hoverKey === item.key, pop => pop.content(
+            v_flex().id(`session-details-${item.key}`).max_w(340).p(12).gap(6).rounded(6).border(1).border_color(t.border).bg(t.chrome).shadow_xl().text_size(12).line_height("16px")
+              .child(div().font_medium().text_color(t.foreground).child(title))
+              .child(h_flex().gap(6).items_center().text_color(t.dim)
+                .child(sessionIcon(session.agent, t.muted))
+                .child(div().min_w(0).truncate().child(`${SESSION_LABELS[session.agent]} · ${shortFolder(session.folder)}`)))
+              .children((this.hoverMessages ?? []).slice(-4).map(({ role, text }) => div().min_w(0).truncate().text_color(t.muted).child(`${role === "user" ? "You" : SESSION_LABELS[session.agent]}: ${text}`)))
+              .when(!(this.hoverMessages ?? []).length, el2 => el2.child(div().text_color(t.dim).child(this.hoverBusy ? "Loading…" : "No recent messages.")))))));
   }
 
   rowsView(t, items, ps, liveCount, dormantCount) {
@@ -465,7 +599,7 @@ export default class NewMenu extends View {
     const newKey = plan.ask ? "" : keyOf("space.new");
     const hints = [
       ["↑ ↓", "Navigate"],
-      ["Enter", this.sessions ? "Preview" : this.picking ? "New space" : "New tab"],
+      ["Enter", this.sessions ? "Resume" : this.picking ? "New space" : "New tab"],
       ...(hasProjects ? [[window()?.platform === "macos" ? "⌃D" : "Ctrl+D", "Remove"]] : []),
       ["Esc", this.sessions ? "Back" : "Close"],
     ];
@@ -474,15 +608,26 @@ export default class NewMenu extends View {
       .text_size(14).line_height("20px")
       .on_key_down((e, cx) => {
         if (e.key === "escape") {
+          if (this.confirmKey) { cx.stop_propagation(); this.confirmKey = null; cx.notify(); return; }
+          if (this.preview?.confirming) { cx.stop_propagation(); this.preview.confirming = false; cx.notify(); return; }
           if (this.surface && !this.preview) return;
           if (this.sessions) { cx.stop_propagation(); return this.backFromSessions(cx); }
           return closeOverlay(props().overlay);
         }
         if (this.preview) {
-          if (e.key === "enter") { cx.stop_propagation(); this.resume(cx); }
+          if (this.preview.confirming) {
+            if (e.key === "enter") { cx.stop_propagation(); this.deletePreview(cx); }
+            return;
+          }
+          if (e.key === "enter") { cx.stop_propagation(); this.resume(cx); return; }
+          if (e.key === "backspace" && e.modifiers?.platform) { cx.stop_propagation(); this.preview.confirming = true; cx.notify(); return; }
           return;
         }
         const mods = e.modifiers;
+        if (this.sessions && !this.picking) {
+          if (e.key === "enter" && items[this.at]?.session) { cx.stop_propagation(); return this.resumeSession(items[this.at].session, cx); }
+          if (e.key === "backspace" && mods?.platform && items[this.at]?.session && items[this.at].session.agent !== "opencode") { cx.stop_propagation(); this.confirmKey = items[this.at].key; cx.notify(); return; }
+        }
         if (!this.sessions && !this.picking && e.key === RECENT_KEY && mods?.platform && !mods.shift && !mods.alt && !mods.control) {
           cx.stop_propagation();
           return this.showSessions(cx);

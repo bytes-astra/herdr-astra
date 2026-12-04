@@ -4,6 +4,11 @@
 
 ## 2026-12-04
 
+- OpenCode 会话重新能列出：读取改用 OpenCode 当前的 `session_v2`、`session_message`、`session_part` 表，近期 OpenCode 会话连同预览都能显示。
+
+- Sessions 的行不再打开预览页：指向会话即显示最近消息和 Resume/Delete 按钮，单击只选中，按 Enter 或 Resume 在原记录目录打开。
+- 删除会先确认，再删掉会话的记录文件（Grok 连转录一起删）；OpenCode 的行没有 Delete，且删除不可恢复。
+
 - `⌘⇧N`（非 macOS 为 `Super+Shift+N`）随时打开 New 并聚焦搜索框，与侧栏的 New tab in… 按钮是同一个弹窗。
 - New 和 Go to 宽 680，替代 T3 的 576，New 底栏能把 `Navigate`、`New tab`、`Remove`、`Esc Close`、`Sessions` 和 `New space` 排成一行，不再裁掉 `New space`。
 - 切换到目录不同的 Space 时，Sessions 的 `This space` 立即清掉旧结果和预览，开始加载当前 Space 的会话。
