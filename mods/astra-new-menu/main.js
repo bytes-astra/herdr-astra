@@ -505,7 +505,7 @@ export default class NewMenu extends View {
           .child(tip(this, t, `delete-yes-tip-${key}`, "Delete permanently", ghostButton(this, t, `session-delete-yes-${key}`, { icon: "mods/astra-new-menu/icons/check.svg", color: t.ansi1, label: "Delete permanently", size: "micro", act: cx => this.deleteRow(session, cx) }), { delay: 0 }))
           .child(tip(this, t, `delete-no-tip-${key}`, "Cancel", ghostButton(this, t, `session-delete-no-${key}`, { icon: "mods/astra-new-menu/icons/x.svg", label: "Cancel", size: "micro", act: cx => { this.confirmKey = null; cx.notify(); } }), { delay: 0 })));
         if (this.hoverKey === key && !this.busyKey) return el.child(h_flex().gap(2).items_center().flex_none()
-          .child(tip(this, t, `resume-tip-${key}`, "Resume session", ghostButton(this, t, `session-resume-${key}`, { icon: "mods/astra-new-menu/icons/play.svg", label: "Resume session", size: "micro", act: cx => this.resumeSession(session, cx) }), { delay: 0 }))
+          .child(tip(this, t, `resume-tip-${key}`, "Resume session", ghostButton(this, t, `session-resume-${key}`, { icon: "mods/astra-new-menu/icons/arrow-left.svg", label: "Resume session", size: "micro", act: cx => this.resumeSession(session, cx) }), { delay: 0 }))
           .when(session.agent !== "opencode", h => h.child(tip(this, t, `delete-tip-${key}`, "Delete session", ghostButton(this, t, `session-delete-${key}`, { icon: "mods/astra-new-menu/icons/trash.svg", color: t.ansi1, label: "Delete session", size: "micro", act: cx => { this.confirmKey = key; cx.notify(); } }), { delay: 0 }))));
         return this.surface ? el.child(div().flex_none().text_size(12).text_color(t.dim).child(sessionAge(session.updated))) : el;
       })
