@@ -499,13 +499,12 @@ export default class NewMenu extends View {
           .when(missing, el => el.child(div().flex_none().text_color(t.ansi1).child("· Folder not found")))))
       .when(Boolean(session), el => {
         const key = item.key;
-        if (this.confirmKey === key) return el.child(h_flex().gap(4).items_center().flex_none()
-          .child(div().text_size(12).text_color(t.ansi1).child("Delete?"))
-          .child(button(t, `session-delete-yes-${key}`, { variant: "danger", size: "micro", text: "Delete", act: cx => { cx.stop_propagation(); this.deleteRow(session, cx); } }))
-          .child(button(t, `session-delete-no-${key}`, { size: "micro", text: "Cancel", act: cx => { cx.stop_propagation(); this.confirmKey = null; cx.notify(); } })));
-        if (this.hoverKey === key && !this.busyKey) return el.child(h_flex().gap(4).items_center().flex_none()
-          .child(button(t, `session-resume-${key}`, { size: "compact", text: "Resume", act: cx => { cx.stop_propagation(); this.resumeSession(session, cx); } }))
-          .when(session.agent !== "opencode", h => h.child(button(t, `session-delete-${key}`, { variant: "danger", size: "compact", text: "Delete", act: cx => { cx.stop_propagation(); this.confirmKey = key; cx.notify(); } }))));
+        if (this.confirmKey === key) return el.child(h_flex().gap(2).items_center().flex_none()
+          .child(tip(this, t, `delete-yes-tip-${key}`, "Delete permanently", ghostButton(this, t, `session-delete-yes-${key}`, { icon: "mods/astra-new-menu/icons/check.svg", color: t.ansi1, label: "Delete permanently", size: "micro", act: cx => this.deleteRow(session, cx) }), { delay: 0 }))
+          .child(tip(this, t, `delete-no-tip-${key}`, "Cancel", ghostButton(this, t, `session-delete-no-${key}`, { icon: "mods/astra-new-menu/icons/x.svg", label: "Cancel", size: "micro", act: cx => { this.confirmKey = null; cx.notify(); } }), { delay: 0 })));
+        if (this.hoverKey === key && !this.busyKey) return el.child(h_flex().gap(2).items_center().flex_none()
+          .child(tip(this, t, `resume-tip-${key}`, "Resume session", ghostButton(this, t, `session-resume-${key}`, { icon: "mods/astra-new-menu/icons/play.svg", label: "Resume session", size: "micro", act: cx => this.resumeSession(session, cx) }), { delay: 0 }))
+          .when(session.agent !== "opencode", h => h.child(tip(this, t, `delete-tip-${key}`, "Delete session", ghostButton(this, t, `session-delete-${key}`, { icon: "mods/astra-new-menu/icons/trash.svg", color: t.ansi1, label: "Delete session", size: "micro", act: cx => { this.confirmKey = key; cx.notify(); } }), { delay: 0 }))));
         return this.surface ? el.child(div().flex_none().text_size(12).text_color(t.dim).child(sessionAge(session.updated))) : el;
       })
       .when(Boolean(entry) && i < 9, el => el.child(div().flex_none().text_size(12).font_medium().text_color(t.muted).child(keyLabel(`cmd-${i + 1}`))))
