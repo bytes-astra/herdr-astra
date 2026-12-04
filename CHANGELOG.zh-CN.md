@@ -4,6 +4,8 @@
 
 ## 2026-12-04
 
+- `⌘⇧N`（非 macOS 为 `Super+Shift+N`）随时打开 New 并聚焦搜索框，与侧栏的 New tab in… 按钮是同一个弹窗。
+- New 和 Go to 宽 680，替代 T3 的 576，New 底栏能把 `Navigate`、`New tab`、`Remove`、`Esc Close`、`Sessions` 和 `New space` 排成一行，不再裁掉 `New space`。
 - 切换到目录不同的 Space 时，Sessions 的 `This space` 立即清掉旧结果和预览，开始加载当前 Space 的会话。
 - 右侧 Surface 和顶部标签栏滚动时，不再在半透明底色上叠出色条。
 - Sessions 保留 agent 图标原色，Codex 不再显示为灰色方块。

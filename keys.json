@@ -8,6 +8,7 @@
     "cmd-shift-s": "astra-tabs.settle",
     "cmd-shift-z": "astra-tabs.undo",
     "cmd-p": "mod.open:astra-picker",
+    "cmd-shift-n": "mod.open:astra-new-menu",
     "cmd-shift-r": "astra-tabs.cleanup",
     "ctrl-alt-r": "astra-tabs.cleanup",
     "cmd-]": "astra-tabs.next",

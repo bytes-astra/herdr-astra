@@ -121,6 +121,7 @@
 - 收起当前查看的 agent 后回 Home，不跳到下一张。
 - `cmd-]` 在 Lists 下也走折叠的组。
 - 标签栏高度、工作列框架等 T3 没有的结构。
+- 命令面板（New、Go to）宽 680，T3 是 576：New 的底栏常驻 `Sessions`、`New space`，576 会裁掉最后一个动作，680 能一行放下，并留出更宽的间距。
 - 侧栏卡片和 slim 行横向内边距 8，T3 是 10（R3）。
 - ghost 按钮和分段切换悬停时指针不变，T3 的 `Button` 一律 `cursor-pointer`：规则见「按钮」的指针一条。
 - Files 的内容区（导航列左边那块）一律 `background`，导航列和页头是面板的 `chrome`：T3 只有代码用 `--code-background`，Markdown 预览和图片在 `bg-background` 上；布局让 Files 的 Markdown、图片也在 `background` 上，换文件类型时内容区和树的分界不变。

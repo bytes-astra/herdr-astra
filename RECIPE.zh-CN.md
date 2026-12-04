@@ -72,7 +72,7 @@ Files 只读显示 space 在其机器上的文件夹：整宽树；打开文件�
 
 ### 弹层、对话框与 Home
 
-New 和 Go to 是顶部居中的弹层，宽 576px、圆角 16px，底部是键帽提示。New 和 Go to 的两行条目高 48px。菜单、提示和按钮照 [t3-tokens](docs/internals/t3-tokens.md)。Actions 编辑器和确认框宽 512、圆角 16；确认框的执行按钮在 Cancel 后，raised 底红字。布局设置照 Herdr 自己的 Settings 对话框（880×620）。规格：[dialogs](docs/internals/specs/dialogs.md)。
+New 和 Go to 是顶部居中的弹层，宽 680px（T3 的 576 加出 New 底栏的空间）、圆角 16px，底部是键帽提示。New 和 Go to 的两行条目高 48px。菜单、提示和按钮照 [t3-tokens](docs/internals/t3-tokens.md)。Actions 编辑器和确认框宽 512、圆角 16；确认框的执行按钮在 Cancel 后，raised 底红字。布局设置照 Herdr 自己的 Settings 对话框（880×620）。规格：[dialogs](docs/internals/specs/dialogs.md)。
 
 Home 的默认页面：正中 Next agent、Go to、New tab 三个带键帽的按钮，无名字或计数。Home 只放一个 mod（这个页面、壁纸）时，侧栏右边一直到窗口顶边都是 Home，用 Home 自己的底色（`chrome`），没有框：上面 40px 的 Home 行在侧栏隐藏时放开关、回 Home 的按钮，以及放在 `raised` 圆角块里的 Undo 通知，并画出壁纸那张图在这一行的部分，让两处看起来是一张图（[ADR 0021](docs/adr/0021-home-is-one-surface.md)）。Home 是终端或拆分时，是一张带框、无标题的窗格，上面的标签栏没有面板开关，整行从 40 收成 8，除非要放窗口按钮或隐藏侧栏的控件。规格：[home](docs/internals/specs/home.md)。
 
@@ -153,7 +153,7 @@ pane mod 只有通过 `shared("<mod>.program") = { icon, tint, name, inbox: true
 
 New → Sessions 与右侧面板的 Sessions 标签共用本机近期会话列表，支持 Codex、Claude Code、Pi、OMP、Grok 和 OpenCode。右侧默认 This space，可切换 This folder 或 All sessions；New 始终跨本机目录搜索，底栏显示对应平台的快捷键。选中后预览最近消息，再按 Resume 在原目录恢复。
 
-Go to（`cmd-p`）列出所有 pane，最近的在前，打开时选中之前的 pane，所以 `cmd-p`、Enter 来回切换；Enter 跨 space 聚焦，`ctrl-d` 走安全关闭。New 先列出已打开的 space，当前项排最前，再列出 `astra.projects` 记住但尚未打开的 Project。常驻的 `astra-tabs` 记录 Project。New 按机器和目录这一对值判断 Project 是否已打开。选已打开的 space 在其当前位置新建标签，选 Project 则用 `space.new` 在原机器和目录重新打开，并保留显式命名。平台修饰键加 `1…9` 选择对应行。底栏可新建 space，多机器时先问哪台。见 [New](docs/internals/specs/dialogs.md#new) 和 [storage](docs/internals/storage.md)。
+Go to（`cmd-p`）列出所有 pane，最近的在前，打开时选中之前的 pane，所以 `cmd-p`、Enter 来回切换；Enter 跨 space 聚焦，`ctrl-d` 走安全关闭。New 从侧栏的 New tab in… 按钮或 `cmd-shift-n` 打开并聚焦搜索框，先列出已打开的 space，当前项排最前，再列出 `astra.projects` 记住但尚未打开的 Project。常驻的 `astra-tabs` 记录 Project。New 按机器和目录这一对值判断 Project 是否已打开。选已打开的 space 在其当前位置新建标签，选 Project 则用 `space.new` 在原机器和目录重新打开，并保留显式命名。平台修饰键加 `1…9` 选择对应行。底栏可新建 space，多机器时先问哪台。见 [New](docs/internals/specs/dialogs.md#new) 和 [storage](docs/internals/storage.md)。
 
 **Clean up**（`astra-tabs.cleanup`）不离开 Inbox，打开一个对话框，它本身就是确认框。当前标签之外已由 core 确认为 Settled 的 agent 和停在提示符的非 agent shell 折成一块，写明数量和随之关闭的 space，展开按 space 列名字；**Close** 一起关掉，逐个复查，清空的 space 随之关闭。被落下的程序，也就是所在 space 已没有在工作的 agent、且不是你正在的 space 里仍在运行的非 agent 终端，各是一张卡片，写明 space、机器和前台进程：点卡片跳过去，点 `Stop` 或高亮后按 `ctrl-d` 当场停掉；用文字而不用 `×`，因为它不再询问。还有 agent 在工作的 space 里的程序算在用，不列出。数量和随之关闭的 space 随仍在的终端实时更新。底部说明跳过了什么：当前标签，以及你正在的 space 里的程序。两样都没有时弹出提示。见 [Clean up](docs/internals/specs/dialogs.md#clean-up) 和[清理命令](docs/internals/specs/tab-bar.md#astra-tabs-commands)。
 
@@ -190,6 +190,7 @@ Home 是按需创建、本机一个隐形 space，不属于任何 Project，各�
 | `cmd-shift-s` | `astra-tabs.settle`，当前 Inbox agent/mod 卡 |
 | `cmd-shift-z` | `astra-tabs.undo`，Undo 有效时 |
 | `cmd-p` | `mod.open:astra-picker` |
+| `cmd-shift-n` | `mod.open:astra-new-menu`，打开 New 并聚焦搜索框 |
 | `cmd-shift-r`／`ctrl-alt-r` | `astra-tabs.cleanup` |
 | `cmd-]`／`cmd-[` | `astra-tabs.next/prev`，agent，不循环 |
 | `cmd-w`、`ctrl-alt-shift-x` | `astra-tabs.close-tab` |

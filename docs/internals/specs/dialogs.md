@@ -4,9 +4,9 @@ Geometry and rules of the command popups (`astra-new-menu`, `astra-picker`), Act
 
 ## New and Go to
 
-- Top-centred popups, offset 96 (t3-tokens「做不到」), 576 wide, content-sized up to 420, radius 16, 1px border, `shadow_2xl`. Content shows from the first frame.
+- Top-centred popups, offset 96 (t3-tokens「做不到」), 680 wide (t3-tokens「有意不同」: T3's 576 can't hold New's footer of Navigate, New tab, Remove, Esc Close plus Sessions and New space on one line), content-sized up to 420, radius 16, 1px border, `shadow_2xl`. Content shows from the first frame.
 - Rows 48: 20px title line and 16px second line, radius 4, 6 vertical padding.
-- A ruled footer with 20px keycaps (radius 4, 12px medium).
+- A ruled footer with 20px keycaps (radius 4, 12px medium). At 680 the hints and the right-hand actions (Sessions, New space, New tab in…) fit one line; the hints still wrap if a future footer outgrows it.
 - Go to has a borderless 36px search, 6 above and below. New's list caps at 285, Go to's at 313; both scroll with the keyboard highlight.
 
 ### Go to
@@ -20,6 +20,8 @@ Geometry and rules of the command popups (`astra-new-menu`, `astra-picker`), Act
 - Footer: ↑/↓ Navigate, Enter Go, Ctrl-D Close pane, Esc Close; New tab in… opens New.
 
 ### New
+
+- `cmd-shift-n` (`Super+Shift+N` off macOS) opens New from anywhere with its search focused; the Inbox and Spaces headers' New tab in… button opens the same popup.
 
 - Live spaces first (current first, machines kept together), followed by remembered Projects (`astra.projects`) whose `(machine, folder)` is not already open; the second line is the folder, with the machine for remote ones; a remote folder is written whole, as `~` stands for this computer's home. Projects on a remote machine that isn't ready stay dimmed (`0.64`) and warn `Machine unavailable` (`<machine> is not connected.`) when picked while keeping `New` open. When both live spaces and remembered Projects are shown in the Spaces step, the top heading is `Spaces` and a non-selectable 28px `Projects` heading (`px(8)`, `pt(8)`, `pb(4)`, aligned at 16px from the popup edge) separates the sections inside the scrolling list (kept in view when moving onto the first Project); when only remembered Projects are shown, the top heading reads `Projects` with no in-list heading.
 - Choosing a live space opens a new tab at its current place with `astra-tabs.new:<space>`, as every way of opening a tab does ([tab-bar](tab-bar.md#whos-in-view)); choosing a Project runs `space.new` with its `folder`, `machine` and explicit `name` when `named`. Live spaces show no process status or close controls here ([ADR 0020](../../adr/0020-clean-up-and-project-bookmarks.md)).

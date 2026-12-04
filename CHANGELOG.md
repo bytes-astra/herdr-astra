@@ -4,6 +4,8 @@ English · [中文](CHANGELOG.zh-CN.md)
 
 ## 2026-12-04
 
+- `⌘⇧N` (`Super+Shift+N` off macOS) opens New with its search focused, the same popup as the sidebar's New tab in… button.
+- New and Go to are 680 wide instead of T3's 576, so New's footer holds `Navigate`, `New tab`, `Remove`, `Esc Close`, `Sessions` and `New space` on one line instead of clipping `New space`.
 - Sessions clears the old `This space` results and preview as soon as you switch to a space in a different folder, then loads the new results.
 - Tab overflow no longer paints dark or light stripes over glass in the space panel or top tab bar.
 - Sessions preserves agent icon colors, including the full-color Codex icon instead of a grey square.
