@@ -17,12 +17,13 @@ let sessionExec = null, terminals = [];
 let focus = null, panelHidden = false;
 const execCalls = [];
 const flush = () => new Promise((r) => setImmediate(r));
+const after = [];
 const cx = {
   notify() { notifies++; },
   stop_propagation() {},
   focus_handle: () => ({ focus() {}, is_focused: () => false }),
   spawn: (fn) => fn(cx),
-  timer: { every() {} },
+  timer: { every() {}, after(ms, fn) { assert.equal(ms, 0); after.push(fn); } },
 };
 let platform = "macos";
 const context = vm.createContext({
@@ -60,7 +61,7 @@ return { projectMark, placeOf, dormantProjects, forgetProject };
 const src = ["color.js", "store.js", "list.js", "tip.js", "button.js", "focus.js", "palette.js", "new-space.js", "sessions.js", "main.js"]
   .map((file) => kit.strip(read(file))).join("\n").replace("export default class", "globalThis.Mod = class");
 vm.runInContext(projects + "\n" + src, context);
-const open = () => { const m = new context.Mod(); m.init({}, cx); return m; };
+const open = () => { const m = new context.Mod(); m.init({}, cx); m.render = m.render.bind(m, cx); return m; };
 const list = (m) => find(m.render(), "new-rows");
 const childKeysOf = (m) => list(m).items.map((n) => n.key);
 const keysOf = (m) => childKeysOf(m).filter((k) => k !== "new-projects-heading");
@@ -757,6 +758,39 @@ openProps = {};
   assert.equal(pm.scope, "space");
   assert.deepEqual(keysOf(pm), [`session:codex:${codexId}`], "the project result survives more than 120 newer unrelated sessions");
   assert.ok(text(pm.render()).includes("1 session"));
+  const [firstSpace, remoteSpace] = spaces;
+  const otherSpace = { ...local("other"), folder: otherFolder };
+  const inOtherSpace = [{ ...firstSpace, active: false }, { ...otherSpace, active: true }, remoteSpace];
+  const inFirstSpace = [firstSpace, otherSpace, remoteSpace];
+  spaces = inOtherSpace;
+  assert.ok(!find(pm.render(), `session:codex:${codexId}`), "the first frame after switching spaces drops the previous session");
+  after.splice(0).forEach(fn => fn(cx));
+  await flush();
+  assert.ok(pm.items().length && pm.items().every(({ session }) => session.folder === otherFolder));
+  spaces = [{ ...firstSpace, active: false }, otherSpace, { ...remoteSpace, active: true }];
+  assert.ok(text(pm.render()).includes("No local space folder."), "a remote space with the same path has no local sessions");
+  spaces = inFirstSpace;
+  pm.render();
+  after.splice(0).forEach(fn => fn(cx));
+  await flush();
+  assert.deepEqual(keysOf(pm), [`session:codex:${codexId}`], "switching back reloads the first space");
+
+  const readSessions = sessionExec;
+  let finishRead;
+  sessionExec = (cmd, args) => {
+    sessionExec = readSessions;
+    return new Promise(resolve => { finishRead = () => resolve(readSessions(cmd, args)); });
+  };
+  spaces = inOtherSpace;
+  pm.render();
+  after.splice(0).forEach(fn => fn(cx));
+  spaces = inFirstSpace;
+  pm.render();
+  after.splice(0).forEach(fn => fn(cx));
+  await flush();
+  finishRead();
+  await flush();
+  assert.deepEqual(keysOf(pm), [`session:codex:${codexId}`], "a late scan does not replace the current space's results");
   find(pm.render(), "sessions-scope-folder").handlers.on_click({}, cx);
   await flush();
   assert.equal(pm.items().length, 0, "This folder does not include subdirectories");

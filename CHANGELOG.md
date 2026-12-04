@@ -4,6 +4,7 @@ English · [中文](CHANGELOG.zh-CN.md)
 
 ## 2026-12-04
 
+- Sessions clears the old `This space` results and preview as soon as you switch to a space in a different folder, then loads the new results.
 - Tab overflow no longer paints dark or light stripes over glass in the space panel or top tab bar.
 - Sessions preserves agent icon colors, including the full-color Codex icon instead of a grey square.
 - The Sessions Surface starts at This space, can switch to This folder or All sessions, and shows a result count and the time since each session was updated.

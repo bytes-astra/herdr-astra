@@ -4,6 +4,7 @@
 
 ## 2026-12-04
 
+- 切换到目录不同的 Space 时，Sessions 的 `This space` 立即清掉旧结果和预览，开始加载当前 Space 的会话。
 - 右侧 Surface 和顶部标签栏滚动时，不再在半透明底色上叠出色条。
 - Sessions 保留 agent 图标原色，Codex 不再显示为灰色方块。
 - Sessions Surface 默认显示 This space，可切换 This folder 或 All sessions，并显示结果数和每条会话的相对更新时间。

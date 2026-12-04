@@ -227,14 +227,16 @@ export default class NewMenu extends View {
     return current?.space === space.id && current.terminal ? sessionFolder(current.cwd) : null;
   }
 
-  syncScope(cx) {
+  syncScope(cx, drawing = false) {
     if (this.closed || this.scope === "all") return;
-    const panel = /** @type {any} */ (layout())?.children?.find(node => node.id === "panel");
-    if (!panel || panel.hidden || panel.children?.find(node => node.id === "panel-body")?.active !== "sessions") return;
-    if (this.scopeFolder() !== this.sessions?.folder) this.showSessions(cx, false, true);
+    if (!drawing) {
+      const panel = /** @type {any} */ (layout())?.children?.find(node => node.id === "panel");
+      if (!panel || panel.hidden || panel.children?.find(node => node.id === "panel-body")?.active !== "sessions") return;
+    }
+    if (this.scopeFolder() !== this.sessions?.folder) this.showSessions(cx, false, true, drawing);
   }
 
-  showSessions(cx, focus = true, keepQuery = false) {
+  showSessions(cx, focus = true, keepQuery = false, drawing = false) {
     const folder = this.scopeFolder(), canRead = this.scope === "all" || Boolean(folder);
     const current = this.sessions = { folder, items: [], loading: !checking() && canRead, error: false };
     this.preview = null;
@@ -246,11 +248,12 @@ export default class NewMenu extends View {
     if (focus) this.sessionInput.focus();
     this.scrollTop = {};
     this.pointerY = {};
-    cx.notify();
+    if (!drawing) cx.notify();
     if (!current.loading) return;
     const descendants = this.scope === "space";
     const isCurrent = () => !this.closed && this.sessions === current;
-    cx.spawn(async (cx) => {
+    const load = (cx) => cx.spawn(async (cx) => {
+      if (!isCurrent()) return;
       try {
         const found = await recentSessions(folder, descendants, isCurrent);
         if (!isCurrent()) return;
@@ -259,9 +262,11 @@ export default class NewMenu extends View {
         current.error = true;
       } finally {
         current.loading = false;
-        if (!this.closed && this.sessions === current) cx.notify();
+        if (isCurrent()) cx.notify();
       }
     });
+    if (drawing) cx.timer.after(0, load);
+    else load(cx);
   }
 
   scopeBar(t, count) {
@@ -449,7 +454,8 @@ export default class NewMenu extends View {
       .children(rows);
   }
 
-  render() {
+  render(cx) {
+    if (this.surface) this.syncScope(cx, true);
     const t = theme(), ps = panes(), plan = newSpacePlan(), items = this.items(plan, ps);
     const liveCount = this.picking || this.sessions ? 0 : items.filter(it => Boolean(it.space)).length;
     const dormantCount = this.picking || this.sessions ? 0 : items.length - liveCount;
