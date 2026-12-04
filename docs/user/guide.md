@@ -6,7 +6,7 @@ Each part in more detail than the [README](../../README.md).
 
 ## Features
 
-- **See-through window**: the window is blurred and its canvas transparent, so your desktop shows through the sidebar, work area, tab row and panel. It draws with its own T3 Code colours, light and dark, with a glass chrome.
+- **See-through window**: the sidebar, tab row, terminal panes and space panel have separate rounded glass frames. The desktop shows through the 10px gaps and translucent surfaces in both T3 Code themes.
 - **Two sidebars**: `cmd-shift-l` switches Inbox (attention) and Lists (spaces). `cmd-]` / `cmd-[` walk either mode. Settle and Snooze hiding agents belong to Inbox; Lists closes back to the previous tab.
   - Spaces: repo, branch and ahead/behind only when they're unusual; worktrees folded under their repo, checkout open or not; grouped by machine once there's more than one, and `ctrl-1…9` and the next-space keys follow the list as drawn.
   - Agents: grouped by space or by priority, pins, sub-agents nested under their parent.
@@ -54,7 +54,7 @@ Insert refuses paths containing control characters; use Copy path instead.
   - **After putting away**: Home (the default), or Next card: settling, snoozing, dragging or sweeping away the agent in view opens the next card, and Home once none is left. Closing an agent's tab still goes to Home.
   - **Home shows**: Default, the page with its three buttons; Terminal, a shell in your home folder; or a mod of your own. A mod is offered once its `mod.json` in `~/.config/herdr-app/mods` says `"home": true`. Home swaps at once. Start an agent in Home's terminal and that space becomes an ordinary one, named for its folder, right where you are; the next time you go Home you get a new Home.
   - **Sidebar shows** (on the Sidebar page): Inbox or Lists, the same switch as `cmd-shift-l`.
-- **Focus ring** (off by default): in `~/.config/herdr-app/layouts/astra.json`, set the pane's `focus.color` from `"background"` to `"accent"` (or any theme color) to ring the focused pane. It applies on save.
+- **Focus ring** (off by default): in `~/.config/herdr-app/layouts/astra.json`, set the pane's `focus.color` to `"accent"` (or any theme color) to ring the focused pane. It applies on save.
 - **Snooze**: hover a card (working ones too, not one that needs you), click the clock and pick a time. It waits on the Snoozed shelf and wakes where it was, marked `Woke` until you look at it with Inbox selected, or click that. It shows meanwhile while it needs you; a failed turn, new work you give it in view (in Lists too), a pin or Settle ends the snooze. `Undo` takes it back for 5 seconds; on the shelf, hover a row for the crossed-out alarm clock (press and move across rows to wake the run), or drag it out.
 
 ## Keys

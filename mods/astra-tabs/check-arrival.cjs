@@ -142,7 +142,12 @@ function fixture(from, { hidden = false, buttons = false, home = "astra-home" } 
     const work = node(root, "work"), view = node(root, "work-view");
     assert.deepEqual(work.children.map(c => c.id), ["work-view", "status"], "the work column: its branches, then status");
     assert.deepEqual([view.type, view.active, view.children.map(c => c.id)], ["stack", "work-away", ["work-away", "work-home"]]);
-    assert.deepEqual(node(root, "work-away").children.map(c => c.id), ["tabs-row", "work-body", "work-bottom-inset"]);
+    const away = node(root, "work-away"), body = node(root, "work-body");
+    assert.deepEqual(away.children.map(c => c.id), ["tabs-row", "work-body"]);
+    assert.equal(away.gap, root.gap, "the gap below the tab bar matches the horizontal gap");
+    assert.equal(away.resizable, false, "the tab bar and terminal boundary cannot be dragged");
+    assert.equal(body.resizable, false, "the width probe has no draggable boundary");
+    assert.equal(node(body, "bar-measure").size.px, 0, "the width probe adds no height");
     const home = node(root, "work-home"), row = node(root, "home-row"), surface = node(root, "home-surface");
     assert.deepEqual(home.children.map(c => c.id), ["home-row", "home-surface"]);
     assert.deepEqual([row.size, row.window_drag, row.content], [{ px: 40 }, true, { mod: "astra-tabs", props: { part: "home" } }]);

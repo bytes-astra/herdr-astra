@@ -6,7 +6,7 @@ Sources: T3 `09a54f01` `RightPanelTabs.tsx`, `ui/panel-tab-close-button.tsx`, `R
 
 ## Column
 
-The rightmost full-height column: initially hidden, 540px wide by default, at least 360px, its outside divider draggable. No card: the 40px head and `panel-body` below it are one `chrome` surface from the top to the window's bottom, set apart from the work column by the root's 1px divider. The head's layout padding (12 each side) and the pages' own rows put content 12 in from the column's edges, so the head's panel-right stands where the tab bar's does with the panel closed (12 from the window edge, same 40px row). The width is one for the whole window.
+The rightmost column is initially hidden, 540px wide by default, at least 360px, with a draggable outside boundary. The 40px head and `panel-body` share the `chrome` card with a 16px radius and 1px border. The root leaves 10px around and between the cards. The head and pages put content 12px in from the column's edges. The body starts 9px below the head to align its first row with the pane header across the gap under the tab bar. The width is one for the whole window.
 
 On a layout jump to a known space, restore the destination's panel slot, visibility and maximize state with its selection, not after its first frame. Until the selection comes back, an observation of the source is not a panel change to save. If a third space is observed instead, restore that space immediately; a more recent layout jump supersedes an earlier preparation.
 
@@ -16,7 +16,7 @@ On a layout jump to a known space, restore the destination's panel slot, visibil
 - Tabs: `shared/tab.js`, the tab bar's. 24 high, at most 144 wide, radius 6, padding 6 left and 8 right, children 2 apart, 12px text. A 16px slot on the left holds the 12px surface icon; on tab hover or keyboard focus it becomes a 12px `×` (radius 4, `tab` surface), a keyboard stop only then. A clipped name says itself whole in a tooltip below; any press hides it.
 - Active and hovered tabs take the `chrome` on and hover fills, as the tab bar's (t3-tokens「按钮」); text `foreground` / `muted`, as the tab strip's unselected tabs.
 - `+` follows the last tab, 4 apart, inside the same scrolled strip: `trigger()`, xs ghost (24 square, 14px icon).
-- Overflow: wheel scrolls; T3's `‹ ›` (xs, 4 apart, P3) sit after the strip, greyed at the ends (`DISABLED`). Both ends of the strip fade over 16px (`shared/scroll-strip.js`, shared with the tab bar). The active tab, and a last tab's `+`, scroll into view.
+- Overflow: wheel scrolls; T3's `‹ ›` (xs, 4 apart, P3) sit after the strip, greyed at the ends (`DISABLED`). Clipped edges fade over 16px only on opaque bars (`shared/scroll-strip.js`, shared with the tab bar). The active tab, and a last tab's `+`, scroll into view.
 - Then maximize/restore and panel-right (sm, 4 apart, 16px icons), 8 after the arrows; their `chrome` hover and on are the bar's. Layout controls are rightmost. With the panel open, the window buttons move here too, under the tab bar's names (Minimize, Maximize or Restore, Close window).
 - Same names aren't told apart (T3); a clipped name's tooltip gives it whole.
 

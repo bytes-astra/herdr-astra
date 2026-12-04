@@ -46,8 +46,9 @@ export function stripPage(state, dir, room) {
   state.at = Math.max(0, Math.min(state.over ?? 0, (state.at ?? 0) + dir * room / 2));
 }
 
-/** A cut end fades into `bg` in steps, there being no gradient fill. Laid over the clipped row's ends. */
+/** A cut end fades into an opaque bar; painting over glass would darken the bar itself. */
 export function stripFades(bg, state) {
+  if (!/^#[0-9a-f]{6}ff$/i.test(alpha(bg, "ff"))) return [];
   const fade = (start) => h_flex().id(start ? "strip-fade-start" : "strip-fade-end").absolute().top(0).bottom(0).w(16)
     .when(start, (el) => el.left(0)).when(!start, (el) => el.right(0))
     .children((start ? ["ff", "bf", "80", "40"] : ["40", "80", "bf", "ff"]).map((a) => div().w(4).h_full().bg(alpha(bg, a))));

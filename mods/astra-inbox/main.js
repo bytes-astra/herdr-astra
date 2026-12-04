@@ -377,7 +377,7 @@ export default class Inbox extends View {
     if (props()?.customSnooze) return customView(this);
     const t = theme(), zoom = Number(settings()?.zoom) || 1;
     const model = this.compute(cx, false), { pinned, out, busyRows, napRows, inView, inboxMode, work, nap, put } = model;
-    const tree = v_flex().id("astra-inbox-root").relative().size_full().min_h(0).bg(t.chrome).text_size(14)
+    const tree = v_flex().id("astra-inbox-root").relative().size_full().min_h(0).when(!props()?.glass, el => el.bg(t.chrome)).text_size(14)
       .on_size_change((size) => { this.height = size.height / zoom; this.width = size.width / zoom; });
     const cards = [...pinned, ...out, ...busyRows], ordered = [...pinned, ...out, ...work, ...nap, ...put];
     let drawn = new Set();

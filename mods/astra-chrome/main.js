@@ -26,6 +26,7 @@ const PAGES = { files: ["Files", "mods/astra-chrome/icons/folder-tree.svg"], cha
 const MENU_W = 220, menuHeight = (rows) => rows * MENU_ROW + 8;
 const zoomOf = () => Number(settings()?.zoom) || 1;
 const side = (n) => [].concat(n?.padding ?? 0).at(-1);
+const top = (n) => [].concat(n?.padding ?? 0)[0];
 // The head's padding, or the 12px pad block a see-through layout puts there: either way the mod's ends sit 12 inside the panel.
 const inset = (n) => side(n) || (((n?.children) ?? []).find((c) => c.id === "panel-head-pad-l")?.size?.px ?? 0);
 // The layout's room each side of the panel head's mod: the panel's and the head's padding put its ends 12 in, as the
@@ -70,10 +71,10 @@ export default class WorkspaceChrome extends View {
     const root = /** @type {any} */ (layout()), w = window(), zoom = Number(settings().zoom) || 1;
     if (w?.platform !== "macos" || w.fullscreen || root?.titlebar !== "none" || !root.traffic_lights || this.layoutWriting) return;
     // Native buttons are unzoomed, centered 8px below y; the brand row's center is 20 logical px.
-    const y = Math.round((12 + 20 * (zoom - 1)) * 1000) / 1000;
+    const y = Math.round(((20 + top(root)) * zoom - 8) * 1000) / 1000;
     // After the name, T3's 4 + 2 × 28 + 12; never under T3's 208. Only once the name is measured: before that there is no row to fit.
     const { rail } = sidebarParts(root);
-    const min = this.brandNameW && rail ? Math.max(208, Math.ceil(toggleLeft(w, root, zoom) + 28 + BRAND_GAP + BRAND_FIXED + this.brandNameW + 72)) : undefined;
+    const min = this.brandNameW && rail ? Math.max(208, Math.ceil(Math.max(8, toggleLeft(w, root, zoom) - side(root)) + 28 + BRAND_GAP + BRAND_FIXED + this.brandNameW + 72)) : undefined;
     // Once per value: an update that rewrites the layout is aligned again, a failure isn't retried.
     const seen = `${zoom}:${root.traffic_lights[1]}:${min}:${rail?.min}`;
     if (this.layoutSeen === seen) return;
@@ -165,7 +166,7 @@ export default class WorkspaceChrome extends View {
         // Each opens over its button, before the pointer can report leaving it.
         .on_click((_e, cx) => { this.hot = null; action(); cx.notify(); }), radiusOf("default")), { action: key });
       // T3's footer, whatever height the layout gives the block (docs/internals/t3-tokens.md「规则」P3).
-      return focusRoot(this, div().size_full().bg(t.chrome).px(8).pt(4).child(h_flex().h(32).gap(8).items_center()
+      return focusRoot(this, div().size_full().px(8).pt(4).child(h_flex().h(32).gap(8).items_center()
         .child(h_flex().id("footer-buttons").flex_none().gap(GROUP_GAP).items_center()
           .child(button("settings", "mods/astra-chrome/icons/settings.svg", "Settings", () => run("app.settings"), "app.settings"))
           .child(button("astra-settings", "mods/astra-chrome/icons/sliders-horizontal.svg", "Astra settings", () => run("astra-tabs.settings"), "astra-tabs.settings"))
@@ -180,11 +181,11 @@ export default class WorkspaceChrome extends View {
     // As T3's: past the macOS window buttons (layout traffic_lights) the sidebar's toggle, where it stays with the sidebar hidden
     // (astra-tabs draws it there then, sidebar.js toggleLeft), then BRAND_GAP on Herdr's tile and name, then a place to drag the window. Which
     // mode the sidebar shows is a setting (settings.js) and ⌘⇧L, not a button here.
-    const w = window(), zoom = settings().zoom || 1, left = toggleLeft(w, layout(), zoom);
+    const w = window(), zoom = settings().zoom || 1, root = layout(), left = Math.max(8, toggleLeft(w, root, zoom) - side(root));
     // One look always, as T3's (brand.js): a click goes Home. The name gets what's left past the inset, the right padding, the toggle,
     // BRAND_GAP and the rest of the button; short of room it gives way whole, never the tile or the toggle.
     const named = !this.brandW || this.brandW - left - 8 - 28 - BRAND_GAP - BRAND_FIXED >= (this.brandNameW || 0);
-    return focusRoot(this, h_flex().id("brand").size_full().bg(t.chrome).pl(left).pr(8).items_center()
+    return focusRoot(this, h_flex().id("brand").size_full().pl(left).pr(8).items_center()
       .on_size_change((size, cx) => { this.brandW = size.width / zoom; cx.notify(); })
       // T3's 28px title bar button.
       .child(tip(this, t, "sidebar-toggle", "Hide sidebar", stop(this, t, "sidebar-toggle", drawButton(t, "sidebar-toggle", {
@@ -205,8 +206,8 @@ export default class WorkspaceChrome extends View {
     let at = hang(press, 0, { align: "start", gap: 6 }).at;
     if (!at && this.headW) {
       const root = layout(), high = layoutNode(root, "panel-head")?.size?.px ?? 40;
-      const left = globalThis.window.viewport_size().width - (headPad(root) + this.headW) * z;
-      at = { x: left + ((this.addX ?? 0) - (this.surfaceStrip.at ?? 0)) * z, y: (high / 2 + 12 + 6) * z };
+      const left = globalThis.window.viewport_size().width - (side(root) + headPad(root) + this.headW) * z;
+      at = { x: left + ((this.addX ?? 0) - (this.surfaceStrip.at ?? 0)) * z, y: (top(root) + high / 2 + 12 + 6) * z };
     }
     openOverlay({ mod: "astra-chrome", kind: "popup", width: MENU_W, height: menuHeight(rows), ...(at ? { at } : {}), props: { part: "surface-menu", ...litProp(!press) } });
   }
@@ -242,7 +243,7 @@ export default class WorkspaceChrome extends View {
     const at = stripAt(strip, { widths: sizes, gap: 4, room, focus: i, focusKey: `${space?.id}:${s.active}`, ready: s.tabs.every(tab => widths[tab.id]) });
     this.addX = sizes.slice(0, -1).reduce((sum, w) => sum + w + 4, 0);
     const ends = stripEnds(strip), over = (strip.over ?? 0) > 0;
-    return focusRoot(this, h_flex().id("panel-head").size_full().bg(t.chrome).gap(8).items_center()
+    return focusRoot(this, h_flex().id("panel-head").size_full().gap(8).items_center()
       // What the panel takes from the work column: the head, its padding and the root's divider.
       .on_size_change((size, cx) => { const root = layout(); notePanelWidth(size.width + (2 * headPad(root) + (root?.divider?.width ?? 0)) * z); if (this.headW !== size.width / z) { this.headW = size.width / z; cx.notify(); } })
       .child(div().id("surface-scroll").relative().flex_1().min_w(0).h_full().overflow_hidden()

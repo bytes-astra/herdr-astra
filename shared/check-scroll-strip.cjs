@@ -17,12 +17,13 @@ stripWheel(s, { delta: { x: -100, y: 0 } }); assert.equal(stripAt(s, { ...o, foc
 s = {}; assert.equal(stripAt(s, { ...o, focus: 3, focusKey: 'd', ready: false }), 0);
 // Held from its end: short of room its end shows, and stays shown as the room changes.
 s = {}; assert.equal(stripAt(s, { ...o, fromEnd: true }), s.over); assert.equal(stripAt(s, { ...o, room: 150, fromEnd: true }), s.over);
-// A cut end fades into the bar's own color in four steps, whichever way the theme writes it: one with its own alpha, or three
-// digits, plus two more would be a color the host refuses (10 or 5 digits), and the end would be cut hard.
-for (const [bg, steps] of [['#112233', ['#112233ff', '#112233bf', '#11223380', '#11223340']], ['#11223380', ['#11223380', '#11223360', '#11223340', '#11223320']],
-  ['#123', ['#112233ff', '#112233bf', '#11223380', '#11223340']]]) {
+const steps = ['#112233ff', '#112233bf', '#11223380', '#11223340'];
+for (const bg of ['#112233', '#123', '#112233FF']) {
   const [start, end] = stripFades(bg, { at: 10, over: 20 });
   assert.deepEqual(start.items.map(n => n.style.bg), steps, `${bg}: solid at the cut, clear toward the row`);
   assert.deepEqual(end.items.map(n => n.style.bg), [...steps].reverse());
 }
-console.log('ok: a clipped row reveals its active tab, pages and wheels within its ends, holds from its end, and fades its cut ends in any theme color');
+for (const bg of ['#11223380', '#000000b3', '#fcfcfc00']) {
+  assert.equal(stripFades(bg, { at: 10, over: 20 }).length, 0, `${bg}: no extra layer of color over glass`);
+}
+console.log('ok: a clipped row reveals its active tab, pages and wheels within its ends, holds from its end, and fades only on opaque bars');

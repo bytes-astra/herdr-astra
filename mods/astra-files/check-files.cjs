@@ -6,7 +6,12 @@ const path = require("node:path");
 const vm = require("node:vm");
 const { execFileSync } = require("node:child_process");
 const kit = require("./check-kit.js");
-const paneHeadCentre = kit.paneHeadCentre(fs.readFileSync(path.join(__dirname, "../../layouts/astra.json"), "utf8"));
+const layoutJson = fs.readFileSync(path.join(__dirname, "../../layouts/astra.json"), "utf8");
+const paneHeadCentre = kit.paneHeadCentre(layoutJson);
+const layoutNode = (node, id) => node.id === id ? node : (node.children ?? []).map((child) => layoutNode(child, id)).find(Boolean);
+const layoutRoot = JSON.parse(layoutJson);
+paneHeadCentre.left += layoutNode(layoutRoot, "work-away").gap;
+paneHeadCentre.head += layoutNode(layoutRoot, "panel-body").padding[0];
 
 const load = (file) => fs.readFileSync(path.join(__dirname, file), "utf8")
   .replace(/^import [^;]*;\r?\n/gm, "").replace(/^export (async function|function|const) /gm, "$1 ").replace(/^export \{[\s\S]*?\};?\s*$/m, "");

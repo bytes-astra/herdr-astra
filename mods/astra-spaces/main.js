@@ -440,7 +440,7 @@ export default class Spaces extends View {
     if (d?.moved) d.drawn = true;
     this.landed = null;
     const tool = (id, label, icon, options) => trigger(this, t, id, { icon: `mods/astra-spaces/icons/${icon}.svg`, label, ...options });
-    return focusRoot(this, v_flex().size_full().min_h(0).bg(t.chrome).text_size(14)
+    return focusRoot(this, v_flex().size_full().min_h(0).text_size(14)
       .when(this.dragFocus, el => el.track_focus(this.dragKeys).on_key_down((e, cx) => {
         if (e.keystroke !== "escape" || !this.dragFocus) return;
         cx.stop_propagation();

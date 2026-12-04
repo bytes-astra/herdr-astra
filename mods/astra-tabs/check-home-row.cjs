@@ -50,7 +50,10 @@ const picture = (root) => find(root, "home-picture");
 // Home's colour, whatever is or isn't over it: the row and Home are one surface.
 let root = row.render();
 assert.equal(root.key, "home-row");
-assert.equal(root.style.bg, t.chrome, "Home's ground, the chrome home-surface sits on");
+const layout = JSON.parse(fs.readFileSync(path.join(__dirname, "../../layouts/astra.json"), "utf8"));
+const homeCard = layout.children.find(n => n.id === "work").children.find(n => n.id === "work-view").children.find(n => n.id === "work-home");
+assert.equal(homeCard.background, "chrome", "the card paints one glass surface behind the row and Home");
+assert.equal(root.style.bg, undefined, "the row keeps the card's background visible");
 assert.equal(picture(root), null, "nothing shown yet, no picture");
 
 // The wallpaper's picture, as Home has it: the same right, its top 40 lower as the row sits 40 above Home; cut to the row.

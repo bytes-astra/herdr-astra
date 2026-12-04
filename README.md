@@ -16,6 +16,7 @@ I'd worked this way in T3 Code: what's running stays out of sight, what needs me
 
 ## Features
 
+- **Glass frames**: the sidebar, tab bar, terminal panes and space panel have separate rounded frames with a 10px gap.
 - **Inbox search** shows matching agents in a compact list. Use ↑ and ↓ to choose a result and Enter to open it.
 - **Inbox and Lists**: two sidebars, switched with `cmd-shift-l` or in Layout Settings. Inbox sorts agents by attention, with Settle, Snooze and Mark unread (putting an idle agent back to Done from its menu). **Settled** holds put-away agents, and **Filter by space** lists only spaces with Inbox entries or spaces already selected. Lists shows spaces and their agents.
 - **Switching spaces** brings the destination tab bar, terminal and saved right panel into view together, including when returning from Home.

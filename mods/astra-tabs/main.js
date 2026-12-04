@@ -275,7 +275,7 @@ export default class Tabs extends View {
     const pic = shown?.path && shown.home === home && lone?.mod === "asciicn-wallpaper" ? shown : null;
     const root = layout(), hidden = Boolean(sidebarParts(root).rail?.hidden), notice = hidden && this.undoNotice(t);
     return focusRoot(this, h_flex().id("home-row").size_full().min_w(0).relative().overflow_hidden()
-      .pl(hidden ? toggleLeft(w, root, settings().zoom) : 8).pr(4).gap(4).items_center().bg(t.chrome)
+      .pl(hidden ? Math.max(8, toggleLeft(w, root, settings().zoom) - ([].concat(/** @type {any} */ (root)?.padding ?? 0).at(-1))) : 8).pr(4).gap(4).items_center()
       .when(Boolean(pic), el => el.child(div().id("home-picture").absolute().right(pic.right).top(pic.top + ROW_PX).w(pic.w).h(pic.h)
         .opacity(pic.opacity).child(image(pic.path).size_full())))
       .when(hidden, el => el.child(this.sidebarToggle(t, stopPress)))
@@ -382,14 +382,14 @@ export default class Tabs extends View {
     if (part === "end") {
       // With the Inbox, the breadcrumb's space is the way to a new tab.
       const newTabShown = !this.navigation.atHome && !inboxShown();
-      return focusRoot(this, h_flex().size_full().items_center().justify_end().bg(t.chrome)
+      return focusRoot(this, h_flex().size_full().items_center().justify_end()
         .child(h_flex().id("tabs-end").flex_none().items_center().when(newTabShown, el => el.pr(GROUP_GAP)).on_size_change((size) => this.fit(size))
           // One size with the panel toggle beside it (「规则」R2).
           .when(newTabShown, el => el.child(button("tab-new", "mods/astra-tabs/icons/plus.svg", "New tab", () => run("astra-tabs.new"), "astra-tabs.new")))));
     }
     if (part === "window") {
       const panel = panelState(), toggleShown = !this.navigation.atHome && panel.pages.length > 0 && !panel.open;
-      return focusRoot(this, h_flex().size_full().items_center().justify_end().bg(t.chrome)
+      return focusRoot(this, h_flex().size_full().items_center().justify_end()
         .child(h_flex().id("window-end").flex_none().items_center().when(toggleShown, el => el.pl(GROUP_GAP)).on_size_change((size) => this.fit(size))
           // The space panel's toggle, over where it opens: the sidebar's panel-left, mirrored. Only while closed: open, the panel's head has it.
           .when(toggleShown, el => el.child(button("panel-toggle", "mods/astra-tabs/icons/panel-right.svg",
@@ -496,7 +496,7 @@ export default class Tabs extends View {
     const lightsPadding = sidebar?.hidden ? toggleLeft(w, root, settings().zoom)
       : lights ? Math.max(8, (root.traffic_lights[0] + 64) / settings().zoom - (sidebar?.size?.px ?? 0)) : 8;
     const notice = sidebar?.hidden && this.undoNotice(t);
-    return focusRoot(this, h_flex().size_full().min_w(0).pl(lightsPadding).pr(4).gap(4).items_center().bg(t.chrome)
+    return focusRoot(this, h_flex().size_full().min_w(0).pl(lightsPadding).pr(4).gap(4).items_center()
       .when(this.over !== null, el => el.track_focus(this.dragKeys).on_key_down((e, cx) => {
         if (e.keystroke !== "escape" || this.over === null) return;
         cx.stop_propagation();
@@ -530,8 +530,6 @@ export default class Tabs extends View {
             .children(entries.map(e => e.rule ? div().id(e.id).w(1).h(16).mx(4).flex_none().bg(t.border)
               : e.group ? this.paneGroup(t, e, widths.get(e.id), { name: tabName, stopPress })
               : item(e.c, strip.indexOf(e.c)))))
-          // A cut end fades out, in both modes: one way for the strip to run out of room, and a tab cut short reads as cut, not as
-          // a narrow tab. 16px of the bar's own color in steps, there being no gradient fill for an element.
           .children(stripFades(t.chrome, this.tabStrip)))));
   }
 

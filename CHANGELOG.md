@@ -4,6 +4,11 @@ English · [中文](CHANGELOG.zh-CN.md)
 
 ## 2026-12-04
 
+- Tab overflow no longer paints dark or light stripes over glass in the space panel or top tab bar.
+- Keep the gap below the tab bar at 10px, matching the space between columns.
+- Glass frames use 12px corners and clearer dark-theme outlines without changing their translucent fill.
+- The pane header leaves more room between its program icon and folder path and the rounded left edge.
+- Separate glass frames give the sidebar, tab bar, terminals and space panel rounded edges with a 10px gap.
 - A pane header's folder path no longer runs under the split, zoom and close buttons: while they show, the path stops short of them and nothing is painted over it, so a see-through theme shows no patch there. Files' content area and its search field still take the theme's `background`, which in Astra's themes is the panel's glass: the content stands beside the tree on the same `chrome`, and a focused search field shows its accent border and ring with no fill.
 - Home's row is glass again. The 40px row over a whole Home painted the theme's `background`, which the light fix below made transparent, so the row showed the desktop above the Home page. It now paints `chrome`, the ground `home-surface` sits on, and the Undo notice's pill is `raised` so it still reads on it.
 - The light appearance reads properly now: each theme carries its own transparent `background` and `canvas` (`#fcfcfc00` light, `#00000000` dark), and the layout sets no `colors` of its own. With `minimum_contrast` above 1 the terminal's text was rewritten to near-white in light and the project monograms kept the dark palette; both follow the theme's own background now. The light theme writes its text in the terminal's `#2f2f32` and its `blocked` in `#b45309`, dark enough to read on glass.

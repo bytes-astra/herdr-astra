@@ -18,7 +18,7 @@ Geometry, constants and edge rules of the 40px tab row (`astra-tabs`, plus the `
 
 ### Room
 
-- The breadcrumb takes its full width, up to the whole row. Right-aligned tools give way down to zero width, keeping their end visible, scrolled by wheel, clipped edges faded.
+- The breadcrumb takes its full width, up to the whole row. Right-aligned tools give way down to zero width, keeping their end visible, scrolled by wheel. Clipped edges fade only on opaque bars, as in the [space panel](space-panel.md#head).
 - Below 360px of breadcrumb room, the parent becomes `…`. Names truncate only when the breadcrumb itself exceeds the row.
 
 ### Who's in view

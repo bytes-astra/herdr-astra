@@ -187,8 +187,7 @@ export default class Pane extends View {
     return focusRoot(this, stop(this, t, head, h_flex()
       .id(head)
       .size_full()
-      // 4 + the frame's 2 is a tab's 6: with its 16px slot and 2 to the name, the icon and first word stand under the first tab's.
-      .pl(4)
+      .pl(8)
       .pr(2)
       .gap(6)
       .items_center()

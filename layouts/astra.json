@@ -63,6 +63,7 @@
                 "mod": "astra-inbox",
                 "props": {
                   "newMenu": "astra-new-menu",
+                      "glass": true,
                   "home": "astra-tabs.home",
                   "menu": "astra-menu"
                 }
@@ -90,7 +91,9 @@
       },
       "min": 208,
       "max": 480,
-      "background": "#00000000",
+      "background": "chrome",
+      "border": { "width": 1, "color": "border" },
+      "radius": 12,
       "resizable": false
     },
     {
@@ -104,6 +107,8 @@
             {
               "id": "work-away",
               "type": "column",
+              "gap": 10,
+              "resizable": false,
               "children": [
                 {
                   "id": "tabs-row",
@@ -148,8 +153,7 @@
                       "size": {
                         "px": 28
                       },
-                      "window_drag": true,
-                      "background": "chrome"
+                      "window_drag": true
                     },
                     {
                       "id": "window-end",
@@ -173,20 +177,28 @@
                       "size": {
                         "px": 12
                       },
-                      "window_drag": true,
-                      "background": "chrome"
+                      "window_drag": true
                     }
                   ],
                   "size": {
                     "px": 40
                   },
-                  "background": "#00000000",
+                  "background": "chrome",
+                  "border": { "width": 1, "color": "border" },
+                  "radius": 12,
                   "resizable": false
                 },
                 {
                   "id": "work-body",
-                  "type": "row",
+                  "type": "column",
+                  "resizable": false,
                   "children": [
+                    {
+                      "id": "bar-measure",
+                      "type": "block",
+                      "size": { "px": 0 },
+                      "content": { "mod": "astra-tabs", "props": { "part": "measure" } }
+                    },
                     {
                       "id": "work-main",
                       "type": "stack",
@@ -205,17 +217,17 @@
                                 "height": 28,
                                 "position": "top"
                               },
-                              "background": "background",
+                              "background": "chrome",
                               "border": {
-                                "width": 2,
-                                "color": "background"
+                                "width": 1,
+                                "color": "border"
                               },
                               "focus": {
-                                "width": 2,
-                                "color": "background"
+                                "width": 1,
+                                "color": "border"
                               },
-                              "radius": 8,
-                              "gap": 8,
+                              "radius": 12,
+                              "gap": 10,
                               "lone": true
                             }
                           }
@@ -226,17 +238,17 @@
                           "content": {
                             "tab": "active",
                             "pane": {
-                              "background": "background",
+                              "background": "chrome",
                               "border": {
-                                "width": 2,
-                                "color": "background"
+                                "width": 1,
+                                "color": "border"
                               },
                               "focus": {
-                                "width": 2,
-                                "color": "background"
+                                "width": 1,
+                                "color": "border"
                               },
-                              "radius": 8,
-                              "gap": 8,
+                              "radius": 12,
+                              "gap": 10,
                               "lone": true
                             }
                           }
@@ -244,42 +256,16 @@
                       ],
                       "active": "main"
                     }
-                  ],
-                  "padding": [
-                    0,
-                    8
-                  ],
-                  "gap": 8,
-                  "background": "chrome"
-                },
-                {
-                  "id": "work-bottom-inset",
-                  "type": "row",
-                  "children": [
-                    {
-                      "id": "bar-measure",
-                      "type": "block",
-                      "content": {
-                        "mod": "astra-tabs",
-                        "props": {
-                          "part": "measure"
-                        }
-                      },
-                      "size": {
-                        "weight": 1
-                      }
-                    }
-                  ],
-                  "size": {
-                    "px": 8
-                  },
-                  "background": "chrome"
+                  ]
                 }
               ]
             },
             {
               "id": "work-home",
               "type": "column",
+              "background": "chrome",
+              "border": { "width": 1, "color": "border" },
+              "radius": 12,
               "children": [
                 {
                   "id": "home-row",
@@ -304,8 +290,7 @@
                       "background": "background",
                       "lone": true
                     }
-                  },
-                  "background": "chrome"
+                  }
                 }
               ]
             }
@@ -321,10 +306,13 @@
           "size": {
             "px": 28
           },
+          "radius": 12,
+          "border": { "width": 1, "color": "border" },
           "hidden": true
         }
       ],
       "background": "#00000000",
+      "gap": 10,
       "resizable": false
     },
     {
@@ -346,7 +334,6 @@
               "size": {
                 "px": 12
               },
-              "background": "chrome",
               "window_drag": true
             },
             {
@@ -370,7 +357,6 @@
               "size": {
                 "px": 12
               },
-              "background": "chrome",
               "window_drag": true
             }
           ]
@@ -378,6 +364,7 @@
         {
           "id": "panel-body",
           "type": "stack",
+          "padding": [9, 0],
           "children": [
             {
               "id": "files",
@@ -407,8 +394,7 @@
               }
             }
           ],
-          "active": "panel-empty",
-          "background": "chrome"
+          "active": "panel-empty"
         }
       ],
       "size": {
@@ -416,7 +402,9 @@
       },
       "min": 360,
       "hidden": true,
-      "background": "#00000000",
+      "background": "chrome",
+      "border": { "width": 1, "color": "border" },
+      "radius": 12,
       "resizable": false
     }
   ],
@@ -426,10 +414,8 @@
     0
   ],
   "terminal_opacity": 0,
-  "divider": {
-    "width": 1,
-    "color": "border"
-  },
+  "padding": 10,
+  "gap": 10,
   "floating": [
     {
       "id": "tabs-keys",
@@ -445,8 +431,8 @@
   ],
   "titlebar": "none",
   "traffic_lights": [
-    16,
-    12
+    24,
+    22
   ],
   "preview": "layouts/astra.svg",
   "terminal_menu": "astra-menu",

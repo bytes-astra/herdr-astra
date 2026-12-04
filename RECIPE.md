@@ -18,13 +18,13 @@ Built with Herdr's layout JSON and mod API, in T3 Code's proportions. The person
 | Brand / tabs / panel head | 40px high, window-drag regions |
 | Sidebar footer | 44px |
 | Spaces / Agents in Lists | Equal share, each at least 90px |
-| Work area | `chrome`, including the gaps behind panes; 8px horizontal inset, 8px pane gaps and bottom inset |
-| Pane | `background`, radius 8, 2px border also in `background`; framed even alone |
+| Work area | Transparent between the cards; 10px below the tab bar and between panes |
+| Pane | `chrome`, radius 12, 1px `border`; framed even alone |
 | Pane header | Always present outside Home, 28px, inside the pane |
-| Space panel | Rightmost full-height column; initially hidden, 540 logical px by default, min 360px; draggable outside divider; no card: head and pages one `chrome` surface from the top to the window's bottom, set apart from work by the divider; their content 12 in from the column's edges |
-| Dividers | 1px `border` |
+| Space panel | Initially hidden, 540 logical px by default, min 360px; draggable outside boundary. Head and pages share a glass frame, with content 12px in from its edges |
+| Glass frames | `chrome`, radius 12, 1px `border`; root padding and gaps 10px |
 
-There is no title bar; terminal opacity is 0 and terminal padding `[8, 0]`. The window is see-through: `window_blur` is on, the sidebar, work area, tab row and panel draw `#00000000`, and each theme's own `background` and `canvas` are transparent (`#00000000` dark, `#fcfcfc00` light), so the desktop shows through; the panel head pads its ends with 12px `chrome` blocks. Its colours are `astra-dark` and `astra-light`, T3 Code's palette with a 70% chrome (`#000000b3` and `#fcfcfcb3`); the light one writes its text in the terminal's `#2f2f32` and its `blocked` in `#b45309`, dark enough to read on glass. A pane's 2px focus border defaults to `background`, invisible without changing the terminal's size; setting the layout's `focus.color` to `accent` shows it. In a split, unfocused headers fade to 50% until hovered. The shipped `workspace-status` bar exists but is hidden.
+There is no title bar. Terminal opacity is 0 and terminal padding is `[8, 0]`. The window uses `window_blur` and a transparent canvas. `astra-dark` and `astra-light` keep their 70% `chrome` for the glass frames. Setting a pane's `focus.color` to `accent` highlights its border. In a split, unfocused headers fade to 50% until hovered. The shipped `workspace-status` bar defaults to hidden.
 
 ### Sidebar frame
 
@@ -151,6 +151,7 @@ Clicking a space switches to it; dragging reorders it within its machine (`space
 
 ### Go to, New, Clean up and Actions
 
+
 Go to (`cmd-p`) lists every pane, recent first, opening on the previous pane so `cmd-p`, Enter toggles back; Enter focuses across spaces, `ctrl-d` closes safely. New lists live spaces first (current first within the list) and then the Projects from `astra.projects` that aren't open. The always-on `astra-tabs` records Projects, and New shows one when its machine and folder have no live space. Pick a live space to open a tab at its current location. Pick a Project to reopen its folder on the original machine with `space.new`, keeping its explicit name. The platform modifier plus `1…9` picks rows. The footer creates a space, asking which machine when there are several. See [New](docs/internals/specs/dialogs.md#new) and [storage](docs/internals/storage.md).
 
 **Clean up** (`astra-tabs.cleanup`) opens a dialog that is also the confirmation, without leaving Inbox. Core-confirmed settled agents and non-agent shells at their prompts outside the current tab fold into one block giving their count and the spaces they empty, opened to list names by space; **Close** ends them, rechecking each and closing spaces emptied this way. Each program left behind, a non-agent terminal still running in a space where no agent is at work and that you're not in, is a card with its space, machine and foreground process: clicking goes there; its `Stop`, a word rather than an `×` because it doesn't ask, or `ctrl-d` on it, stops it at once. A program in a working space is in use and isn't listed. Counts and the spaces that close follow what's still live. The footer says what's skipped: the tab you're on, and programs in the space you're in. With neither, show a toast. See [Clean up](docs/internals/specs/dialogs.md#clean-up) and the [cleanup command](docs/internals/specs/tab-bar.md#astra-tabs-commands).
@@ -217,20 +218,20 @@ root: row, background=canvas, terminal_menu=astra-menu
 │  │  ├─ lists: column → spaces:astra-spaces / agents:astra-agents [equal, min90]
 │  │  └─ inbox: astra-inbox
 │  └─ sidebar-footer: astra-chrome {footer:true} [44]
-├─ work: column, chrome
+├─ work: transparent column
 │  ├─ work-view: stack, active=work-away
-│  │  ├─ work-away: column
+│  │  ├─ work-away: column, gap 10, nonresizable
 │  │  │  ├─ tabs-row: row [40], nonresizable
 │  │  │  │  ├─ tabs: astra-tabs [weight1]
 │  │  │  │  ├─ tabs-end: astra-tabs {part:"end",block:"tabs-end"} [self-sized]
 │  │  │  │  ├─ actions: astra-actions {block:"actions",details:true} [self-sized]
 │  │  │  │  ├─ window-end: astra-tabs {part:"window",block:"window-end"} [self-sized]
 │  │  │  │  └─ tabs-end-inset: row [12]
-│  │  │  ├─ work-body: row, padding[0,8], gap8
-│  │  │  │  └─ work-main: stack, active=main
-│  │  │  │     ├─ main: active tab, pane header=astra-pane [28, always, top]
-│  │  │  │     └─ home-main: same active-tab pane frame, no header
-│  │  │  └─ work-bottom-inset: row [8] → bar-measure:astra-tabs {part:"measure"}
+│  │  │  └─ work-body: column, nonresizable
+│  │  │     ├─ bar-measure: astra-tabs {part:"measure"} [0]
+│  │  │     └─ work-main: stack, active=main
+│  │  │        ├─ main: active tab, pane header=astra-pane [28, always, top]
+│  │  │        └─ home-main: same active-tab pane frame, no header
 │  │  └─ work-home: column (Home of one mod)
 │  │     ├─ home-row: astra-tabs {part:"home"} [40], window drag
 │  │     └─ home-surface: active tab, background, no frame or header

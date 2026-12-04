@@ -18,13 +18,13 @@ Herdr App 的一个安静、近似 T3 Code 的窗口，在 agent 越开越多时
 | 品牌栏／标签栏／面板头 | 高 40，可拖动窗口 |
 | 侧栏底栏 | 高 44 |
 | Lists 的 Spaces／Agents | 等分，各至少 90 |
-| 工作区 | `chrome`，包括窗格背后；左右内缩 8，窗格间距和底部留白 8 |
-| 窗格 | `background`，圆角 8，2px 同色边框；单个也带框 |
+| 工作区 | 面板间透明；标签栏下方和窗格之间留 10px |
+| 窗格 | `chrome`，圆角 12，1px `border`；单个也带框 |
 | 窗格标题 | 除 Home 外常显，高 28，在框内 |
-| space 面板 | 最右全高列；初始隐藏，默认 540 逻辑 px、最小 360；外部分隔线可拖；没有卡片：面板头和页面同为 `chrome` 一整面，从顶到窗口底，靠分隔线与工作区分开；内容离列边 12 |
-| 分隔线 | 1px `border` |
+| space 面板 | 初始隐藏，默认 540 逻辑 px、最小 360，外缘可拖；面板头和页面共用玻璃边框，内容离列边 12px |
+| 玻璃边框 | `chrome`，圆角 12，1px `border`；窗口内边距及面板间距 10px |
 
-无标题栏，terminal opacity 0、padding `[8, 0]`。窗口透明：开着 `window_blur`，侧栏、工作区、标签行和面板都画 `#00000000`，两个主题各自的 `background` 和 `canvas` 也是透明的（深色 `#00000000`、浅色 `#fcfcfc00`），透出桌面；面板头两端各垫一个 12px 的 `chrome` 块。配色是 `astra-dark`、`astra-light`，即 T3 Code 的色板、chrome 70%（`#000000b3` 和 `#fcfcfcb3`）；浅色那套的文字用终端的 `#2f2f32`，`blocked` 用 `#b45309`，在玻璃上够深。窗格聚焦边框是 2px `background`，默认不可见且不改变终端尺寸；把布局的 `focus.color` 改成 `accent` 即可显示。分屏时非聚焦窗格的标题降为 50%，悬停恢复。布局保留但隐藏自带 `workspace-status`。
+无标题栏，terminal opacity 为 0、padding 为 `[8, 0]`。窗口开启 `window_blur`，canvas 透明。玻璃面板沿用 `astra-dark` 和 `astra-light` 的 70% `chrome`。可把窗格的 `focus.color` 改成 `accent` 以突出聚焦边框。分屏时非聚焦窗格的标题降为 50%，悬停恢复。`workspace-status` 默认隐藏。
 
 ### 侧栏框架
 
@@ -151,6 +151,7 @@ pane mod 只有通过 `shared("<mod>.program") = { icon, tint, name, inbox: true
 
 ### Go to、New、Clean up 与 Actions
 
+
 Go to（`cmd-p`）列出所有 pane，最近的在前，打开时选中之前的 pane，所以 `cmd-p`、Enter 来回切换；Enter 跨 space 聚焦，`ctrl-d` 走安全关闭。New 先列出已打开的 space，当前项排最前，再列出 `astra.projects` 记住但尚未打开的 Project。常驻的 `astra-tabs` 记录 Project。New 按机器和目录这一对值判断 Project 是否已打开。选已打开的 space 在其当前位置新建标签，选 Project 则用 `space.new` 在原机器和目录重新打开，并保留显式命名。平台修饰键加 `1…9` 选择对应行。底栏可新建 space，多机器时先问哪台。见 [New](docs/internals/specs/dialogs.md#new) 和 [storage](docs/internals/storage.md)。
 
 **Clean up**（`astra-tabs.cleanup`）不离开 Inbox，打开一个对话框，它本身就是确认框。当前标签之外已由 core 确认为 Settled 的 agent 和停在提示符的非 agent shell 折成一块，写明数量和随之关闭的 space，展开按 space 列名字；**Close** 一起关掉，逐个复查，清空的 space 随之关闭。被落下的程序，也就是所在 space 已没有在工作的 agent、且不是你正在的 space 里仍在运行的非 agent 终端，各是一张卡片，写明 space、机器和前台进程：点卡片跳过去，点 `Stop` 或高亮后按 `ctrl-d` 当场停掉；用文字而不用 `×`，因为它不再询问。还有 agent 在工作的 space 里的程序算在用，不列出。数量和随之关闭的 space 随仍在的终端实时更新。底部说明跳过了什么：当前标签，以及你正在的 space 里的程序。两样都没有时弹出提示。见 [Clean up](docs/internals/specs/dialogs.md#clean-up) 和[清理命令](docs/internals/specs/tab-bar.md#astra-tabs-commands)。
@@ -217,20 +218,20 @@ root: row, background=canvas, terminal_menu=astra-menu
 │  │  ├─ lists: column → spaces:astra-spaces / agents:astra-agents [等分,min90]
 │  │  └─ inbox: astra-inbox
 │  └─ sidebar-footer: astra-chrome {footer:true} [44]
-├─ work: column, chrome
+├─ work: 透明 column
 │  ├─ work-view: stack, active=work-away
-│  │  ├─ work-away: column
+│  │  ├─ work-away: column，间距 10，不可拖
 │  │  │  ├─ tabs-row: row [40], 不可拖
 │  │  │  │  ├─ tabs: astra-tabs [weight1]
 │  │  │  │  ├─ tabs-end: astra-tabs {part:"end",block:"tabs-end"} [自定宽]
 │  │  │  │  ├─ actions: astra-actions {block:"actions",details:true} [自定宽]
 │  │  │  │  ├─ window-end: astra-tabs {part:"window",block:"window-end"} [自定宽]
 │  │  │  │  └─ tabs-end-inset: row [12]
-│  │  │  ├─ work-body: row, padding[0,8], gap8
-│  │  │  │  └─ work-main: stack, active=main
-│  │  │  │     ├─ main: active tab, pane header=astra-pane [28,always,top]
-│  │  │  │     └─ home-main: 相同 active-tab 框，无标题
-│  │  │  └─ work-bottom-inset: row [8] → bar-measure:astra-tabs {part:"measure"}
+│  │  │  └─ work-body: column，不可拖
+│  │  │     ├─ bar-measure: astra-tabs {part:"measure"} [0]
+│  │  │     └─ work-main: stack, active=main
+│  │  │        ├─ main: active tab, pane header=astra-pane [28,always,top]
+│  │  │        └─ home-main: 相同 active-tab 框，无标题
 │  │  └─ work-home: column（只放一个 mod 的 Home）
 │  │     ├─ home-row: astra-tabs {part:"home"} [40], 可拖窗口
 │  │     └─ home-surface: active tab, background, 无框无标题
