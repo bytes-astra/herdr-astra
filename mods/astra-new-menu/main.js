@@ -385,17 +385,12 @@ export default class NewMenu extends View {
       if (this.closed || this.busyKey !== session) return;
       this.busyKey = null;
       if (problem) { notify({ title: "Can't resume", body: problem, level: "warning" }); cx.notify(); return; }
-      const running = terminals();
-      const live = running.find((terminal) => terminal.address && !terminal.address.includes("/")
+      const live = terminals().find((terminal) => terminal.address && !terminal.address.includes("/")
         && terminal.status && argv.every((part, index) => terminal.argv?.[index] === part));
-      const ps = panes(), all = spaces(), homeId = shared(KEY.home);
-      // Herdr doesn't say which session a terminal runs; an agent already up in the session's folder is treated as that session.
-      const inFolder = live ? null : ps.find((pane) => pane.terminal && pane.status && pane.cwd === session.folder
-        && (running.find((terminal) => terminal.address === pane.terminal)?.argv?.[0] === session.agent || pane.program?.key === session.agent));
+      const all = spaces(), ps = panes(), homeId = shared(KEY.home);
       const space = all.find((entry) => !entry.machine && entry.id !== homeId
         && (entry.folder === session.folder || placeOf(entry, ps) === session.folder));
       if (live) run("agent.focus", { terminal: live.address });
-      else if (inFolder) run("agent.focus", { terminal: inFolder.terminal });
       else if (space) run("tab.new", { space: space.id, folder: session.folder, name: session.title, argv });
       else run("space.new", { machine: "", folder: session.folder, tab: session.title, argv });
       cx.notify();
