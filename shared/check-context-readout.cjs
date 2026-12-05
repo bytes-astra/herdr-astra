@@ -64,9 +64,10 @@ async function check() {
   await one.refresh([agent("t1", "p1")]);
   assert.equal(calls.length, 1, "a fresh number is not probed again");
 
-  // Two refreshes while a probe is in flight are one probe.
+  // Two refreshes while a probe is in flight are one probe, and the same promise: a caller tells one answer once.
   const first = one.refresh([agent("t1", "p2")]);
   const second = one.refresh([agent("t1", "p2")]);
+  assert.equal(first, second, "the in-flight probe is the same promise every time");
   assert.equal(calls.length, 2, "one probe for the two refreshes");
   await Promise.all([first, second]);
   assert.equal(calls.length, 2, "and no more");

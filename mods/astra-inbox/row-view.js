@@ -248,7 +248,7 @@ export function inboxRowView(view, t, model, actions, drag) {
   const flush = (cx) => {
     checkouts.flush(cx);
     const pending = readout.refresh(drawn);
-    if (pending && !view.readoutTold) { view.readoutTold = true; pending.then(() => { view.readoutTold = false; cx.notify(); }); }
+    if (pending && pending !== view.readoutReady) { view.readoutReady = pending; pending.then(() => cx.notify()); }
   };
 
   return { card, slim, flushCheckouts: flush };

@@ -46,7 +46,8 @@ export function contextReadout({ exec, spaces, panes }) {
   }
 
   // A directory asked once is remembered even when it says nothing: the next frame doesn't ask again.
-  async function refresh(agents) {
+  // Not async: an async function hands out a new promise each call, so a caller could never tell one answer from the next.
+  function refresh(agents) {
     const st = state(), due = [];
     for (const k of keys(agents).values()) {
       const hit = st.cache.get(k.key);

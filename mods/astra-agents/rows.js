@@ -104,7 +104,7 @@ export function agentEntries(view, t, cx, { list, all, shown, ps, sp, now, byPri
   const readout = (view.readout ??= contextReadout({ exec, spaces: () => view.lists?.spaces ?? [], panes: () => view.lists?.panes ?? [] }));
   const nums = readout.read(list);
   const pending = readout.refresh(list);
-  if (pending && !view.readoutTold) { view.readoutTold = true; pending.then(() => { view.readoutTold = false; cx.notify(); }); }
+  if (pending && pending !== view.readoutReady) { view.readoutReady = pending; pending.then(() => cx.notify()); }
   const withKids = (a) => {
     const subs = kidTree(all, a.address);
     const r = { key: a.address, h: ROW + STACK, el: () => row(a, subs), ghost: () => row(a, subs, true) };
