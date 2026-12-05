@@ -16,21 +16,16 @@ const { newSpacePlan, newSpaceButton } = context.ns;
 
 // One machine: nothing to ask, and the button is Herdr's own command with its key.
 assert.deepEqual(plain(newSpacePlan()), { candidates: [{ machine: null, layout: "ready" }], ask: false });
-let b = newSpaceButton("astra-new-menu");
+let b = newSpaceButton();
 assert.equal(b.action, "space.new");
 assert.equal(b.onOpen(), false, "nothing opened to stay on for");
 assert.deepEqual(plain(calls.splice(0)), [["space.new", { machine: "" }]]);
-// A standalone sidebar has no menu to ask with.
-b = newSpaceButton(undefined);
-b.onOpen();
-assert.deepEqual(plain(calls.splice(0)), [["space.new"]]);
-
 // Another machine, known or only in use: the active space's first, then this one, then the rest by name.
 all = [{ id: "s1", machine: null }, { id: "s2", active: true, machine: "vps" }, { id: "s3", machine: "old" }];
 known = [{ name: "vps", layout: "ready" }, { name: "box", layout: "missing" }];
 assert.deepEqual(plain(newSpacePlan()), { ask: true, candidates: [{ machine: "vps", layout: "ready" }, { machine: null, layout: "ready" },
   { machine: "box", layout: "missing" }, { machine: "old", layout: "unavailable" }] });
-b = newSpaceButton("astra-new-menu");
+b = newSpaceButton();
 assert.equal(b.action, undefined, "the key would skip the question");
 b.onOpen();
 assert.deepEqual(plain(calls.splice(0)), [["overlay", "astra-new-menu", { pick: true }]]);
@@ -39,9 +34,9 @@ assert.deepEqual(plain(calls.splice(0)), [["overlay", "astra-new-menu", { pick: 
 {
   const held = context.spaces();
   reads.spaces = reads.machines = 0;
-  assert.equal(newSpaceButton("astra-new-menu", held).action, undefined);
+  assert.equal(newSpaceButton(held).action, undefined);
   assert.deepEqual(reads, { spaces: 0, machines: 1 }, "handed the draw's spaces");
-  newSpaceButton("astra-new-menu");
+  newSpaceButton();
   assert.deepEqual(reads, { spaces: 1, machines: 2 }, "handed none, it reads them");
 }
 

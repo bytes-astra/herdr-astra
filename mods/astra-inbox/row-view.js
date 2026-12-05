@@ -1,9 +1,9 @@
 import { div, svg } from "gpui-kit";
 import { v_flex, h_flex, Popup } from "gpui-base";
-import { settings, props } from "herdr";
+import { settings } from "herdr";
 import { namer } from "./name.js";
 import { projectMark } from "./project.js";
-import { glow, tip, tipMark, keyOf } from "./tip.js";
+import { glow, tip, tipMark } from "./tip.js";
 import { MOTION } from "./motion.js";
 import { detailsLive, detailsFor, detailsLine, detailsCard } from "./details.js";
 import { programIcon } from "./program.js";
@@ -16,8 +16,8 @@ import { openMenu } from "./menu.js";
 import { button, radiusOf } from "./button.js";
 import { worktreeLabel } from "./worktree.js";
 
-// The settle key: the layout's tab bar holds it; a standalone Inbox, its own command.
-const settleKey = () => keyOf("astra-tabs.settle") ? "astra-tabs.settle" : "astra-inbox.settle";
+// The settle key: the tab bar holds it, so it works with the sidebar hidden too.
+const SETTLE = "astra-tabs.settle";
 
 // Time left on a snooze, rounded up as T3's: 10m, 3h, 2d.
 function left(ms, now) {
@@ -60,13 +60,11 @@ export function inboxRowView(view, t, model, actions, drag) {
       });
     return tip(view, t, id, label, stop(view, t, id, el, radiusOf("tiny")), { delay });
   };
-  // A right-click: the agent's menu, as an Agents row's and the tab bar title's; a mod pane's card is its pane's. The
-  // layout names the menu (props.menu); the Inbox on its own has none.
-  const menuMod = props()?.menu;
-  const context = (a) => (el) => el.on_mouse_down("right", (_e, cx) => {
+  // A right-click: the agent's menu, as an Agents row's and the tab bar title's; a mod pane's card is its pane's.
+  const context = (a) => (_e, cx) => {
     detailsFor(view, null, cx);
-    openMenu(view, a.mod ? "pane" : "agent", a.mod ? { pane: a.pane } : { address: a.address }, cx, menuMod);
-  });
+    openMenu(view, a.mod ? "pane" : "agent", a.mod ? { pane: a.pane } : { address: a.address }, cx);
+  };
   const gitMark = () => svg("mods/astra-inbox/icons/git-branch.svg").size(12).flex_none().text_color(t.muted);
   // A row's details, as T3's thread card: on the row's right from its top. A 1px anchor just outside its top right corner, as
   // a Popup hangs from its trigger's bottom left; clamped at the window's bottom the card slides up and still clears the row.
@@ -166,12 +164,12 @@ export function inboxRowView(view, t, model, actions, drag) {
         }))
         .child(svg("mods/astra-inbox/icons/check.svg").size(14).flex_none().text_color(lit(id, t.muted)))
         .child("Settle")
-        .when(offer, (el) => stop(view, t, id, el, 6)), { action: on ? settleKey() : undefined, delay }))));
+        .when(offer, (el) => stop(view, t, id, el, 6)), { action: on ? SETTLE : undefined, delay }))));
     // T3's card row, 8 in, not T3's 10, so its words and icons end where the buttons' icons above do (t3-tokens「规则」R3).
     const base = v_flex().id(`${ghost ? "ghost-" : ""}card-${a.address}`).px(8).py(8).flex_none().rounded(6)
       // A working row recedes until it's hovered or in view, as T3's.
       .when(!ghost, (el) => el.opacity(running(a) && !woke(a) && !on && !over ? 0.7 : 1).transition("opacity", MOTION));
-    return (ghost ? base : row(base, a, details).role("button").accessibility_label(title(a)).on_hover(hover(a)).when(Boolean(menuMod), context(a))
+    return (ghost ? base : row(base, a, details).role("button").accessibility_label(title(a)).on_hover(hover(a)).on_mouse_down("right", context(a))
       .on_click(open(a)).on_size_change((size) => { view.cardH = size.height / zoom; }))
       .when(on, (el) => el.bg(t.selected))
       .when(!on && !ghost && !dragging && !view.sweep?.moved, (el) => el.when(menu, (m) => m.bg(t.hover)).hover((s) => s.bg(t.hover)).active((s) => s.bg(t.selected)))
@@ -219,7 +217,7 @@ export function inboxRowView(view, t, model, actions, drag) {
       ? h_flex().gap(4).items_center().text_color(t.accent).child(svg("mods/astra-inbox/icons/alarm-clock.svg").size(12).flex_none().text_color(t.accent)).child(left(napUntil(a), now))
       : !ghost && ago(settledAt(a)[0], now);
     const base = h_flex().id(`${ghost ? "ghost-" : ""}slim-${a.address}`).h(SLIM).px(8).gap(10).flex_none().items_center().rounded(6);
-    return (ghost ? base : row(base, a, details).role("button").accessibility_label(title(a)).on_hover(hover(a)).when(Boolean(menuMod), context(a)).on_click(open(a)))
+    return (ghost ? base : row(base, a, details).role("button").accessibility_label(title(a)).on_hover(hover(a)).on_mouse_down("right", context(a)).on_click(open(a)))
       .when(on, (el) => el.bg(t.selected))
       .when(!on && !ghost && !dragging && !view.sweep?.moved, (el) => el.hover((s) => s.bg(t.hover)).active((s) => s.bg(t.selected)))
       .child(h_flex().id(`slim-mark-${a.address}`).size(16).flex_none().items_center().justify_center().opacity(bright ? 1 : 0.4).transition("opacity", MOTION).child(ghost ? mark : tipMark(view, t, `slim-space-${a.address}`, a.space_name, mark, { delay })))
@@ -228,7 +226,7 @@ export function inboxRowView(view, t, model, actions, drag) {
         // T3's corner: the time fades out on hover as the undo arrow fades in over it.
         : h_flex().id(`slim-corner-${a.address}`).relative().h(24).min_w(32).flex_none().items_center().justify_end()
           .child(div().flex_none().text_size(12).text_color(t.dim).opacity(over ? 0 : 1).transition("opacity", MOTION).child(time))
-          .child(div().absolute().top(0).right(-4).child(tip(view, t, undoId, undoLabel, undo, { action: on && !napping ? settleKey() : undefined, delay }))))
+          .child(div().absolute().top(0).right(-4).child(tip(view, t, undoId, undoLabel, undo, { action: on && !napping ? SETTLE : undefined, delay }))))
       .when(!ghost, (el) => stop(view, t, `slim-${a.address}`, el));
   };
 

@@ -1,5 +1,5 @@
-// What the checks share, beside each mod's checks so a standalone repo's still run: stand-ins for gpui-kit's elements that
-// record what a view drew, and a mod's own files loaded into one vm scope. No mod imports it; Herdr never loads it.
+// What the checks share, beside each mod's checks, which a mod can't import from outside its folder: stand-ins for gpui-kit's
+// elements that record what a view drew, and a mod's own files loaded into one vm scope. No mod imports it; Herdr never loads it.
 
 /**
  * An element factory. Each call records itself on the node: children in `items`, `id` as `key`, listeners in `handlers`

@@ -20,7 +20,7 @@ for (const active of ["inbox", "lists"]) {
 const rail = { id: "sidebar", size: { px: 256 } }, stack = { id: "sidebar-lists", active: "inbox" };
 const withoutStack = sidebarParts({ children: [rail] });
 assert.equal(withoutStack.rail, rail);
-assert.equal(withoutStack.stack, undefined, "a standalone sidebar has no selected mode");
+assert.equal(withoutStack.stack, undefined, "a sidebar with no stack has no selected mode");
 const withoutRail = sidebarParts({ children: [stack] });
 assert.equal(withoutRail.rail, undefined, "a stack does not imply a sidebar rail");
 assert.equal(withoutRail.stack, stack);

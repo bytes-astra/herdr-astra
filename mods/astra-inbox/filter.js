@@ -1,6 +1,6 @@
 import { div, svg } from "gpui-kit";
 import { v_flex, h_flex, Popover, Input } from "gpui-base";
-import { shared, run, props } from "herdr";
+import { shared, run } from "herdr";
 import { projectMark } from "./project.js";
 import { newSpaceButton } from "./new-space.js";
 import { glow, tip } from "./tip.js";
@@ -12,6 +12,9 @@ import { openMenu } from "./menu.js";
 import { button, radiusOf } from "./button.js";
 import { trigger } from "./trigger.js";
 import { namer } from "./name.js";
+
+// The layout's New menu: the one that asks which machine a new space goes on.
+const NEW_MENU = "astra-new-menu";
 
 // The space filter's rows, flush as T3's, and how many show before the list scrolls: the whole rows T3's 23rem holds.
 const SCOPE_ROW = 32, SCOPE_SHOWN = 9;
@@ -88,7 +91,7 @@ export function inboxTop(view, t, model) {
       .role("button").accessibility_label(s.name)
       .on_click((e, cx) => view.pick(s, e.modifiers.shift, cx))
       // A space's row: the space's menu, as in Spaces; the list closes under it.
-      .when(Boolean(s.id && props()?.menu), (el) => el.on_mouse_down("right", (_e, cx) => { view.scopeOpen = false; openMenu(view, "space", { id: s.id }, cx, props().menu); cx.notify(); }))
+      .when(Boolean(s.id), (el) => el.on_mouse_down("right", (_e, cx) => { view.scopeOpen = false; openMenu(view, "space", { id: s.id }, cx); cx.notify(); }))
       .child(div().relative().flex_none()
         .child(s.id ? avatar(s.id, s.name, 16) : svg("mods/astra-inbox/icons/folder.svg").size(16).text_color(t.muted))
         // T3's ring is outside its 12px badge; a border here is inside, so 16 and 2 further out.
@@ -153,9 +156,8 @@ export function inboxTop(view, t, model) {
     .child(search)
     .child(h_flex().flex_none().items_center()
     .child(tip(view, t, "inbox-scope", "Filter by space", filter, { off: view.scopeOpen, hint: "Shift+click to pick several", below: true }))
-    .child(tool("inbox-new-space", "New space", "folder-plus", newSpaceButton(props()?.newMenu, sp)))
-    // The layout passes its own menu; docked alone, the shipped one.
-    .child(tool("inbox-new-tab", "New tab in…", "square-pen", { closed: closedKey(props()?.newMenu ?? "new-menu"), onOpen: () => run("mod.open", { name: props()?.newMenu ?? "new-menu" }) })));
+    .child(tool("inbox-new-space", "New space", "folder-plus", newSpaceButton(sp)))
+    .child(tool("inbox-new-tab", "New tab in…", "square-pen", { closed: closedKey(NEW_MENU), onOpen: () => run("mod.open", { name: NEW_MENU }) })));
 
 
   return top;

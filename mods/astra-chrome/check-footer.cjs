@@ -38,6 +38,9 @@ assert.deepEqual(buttons.items.map(button => button.key), ["settings", "astra-se
 saved["astra.notice"] = { gen: 1, at: now, action: "Settled", count: 3, shown: true, live: true };
 assert.ok(find(render(), "undo-notice-undo"));
 assert.ok(cleanUp(), "still there beside Undo");
+// Its Undo is the tab bar's command: the footer only asks, the queue is the one Inbox and astra-tabs share.
+fire(find(render(), "undo-notice-undo"), "on_click", {}, cx);
+assert.deepEqual(calls.splice(0).map(([name]) => name), ["astra-tabs.undo"]);
 delete saved["astra.notice"];
 
 fire(cleanUp(), "on_click", {}, cx);

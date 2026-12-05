@@ -2,6 +2,9 @@
 import { machines, spaces, openOverlay, run } from "herdr";
 import { closedKey } from "./store.js";
 
+// The layout's New menu: the one that asks which machine a new space goes on.
+const MENU = "astra-new-menu";
+
 // `all`: spaces(), when the caller's draw has read it (each read copies the whole list).
 export function newSpacePlan(all = spaces()) {
   const here = all.find((s) => s.active)?.machine ?? null;
@@ -13,19 +16,17 @@ export function newSpacePlan(all = spaces()) {
   return { candidates, ask: candidates.length > 1 };
 }
 
-// A standalone sidebar without the New menu uses Herdr's command (on the active space's machine).
-export function newSpaceButton(menu, all = undefined) {
-  const plan = menu ? newSpacePlan(all) : null;
+export function newSpaceButton(all = undefined) {
+  const plan = newSpacePlan(all);
   return {
-    closed: menu ? closedKey(menu, "pick") : undefined,
-    action: plan?.ask ? undefined : "space.new",
+    closed: closedKey(MENU, "pick"),
+    action: plan.ask ? undefined : "space.new",
     onOpen: () => {
-      if (!plan?.ask) {
-        if (plan) run("space.new", { machine: plan.candidates[0].machine ?? "" });
-        else run("space.new");
+      if (!plan.ask) {
+        run("space.new", { machine: plan.candidates[0].machine ?? "" });
         return false;
       }
-      openOverlay({ mod: menu, kind: "popup", frame: "none", at: /** @type {any} */ ("top"), offset: 96, width: 576, height: 420, props: { pick: true } });
+      openOverlay({ mod: MENU, kind: "popup", frame: "none", at: /** @type {any} */ ("top"), offset: 96, width: 576, height: 420, props: { pick: true } });
     },
   };
 }

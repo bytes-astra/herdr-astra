@@ -121,7 +121,11 @@ const t = new Proxy({}, { get: (_t, k) => String(k) });
   assert.deepEqual([keyLabel("cmd-shift-o"), keyLabel("ctrl-alt-left"), keyLabel("cmd--"), keyLabel("G"), keyLabel("ctrl-x ctrl-s"), keyLabel(" ")],
     ["⇧⌘O", "⌃⌥Left", "⌘-", "⇧G", "⌃X ⌃S", ""]);
   bound = [{ keys: "cmd-z", action: "astra-tabs.undo" }];
-  assert.deepEqual([undoLabel("astra-inbox.undo", "astra-tabs.undo"), undoLabel("astra-inbox.undo")], ["⌘Z to undo", "Undo"]);
+  assert.deepEqual([undoLabel("astra-tabs.undo", "astra-inbox.custom-snooze"), undoLabel("astra-inbox.custom-snooze")], ["⌘Z to undo", "Undo"]);
+  // Whichever of its actions has a key, in any order: an action with no binding is skipped, not a miss.
+  bound = [{ keys: "cmd-z", action: "astra-inbox.custom-snooze" }];
+  assert.deepEqual([undoLabel("astra-tabs.undo", "astra-inbox.custom-snooze"), undoLabel("astra-inbox.custom-snooze", "astra-tabs.undo")], ["⌘Z to undo", "⌘Z to undo"],
+    "an unbound action is skipped, in any order");
 }
 
 console.log("ok: a label reads its key only when it opens, fades in and out, and goes with the pointer; so does a kept hover.");

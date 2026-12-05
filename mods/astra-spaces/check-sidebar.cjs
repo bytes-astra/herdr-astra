@@ -595,9 +595,8 @@ for (const width of [208, 256]) {
   assert.ok(walk(mark).some(n => n.source === "mods/astra-inbox/icons/server.svg"));
   assert.ok(!strings(card).some(s => s.includes("vps")), "the machine isn't spelled out on the card");
   assert.equal(find(find(root, "card-t0"), "machine-t0"), null, "this computer's cards carry no mark");
-  // A right-click is the agent's menu, as its Agents row's; the Inbox on its own has no menu to open.
-  assert.equal(find(root, "card-t0").handlers["on_mouse_down:right"], undefined);
-  fire(find(f.load("astra-inbox", { menu: "astra-menu" }).render(cx), "card-t0"), "on_mouse_down:right", {}, cx);
+  // A right-click is the agent's menu, as its Agents row's.
+  fire(find(root, "card-t0"), "on_mouse_down:right", {}, cx);
   assert.deepEqual(plain(f.overlays.pop()), { mod: "astra-menu", kind: "popup", width: 220, height: 260, props: { tab: "agent", target: { address: "t0" } } });
 }
 {
@@ -661,23 +660,6 @@ async function checkInbox() {
   await new Promise(setImmediate);
   const at = inbox.render(run);
   assert.ok(!find(at, "card-vps/t2") && strings(find(at, "settled-header")).includes("1"), "settled leaves the cards for the tail");
-  {
-    // The settle key (astra-inbox.settle) acts on the agent in view: a busy one stays, a settled one comes back, then goes again.
-    const t0 = f.agents()[0], n = f.labelled.length;
-    inbox.render(run); inbox.settleKey(run);
-    assert.equal(f.labelled.length, n, "the key doesn't settle a working agent");
-    t0.focused = false; remote.focused = true;
-    inbox.render(run); inbox.settleKey(run);
-    assert.deepEqual(f.labelled.pop(), ["label", "vps/t2", "settled="], "on a settled agent the key brings it back");
-    k.labels = {};
-    await new Promise(setImmediate);
-    inbox.render(run); inbox.settleKey(run);
-    const [, , again] = f.labelled.pop();
-    assert.match(again, /^settled=\d+:4$/, "and settles it again");
-    k.labels = { settled: again.slice(8) };
-    await new Promise(setImmediate);
-    t0.focused = true; remote.focused = false;
-  }
   {
     // Settled folds and pages without a Clear control; ending settled processes is Clean up.
     f.spaces()[0].tabs[0].active = true;
@@ -1862,10 +1844,10 @@ async function checkInbox() {
     }
   }
   {
-    // Lists and Inbox make the same things the same way: with two machines New space asks, in the layout's menu; docked alone it can't.
-    const f = fixture(256), menu = { newMenu: "astra-new-menu" };
+    // Lists and Inbox make the same things the same way: with two machines New space asks, in the layout's menu.
+    const f = fixture(256);
     for (const [mod, space, tab] of [["astra-spaces", "space-new", "space-new-tab"], ["astra-inbox", "inbox-new-space", "inbox-new-tab"]]) {
-      const view = f.load(mod, menu);
+      const view = f.load(mod);
       f.calls.length = f.overlays.length = 0;
       fire(find(view.render(cx), space), "on_click", {}, cx);
       assert.deepEqual(f.calls, [], `${space} asks first`);
@@ -1873,9 +1855,6 @@ async function checkInbox() {
       fire(find(view.render(cx), tab), "on_click", {}, cx);
       assert.deepEqual(f.calls.splice(0), [["mod.open", { name: "astra-new-menu" }]], `${tab} picks a space`);
       f.overlays.length = 0;
-      fire(find(f.load(mod).render(cx), space), "on_click", {}, cx);
-      assert.deepEqual(f.calls.splice(0), [["space.new", {}]], `${space} docked alone`);
-      assert.equal(f.overlays.length, 0);
       // A popup's button toggles: the press closed it on its way in, so the click opens nothing. The other button's still opens its step.
       const pressClick = (id) => { fire(find(view.render(cx), id), "on_mouse_down:left", {}, cx); f.state[`astra-new-menu.${id === space ? "pickClosed" : "closed"}`] = Date.now(); fire(find(view.render(cx), id), "on_click", {}, cx); };
       pressClick(space); pressClick(tab);
@@ -1900,7 +1879,7 @@ async function checkInbox() {
         f.scopes.get(name).machines = local;
         return view;
       };
-      const header = [[load("astra-spaces", menu), "space-new"], [load("astra-inbox", menu), "inbox-new-space"]];
+      const header = [[load("astra-spaces"), "space-new"], [load("astra-inbox"), "inbox-new-space"]];
       const menuFooter = () => [load("astra-new-menu"), "space-new"];
       const click = ([view, id]) => fire(find(view.render(cx), id), "on_click", {}, cx);
       const tipLabel = ([view, id]) => {
@@ -1948,7 +1927,7 @@ async function checkInbox() {
     // A machine's row is T3's shelf with its folder's +. The + and the chevron stand in the heading's two button columns:
     // in 8 + 2 + 8, the group 2 past the edge puts a 12px chevron's middle 22 from the sidebar's, and a 24px + 10 before it, 50.
     // Not on the chevron's own box: there Herdr draws the whole group past the sidebar's edge.
-    const lists = f.load("astra-spaces", menu), row = find(lists.render(cx), "machine-local");
+    const lists = f.load("astra-spaces"), row = find(lists.render(cx), "machine-local");
     const add = find(row, "machine-add-local").style, slots = row.items.at(-1).style;
     assert.deepEqual([row.style.h, row.style.mx, row.style.px, add.h, add.w, add.rounded, slots.gap, slots.mr, find(row, "machine-fold-local").style.mr], [32, 2, 8, 24, 24, 8, 10, -2, undefined]);
     assert.equal(row.style.text_size, 12, "the same size as the agents' group headers and Inbox's shelves");

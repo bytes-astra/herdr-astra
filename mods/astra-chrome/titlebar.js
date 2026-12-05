@@ -12,7 +12,7 @@ export function notePanelWidth(width) { measured().panel = width; }
 
 /** Details' button, centred in its row, in a `viewport` ({ width }) at zoom `z`, the panel `open` or not, zoomed px;
  *  null, and the popup takes its default place, while the open panel's head hasn't drawn yet or in a layout not this one
- *  (Herdr's own, where astra-actions stands alone and nothing says where its button is). */
+ *  (Herdr's own, where nothing says where the button is). */
 export function detailsAnchor(viewport, z, open) {
   const panel = measured().panel, inset = layoutNode(layout(), "tabs-end-inset");
   if (!inset || (open && panel == null)) return null;

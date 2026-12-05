@@ -452,6 +452,41 @@ function keysBlock(f, over = {}) {
   return send;
 }
 
+// The Settle key acts on the agent in view; looking at a sub-agent with no agent of its own, that's its parent's agent, as
+// the Inbox's card lights its parent's.
+async function checkSettleKeyOnSubAgent() {
+  const f = fixture(), [a] = f.agents(), [k] = f.terminals();
+  f.slots.lists = { id: "sidebar-lists", active: "inbox" };
+  Object.assign(a, { status: "idle", focused: false }); Object.assign(k, { status: "idle" }); k.labels = {};
+  f.terminals().push({ address: "kid", parent: "t0", state: "live", status: "idle", labels: {} });
+  f.shown = { space: "s0", tab: "b0", pane: "p0", terminal: "kid", agent: null };
+  // Herdr gives a new list and a new focused() each call; tree.js indexes lists by object, so a reused one reads as stale.
+  const send = keysBlock(f, { terminals: () => [...f.terminals()], agents: () => [...f.agents()], focused: () => ({ ...f.shown }) });
+  const did = () => [f.labelled.splice(0).map(l => l.slice(1).join(" ").replace(/\d{6,}/g, "T")), plain(f.calls.splice(0))];
+  await send("settle");
+  assert.deepEqual(did(), [["t0 settled=T:0"], [["astra-tabs.home", {}]]], "the key settles the parent of the sub-agent in view, and goes Home");
+  // A busy agent isn't settled by the key, nor one that needs the person, and nothing moves.
+  const busy = fixture(), [ba] = busy.agents(), [bk] = busy.terminals();
+  busy.slots.lists = { id: "sidebar-lists", active: "inbox" };
+  const key = keysBlock(busy, { terminals: () => [...busy.terminals()], agents: () => [...busy.agents()], focused: () => ({ ...busy.shown }) });
+  const said = () => [busy.labelled.splice(0), plain(busy.calls.splice(0))];
+  busy.shown = { space: "s0", tab: "b0", pane: "p0", terminal: "t0", agent: "t0" };
+  Object.assign(ba, { status: "working", focused: true }); Object.assign(bk, { status: "working" });
+  await key("settle");
+  assert.deepEqual(said(), [[], []], "a working agent stays, and the view doesn't move");
+  Object.assign(ba, { status: "blocked" }); Object.assign(bk, { status: "blocked" });
+  await key("settle");
+  assert.deepEqual(said(), [[], []], "nor one that needs the person");
+  // A settled agent in view comes back by the same key, then goes again.
+  Object.assign(ba, { status: "idle" }); Object.assign(bk, { status: "idle" }); bk.labels = { settled: "1000:0" };
+  await key("settle");
+  assert.deepEqual([said()[0], busy.state["astra-tabs.unsettled"] && Object.keys(busy.state["astra-tabs.unsettled"])], [[["label", "t0", "settled="]], ["t0"]], "a settled agent in view comes back, and it's recorded as unsettled");
+  // The label it just cleared isn't back in the core's copy, so the key settles it again rather than bringing it back twice.
+  bk.labels = {};
+  await key("settle");
+  assert.match(said()[0][0][2], /^settled=\d+:0$/, "and the key settles it again");
+}
+
 async function checkCleanupDispatch() {
   const { f } = cleanupFixture(), send = keysBlock(f);
   await send("cleanup");
@@ -1785,7 +1820,7 @@ async function checkPruningAndLinearScans() {
 }
 
 (async () => {
-  const additions = { bookmarks: checkBookmarks, cleanup: checkCleanup, dispatch: checkCleanupDispatch, menu: checkMenuAtHome, unread: checkUnread, details: checkDetailsKey, missingFolder: checkNewTabMissingFolder, pruningAndLinear: checkPruningAndLinearScans };
+  const additions = { bookmarks: checkBookmarks, cleanup: checkCleanup, dispatch: checkCleanupDispatch, menu: checkMenuAtHome, settleKey: checkSettleKeyOnSubAgent, unread: checkUnread, details: checkDetailsKey, missingFolder: checkNewTabMissingFolder, pruningAndLinear: checkPruningAndLinearScans };
   if (process.argv[2]) { await additions[process.argv[2]](); return; }
   for (const verify of Object.values(additions)) await verify();
   await check();

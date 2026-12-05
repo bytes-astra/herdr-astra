@@ -1,12 +1,15 @@
-import { focused, run, shared, props, notify, openOverlay } from "herdr";
+import { focused, run, shared, notify, openOverlay } from "herdr";
 import { focusAgent, focusPane } from "./zoom.js";
 import { detailsFor } from "./details.js";
 import { astraSettings } from "./layout-settings.js";
 import { KEY } from "./store.js";
 import { pinList, unpin, putBack } from "./pins.js";
 
+// Where the agent in view goes when it is put away (ADR 0004): the layout's Home, a command of its own.
+const HOME = "astra-tabs.home";
+
 export function inboxActions(view, model) {
-  const { every, viewing, term, napUntil, wake, state, settledAt, busy, pinned, out, busyRows } = model;
+  const { every, viewing, term, napUntil, wake, state, pinned, out, busyRows } = model;
   // A row moving away from under the pointer reports no leave.
   const away = (a, cx) => {
     if (view.hovered !== a.address) return;
@@ -36,15 +39,14 @@ export function inboxActions(view, model) {
     if (i < 0 || !xs.includes(cards[i])) return false;
     // With a Home in the layout, that's where it lands: what to look at next stays the person's to say; unless they chose
     // the next card (astra.settings), and Home once none is left. A mod pane goes back the tab bar's way.
-    const home = props()?.home;
-    if (home && cards[i].mod) return false;
-    const next = home && astraSettings().afterAway !== "next" ? null : [...cards.slice(i + 1), ...cards.slice(0, i)].find((a) => !xs.includes(a));
+    if (cards[i].mod) return false;
+    const next = astraSettings().afterAway !== "next" ? null : [...cards.slice(i + 1), ...cards.slice(0, i)].find((a) => !xs.includes(a));
     if (next) go(next);
-    else if (home) run(home);
-    return Boolean(next || home);
+    else run(HOME);
+    return true;
   };
   // Undoing what took an agent off the screen brings it back, while Home is still where that left the person.
-  const bringBack = (a) => { if (a && props()?.home && focused()?.space === shared(KEY.home)) go(a); };
+  const bringBack = (a) => { if (a && focused()?.space === shared(KEY.home)) go(a); };
   // Settling ends a snooze and a pin, as T3's. A mod pane closes, once the view has moved on from it.
   const settle = (xs, cx) => {
     const panes = xs.filter((a) => a.mod), kept = xs.filter((a) => !a.mod), seen = kept.find(viewing);
@@ -78,7 +80,7 @@ export function inboxActions(view, model) {
       }
     }
     const moved = moveOn(xs);
-    for (const a of panes) run(props()?.home ? `astra-tabs.close-pane:${a.pane}` : "pane.close", props()?.home ? undefined : { pane: a.pane });
+    for (const a of panes) run(`astra-tabs.close-pane:${a.pane}`);
     return moved;
   };
   const snooze = (a, at, cx) => {
@@ -110,13 +112,5 @@ export function inboxActions(view, model) {
     if (a && term.has(a.address) && state(a) !== "blocked" && at > Date.now()) snooze(a, at, cx);
   };
 
-  // The settle key: the agent in view, as its card's Settle (finished) or its settled row's undo.
-  const settleInView = (cx) => {
-    const a = every.find(viewing);
-    if (!a) return;
-    if (settledAt(a)) unsettle(a, cx);
-    else if (!busy(a)) settle([a], cx);
-  };
-
-  return { away, unpinRow, unsettle, go, settle, pick, customSnooze, settleInView };
+  return { away, unpinRow, unsettle, go, settle, pick, customSnooze };
 }

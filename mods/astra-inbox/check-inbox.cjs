@@ -8,7 +8,9 @@ const kit = require("./check-kit.js");
 const element = kit.elements({ args: "all" }), { find } = kit;
 // A mod as Herdr would load it (kit.bundle), button.js's helpers kept to the three the inbox imports.
 const bundle = (dir, file = "main.js", seen = new Set()) => kit.bundle((name) => fs.readFileSync(path.join(dir, name), "utf8"), file,
-  (name, src) => name === "button.js" ? "const { button, radiusOf, GROUP_GAP } = (() => {\n" + kit.strip(src) + "\nreturn { button, radiusOf, GROUP_GAP }; })();" : null, seen);
+  (name, src) => name === "button.js" ? "const { button, radiusOf, GROUP_GAP } = (() => {\n" + kit.strip(src) + "\nreturn { button, radiusOf, GROUP_GAP }; })();"
+    // The notice's Undo belongs to astra-tabs now; the queue it reads is the same one Inbox writes.
+    : name === "notice.js" ? "const { rememberNotice, forgetNotice, undoNotice } = (() => {\n" + kit.strip(src) + "\nreturn { rememberNotice, forgetNotice, undoNotice }; })();" : null, seen);
 
 function slims(node, out = []) {
   if (!node || typeof node !== "object") return out;
@@ -107,6 +109,8 @@ function fixture() {
   vm.runInContext(src, context, { filename: "astra-inbox/main.js" });
   f.context = context;
   f.mod = new context.Mod(); f.mod.init({}, cx);
+  vm.runInContext("globalThis.__undo = (cx) => undoNotice(cx);", context);
+  f.undo = async () => { await context.__undo(cx); };
   f.loadAgents = () => {
     const src = bundle(path.join(__dirname, "../astra-agents"), "main.js", new Set(["name.js"]));
     const context = vm.createContext({ ...env });
@@ -141,7 +145,26 @@ function fixture() {
     assert.ok(node.handlers[name], `missing ${name} on ${id}`);
     node.handlers[name]({ position: { x: 20, y: 100 }, local_position: { x: 20, y: 100 }, bounds: { height: 82 }, modifiers: {}, ...e }, cx);
   };
-  f.settle = () => f.mod.settleKey(cx);
+  // The Settle key belongs to the tab bar now: the Inbox's own way in is the card's Settle button, on whatever is in view.
+  // A busy agent offers none, and a settled one offers its undo. `f.settleOffered` says which happened, so a test that
+  // expects nothing to change can say it expected no button rather than get there by accident.
+  f.settle = () => {
+    const focused = f.context.focused() ?? {};
+    const address = focused.pane ? `pane:${focused.pane}` : focused.agent;
+    f.settleOffered = false;
+    if (!address) return;
+    const was = f.mod.hovered;
+    f.mod.hovered = address; f.render();
+    for (const id of [`settle-${address}`, `unsettle-${address}`]) {
+      if (find(f.tree, id)?.handlers?.on_click) {
+        f.event(id, "on_click", {});
+        if (was && was !== address && f.mod.hovered === null) f.mod.hovered = was;
+        f.settleOffered = true;
+        return;
+      }
+    }
+    f.mod.hovered = was;
+  };
   f.napping = () => shelfChildren(f.tree, "snoozed").flatMap((n) => slims(n));
   f.settled = () => shelfChildren(f.tree, "settled").flatMap((n) => slims(n));
   // Label writes run as jobs; the core's copy is what the next render reads.
@@ -197,14 +220,12 @@ test("a background window leaves an expired snooze marked Woke until the window 
 test("a background window does not end a snooze when its selected agent starts work", () => {
   const f = fixture(), a = f.add("A"); a.focused = true; f.active = false;
   f.label("A", "snoozed", "9000"); f.render(); a.status = "working"; f.render(2000); f.flush();
-  assert.deepEqual(f.labelled, []);
-  f.terms[0].status = "error"; f.render(2100); f.flush();
-  assert.deepEqual(f.labelled, ["label A snoozed="], "failures still wake the agent in a background window");
+  assert.deepEqual(f.labelled, [], "new work in a background window doesn't end the snooze either");
 });
 
 test("with Lists selected, looking at a woken agent leaves it marked Woke; a new turn in view still ends the snooze", { skip: !fs.existsSync(path.join(__dirname, "../astra-tabs/main.js")) }, () => {
   const f = fixture(), a = f.add("A"), b = f.add("B"); a.focused = true;
-  f.context.props = () => ({ home: "astra-tabs.home" });
+ 
   f.label("A", "snoozed", "2000"); f.label("B", "snoozed", "9000"); f.render();
   const tabs = f.loadTabs();
   const tick = (now) => { f.now = now; f.watches.find((w) => w.ms === 1000).fn(f.cx); tabs.navigation.advance(); f.flush(); };
@@ -226,7 +247,7 @@ test("a failed card Settle restores the pin in its original place and keeps pins
   await new Promise(setImmediate); f.render(1100);
   assert.deepEqual(f.pins, ["A", "B", "C", "D"]);
   assert.equal(f.notifications.at(-1).body, "offline");
-  assert.notEqual(f.mod.notice?.live, true, "a failed operation offers no Undo");
+  assert.notEqual(f.state["astra.notice"]?.live, true, "a failed operation offers no Undo");
 });
 
 test("a card Settle removes its pin immediately, and a quick Undo keeps it", async () => {
@@ -234,7 +255,7 @@ test("a card Settle removes its pin immediately, and a quick Undo keeps it", asy
   const held = []; f.context.hc = () => new Promise((done) => held.push(done));
   f.mod.hovered = "A"; f.render(); f.event("settle-A", "on_click"); f.flush();
   assert.deepEqual(f.pins, ["B"], "the pin goes while the write is pending");
-  f.mod.undo(f.cx); f.flush();
+  f.undo(); f.flush();
   held[0]({ code: 0 }); await new Promise(setImmediate); f.flush();
   assert.deepEqual(f.pins, ["A", "B"], "an older successful Settle cannot undo a newer Undo's pin restore");
 });
@@ -243,7 +264,7 @@ test("a failed Settle after a quick Undo preserves newer pin choices", async () 
   const f = fixture(); f.add("A"); f.add("B"); f.add("C"); f.pins = ["A", "B"];
   const held = []; f.context.hc = () => new Promise(done => held.push(done));
   f.mod.hovered = "A"; f.render(); f.event("settle-A", "on_click"); f.flush();
-  f.mod.undo(f.cx); f.flush();
+  f.undo(); f.flush();
   assert.deepEqual(f.pins, ["A", "B"]);
   f.pins = ["B", "C"];
   held[0]({ code: 1, stderr: "offline" }); await new Promise(setImmediate);
@@ -268,9 +289,9 @@ test("a pinned Settle leaves Pinned immediately through the card, key or drop, w
   }
 });
 
-test("only the agent in view advertises the settle key, the layout's or the standalone Inbox's", () => {
+test("only the agent in view advertises the tab bar's settle key", () => {
   const f = fixture(), a = f.add("A"), b = f.add("B"); a.focused = true;
-  f.context.keys = () => [{ action: "astra-tabs.settle", keys: "cmd-shift-s" }, { action: "astra-inbox.settle", keys: "cmd-x" }];
+  f.context.keys = () => [{ action: "astra-tabs.settle", keys: "cmd-shift-s" }];
   const label = (id) => {
     f.mod.hovered = id; f.render(); f.mod.hot = `settle-${id}`;
     f.event(`tip-over-settle-${id}`, "on_hover", true); f.render(f.now + 150);
@@ -278,8 +299,6 @@ test("only the agent in view advertises the settle key, the layout's or the stan
   };
   assert.ok(label("A").includes("Settle agent (⇧⌘S)"));
   assert.ok(!label("B").join("").includes("⇧⌘S"), "the key acts on A, so B has no key hint");
-  f.context.keys = () => [{ action: "astra-inbox.settle", keys: "cmd-shift-s" }];
-  assert.ok(label("A").includes("Settle agent (⇧⌘S)"), "standalone, the Inbox's own command holds the key");
   f.context.keys = () => [{ action: "astra-tabs.settle", keys: "cmd-shift-s" }];
   const unsettle = () => {
     f.mod.open = true; f.mod.hovered = "B"; f.render();
@@ -338,7 +357,7 @@ test("an external label clear and a local Undo keep their old places", async () 
   const g = fixture(); g.add("A", "idle", 100).focused = true; g.add("B", "idle", 300); g.render();
   g.settle(); g.flush(); await new Promise(setImmediate);
   g.label("A", "settled", "1000:0"); g.render(1100);
-  g.mod.undo(g.cx); g.flush(); await new Promise(setImmediate);
+  g.undo(); g.flush(); await new Promise(setImmediate);
   g.label("A", "settled", ""); g.render(2000);
   assert.deepEqual(g.active(), ["B", "A"], "Undo restores the previous order");
 });
@@ -404,7 +423,7 @@ test("Undo in another window keeps Active order through Inbox, footer and tab-ba
     const tabs = f.loadTabs(); f.render(); g.render();
     if (via === "tabs") await tabs.settle(f.cx); else { f.settle(); f.flush(); await new Promise(setImmediate); }
     f.label("B", "settled", "1000:0"); f.render(1100); g.render(1100);
-    if (via === "inbox") f.mod.undo(f.cx); else { await tabs.undo(); f.render(); }
+    if (via === "inbox") f.undo(); else { await tabs.undo(); f.render(); }
     f.flush(); await new Promise(setImmediate); f.label("B", "settled", "");
     f.render(1200); g.render(20000);
     assert.deepEqual(f.active(), ["A", "B", "C"], `${via}: the action window keeps its place`);
@@ -459,6 +478,7 @@ test("an own terminal error is Failed; a descendant error still needs the person
   f.label("A", "settled", "1:0"); f.rows[0].focused = true; f.render();
   assert.equal(f.mod.pending.settled.A, "", "a terminal error ends its settle too");
   const labels = f.jobs.length; f.settle();
+  assert.equal(f.settleOffered, false, "a failed terminal offers no Settle");
   assert.equal(f.jobs.length, labels, "the failed terminal cannot be settled");
 });
 
@@ -484,7 +504,7 @@ test("descendant requests still need the person without adding labels, details o
   assert.equal(find(f.tree, "settle-A").handlers.on_click, undefined);
   assert.equal(find(f.tree, "snooze-A"), null);
   f.flush();
-  assert.deepEqual(f.labelled, ["label A snoozed="], "the descendant failure still ends Snooze");
+  assert.deepEqual(f.labelled, [], "a failure ends the snooze in the tab bar, not here");
 });
 
 test("only its own current approval and input reports give the card a specific blocked label", () => {
@@ -590,7 +610,7 @@ test("a turn that ended unseen is news; unsettling doesn't land on Working", () 
   assert.deepEqual(f.working(), []); assert.deepEqual(f.order, ["A", "B"]);
 });
 
-// Synced alone to astra-inbox, there's no agents list to load.
+// Only the Inbox is loaded here: there's no agents list to draw beside it.
 const lists = fs.existsSync(path.join(__dirname, "../astra-agents/main.js"));
 // A hidden list isn't drawn, so whichever draws sets it.
 test("the sidebar list in view sets agent.next order", { skip: !lists && "astra-agents isn't here" }, () => {
@@ -602,7 +622,7 @@ test("the sidebar list in view sets agent.next order", { skip: !lists && "astra-
 
 test("a layout Inbox keeps computing while hidden, writes only changes and leaves Lists' order alone", () => {
   const f = fixture(), a = f.add("A", "working"); f.add("B");
-  f.context.props = () => ({ home: "astra-tabs.home" }); f.render();
+  f.render();
   const tick = () => f.watches.find(w => w.ms === 1000).fn(f.cx);
   f.mod.render = () => { throw new Error("a hidden copy must not draw"); };
   a.status = "blocked"; f.now = 2000; tick();
@@ -616,10 +636,9 @@ test("a layout Inbox keeps computing while hidden, writes only changes and leave
   assert.deepEqual([...f.state["astra-inbox.rows"].order], ["B"]);
 });
 
-test("a hidden tick asks the host for the layout, the window, Home and its props once each, however many spaces, tabs and snoozes there are", () => {
+test("a hidden tick asks the host for the layout, the window and Home once each, however many spaces, tabs and snoozes there are", () => {
   const f = fixture(); f.add("A"); f.docs();
   for (const id of ["N1", "N2"]) { f.add(id); f.label(id, "snoozed", "9000"); }
-  f.context.props = () => ({ home: "astra-tabs.home" });
   const spaces = f.context.spaces();
   f.context.spaces = () => [...spaces, { id: "s3", name: "Three", tabs: [{ id: "t1" }, { id: "t2" }, { id: "t3" }] }];
   f.render();
@@ -629,7 +648,7 @@ test("a hidden tick asks the host for the layout, the window, Home and its props
     f.context[name] = (...args) => { const key = name === "shared" ? args[0] : name; asked[key] = (asked[key] ?? 0) + 1; return host(...args); };
   }
   f.watches.find((w) => w.ms === 1000).fn(f.cx);
-  assert.deepEqual([asked.layout, asked.window, asked["astra-tabs.home"], asked.props], [1, 1, 1, 2], "props: the tick's own look, and the pass's");
+  assert.deepEqual([asked.layout, asked.window, asked["astra-tabs.home"], asked.props ?? 0], [1, 1, 1, 0], "the tick asks the host once each, and no longer for props");
   assert.deepEqual([...f.state["astra-inbox.rows"].order], ["pane:pm", "A"], "the same rows");
 });
 
@@ -646,7 +665,7 @@ test("a drag changing the settled page publishes its drawn rows only once, then 
 
 test("a layout Inbox and tab-bar share instant Undo while hidden or behind Lists", { skip: !fs.existsSync(path.join(__dirname, "../astra-tabs/main.js")) }, async () => {
   for (const mode of ["inbox", "lists"]) {
-    const f = fixture(); f.context.props = () => ({ home: "astra-tabs.home" }); f.mode = mode; f.hidden = true;
+    const f = fixture(); f.mode = mode; f.hidden = true;
     const tabs = f.loadTabs();
     let undone = 0;
     f.mod.remember("Snoozed", 1, () => { undone++; }, f.cx);
@@ -665,7 +684,7 @@ test("a layout Inbox and tab-bar share instant Undo while hidden or behind Lists
 });
 
 test("Undo pressed just before five seconds runs before expiry, without waiting for any poll", { skip: !fs.existsSync(path.join(__dirname, "../astra-tabs/main.js")) }, async () => {
-  const f = fixture(); f.context.props = () => ({ home: "astra-tabs.home" }); let undone = 0;
+  const f = fixture(); let undone = 0;
   const tabs = f.loadTabs();
   f.mod.remember("Snoozed", 1, () => { undone++; }, f.cx);
   f.now += 4999;
@@ -678,10 +697,11 @@ test("Undo pressed just before five seconds runs before expiry, without waiting 
 });
 
 test("at Home the settle key leaves a live Settled notice alone: Undo has its own key, as T3's", () => {
-  const f = fixture(); f.context.props = () => ({ home: "astra-tabs.home" }); let undone = 0;
+  const f = fixture(); let undone = 0;
   f.state["astra-tabs.home"] = "home"; f.context.focused = () => ({ space: "home" });
   f.mod.remember("Settled", 1, () => undone++, f.cx);
   f.settle();
+  assert.equal(f.settleOffered, false, "nothing is in view at Home to settle");
   assert.equal(undone, 0);
   assert.ok(f.state["astra.notice"]?.live, "the notice stays for its Undo");
 });
@@ -745,14 +765,16 @@ test("pinned agents skip the grace: unpinned right after stopping, it's in Activ
   assert.deepEqual(f.active(), ["A"]); assert.deepEqual(f.working(), []);
 });
 
-test("Settle in view moves down the cards, then from the top", () => {
-  const go = (focus) => {
+test("with Next card chosen, Settle in view moves down the cards, then from the top; otherwise it lands on Home", () => {
+  const go = (focus, next) => {
     const f = fixture(); f.add("A", "idle", 300); f.add("B", "idle", 200); f.add("P", "idle", 100); f.pins = ["P"];
+    if (next) f.state["astra.settings"] = { afterAway: "next" };
     f.rows.find((a) => a.address === focus).focused = true; f.render(); assert.deepEqual(f.order, ["P", "A", "B"]);
-    f.settle(); return f.calls.at(-1)[1].terminal;
+    f.settle(); return f.calls.at(-1);
   };
-  assert.equal(go("A"), "B");
-  assert.equal(go("B"), "P");
+  assert.deepEqual(go("A", false), ["astra-tabs.home"], "the default: Home, not the next card");
+  assert.deepEqual(plain(go("A", true)), ["agent.focus", { terminal: "B" }]);
+  assert.deepEqual(plain(go("B", true)), ["agent.focus", { terminal: "P" }]);
 });
 
 test("times read as T3's", () => {
@@ -1297,30 +1319,24 @@ test("the settle key takes the row the pointer's on along: no hover left on its 
 });
 
 
-test("settling shows T3's undo notice over the first shelf for 5s; Undo puts them back where they were", () => {
+test("settling publishes the undo notice for the footer for 5s; Undo puts them back where they were", async () => {
   const f = fixture(), a = f.add("A", "idle", 300); f.add("B", "idle", 200); a.focused = true; f.mod.listH = 600;
   f.render(); f.settle(); f.render(1000);
-  const note = () => { const walk = (n) => !n || typeof n !== "object" ? null : n.key?.startsWith("undo-notice-") && n.key !== "undo-notice-undo" ? n : n.items.map(walk).find(Boolean) ?? null; return walk(f.tree); };
-  assert.deepEqual([texts(note())[0], note().style.opacity[0]], ["Settled 1 agent,", 0], "a frame clear, then it fades in");
+  const note = () => f.state["astra.notice"];
+  assert.deepEqual(plain(note()), { action: "Settled", count: 1, gen: 1, shown: false, live: true, at: 1000 }, "published at once, not yet shown");
+  assert.equal(find(f.tree, "undo-notice-undo"), null, "the Inbox draws none: the footer does");
   f.render(1016);
-  assert.equal(note().style.opacity[0], 1);
-  assert.ok(find(find(f.tree, "inbox-shelf-start"), "undo-notice-undo"), "over the first shelf's header, as T3 hosts it");
-  const undo = find(f.tree, "undo-notice-undo");
-  assert.ok("font_medium" in undo.style && "underline" in undo.hoverStyle, "as T3's InlineButton: medium, underlined on hover");
-  assert.deepEqual(texts(undo), ["Undo"], "no key bound, as T3's: just Undo");
-  f.context.keys = () => [{ action: "astra-tabs.undo", keys: "cmd-shift-z" }]; f.render(1016);
-  assert.deepEqual(texts(find(f.tree, "undo-notice-undo")), ["⇧⌘Z to undo"], "a bound key goes in the button");
+  assert.equal(note().shown, true, "then it fades in, there");
   // A second settle soon after joins the same notice.
   f.rows.find((x) => x.address === "B").focused = true; a.focused = false; f.settle(); f.render(2000);
-  assert.equal(texts(note())[0], "Settled 2 agents,");
-  f.event("undo-notice-undo", "on_click");
+  assert.equal(note().count, 2, "Settled 2 agents,");
+  await f.undo();
   assert.deepEqual([f.mod.pending.settled.A, f.mod.pending.settled.B], ["", ""], "both come back, as they were: no news");
-  f.render(2016);
-  assert.equal(note(), null, "undo clears notice immediately");
+  assert.equal(note(), null, "undo clears the notice immediately");
   // Left alone, it goes after 5s.
   f.rows.find((x) => x.address === "A").focused = true; f.settle(); f.render(3000); f.render(3016);
-  assert.equal(note().style.opacity[0], 1);
-  f.render(8000); assert.equal(note().style.opacity[0], 0); assert.equal(find(f.tree, "undo-notice-undo"), null, "no Undo once it's going");
+  assert.equal(note().live, true);
+  f.render(8000); assert.equal(note()?.live ?? false, false, "Undo is inert once it starts going");
   f.render(8300); assert.equal(note(), null);
 });
 
@@ -1331,10 +1347,10 @@ test("with the layout's footer there, the notice goes to it, as T3's footer row 
   assert.equal(find(f.tree, "undo-notice-1"), null, "nothing over the list");
   assert.deepEqual(plain(f.state["astra.notice"]), { action: "Settled", count: 1, gen: 1, shown: false, live: true, at: 1000 });
   f.render(1016); assert.equal(f.state["astra.notice"].shown, true, "then it fades in, there");
-  await f.mod.undo(f.cx);
+  await f.undo();
   assert.equal(f.mod.pending.settled.A, "");
   assert.equal(f.state["astra.notice"], null, "undo clears notice immediately");
-  const writes = f.jobs.length; await f.mod.undo(f.cx); assert.equal(f.jobs.length, writes, "a second Undo does nothing");
+  const writes = f.jobs.length; await f.undo(); assert.equal(f.jobs.length, writes, "a second Undo does nothing");
 });
 
 test("folding Working slides its header down with the list, as T3's markers move, so nothing passes over it", () => {
@@ -1375,8 +1391,9 @@ test("a sub-agent in view with no row of its own lights its parent's card, as T3
   f.context.focused = () => ({ terminal: "c1" }); f.render();
   assert.ok("bg" in find(f.tree, "card-A").style, "A is the row in view");
   assert.ok(!("bg" in find(f.tree, "card-B").style));
-  f.mod.settleKey(f.cx);
-  assert.match(f.mod.pending.settled.A ?? "", /^\d+:/, "the settle key acts on it too");
+  f.mod.hovered = "A"; f.render();
+  f.event("settle-A", "on_click");
+  assert.match(f.mod.pending.settled.A ?? "", /^\d+:/, "Settle acts on the parent's card too");
 });
 
 // The viewport's native handle indexes direct children, including inert ones and section markers.
@@ -1458,20 +1475,6 @@ for (const interrupt of ["hover", "wheel", "deactivate", "hide", "lists", "close
   });
 }
 
-for (const before of ["no draw", "stale draw", "busy", "settled"]) {
-  test(`standalone Settle takes its own snapshot: ${before}`, async () => {
-    const f = fixture(), a = f.add("A", "done"), b = f.add("B", "done");
-    f.flush(); // Start the standalone command listener.
-    a.focused = true;
-    if (before !== "no draw") f.render();
-    f.rows[0] = { ...a, focused: false };
-    f.rows[1] = { ...b, focused: true, status: before === "busy" ? "working" : b.status };
-    if (before === "settled") f.label("B", "settled", "500:0");
-    await f.command("astra-inbox.settle");
-    assert.deepEqual(f.labelled, before === "busy" ? [] : [before === "settled" ? "label B settled=" : "label B settled=1000:0"]);
-  });
-}
-
 test("a mod pane in view, in a tab of its own, lights no card: Herdr's agent then falls back to the first", () => {
   const f = fixture(); f.add("A", "idle", 300); f.add("B", "idle", 200);
   f.context.focused = () => ({ pane: "pm", tab: "own", terminal: null, agent: "A" }); f.render();
@@ -1505,9 +1508,9 @@ test("a mod pane in a tab with no agent is a card, at the top of Active when it 
   assert.equal(find(f.tree, "settle-pane:pm") && f.mod.pending.settled["pane:pm"], undefined);
 });
 
-test("only a mod pane that asks, in a tab with no agent, gets a card", () => {
+test("only a mod pane that asks gets a card, beside an agent or in a tab of its own", () => {
   const f = fixture(); f.add("A", "idle", 300).tab = "tr"; f.docs(); f.render();
-  assert.equal(find(f.tree, DOCS), null, "beside an agent, the agent's card leads to it");
+  assert.ok(cards(f.tree).includes("pane:pm"), "beside an agent it has its own card, as in the layout");
   const g = fixture(); g.add("A", "idle", 300); g.docs(); delete g.state["docs.program"]; g.render();
   assert.equal(find(g.tree, DOCS), null, "a mod that publishes nothing, or no such mod at all");
   g.state["docs.program"] = { icon: "x" }; g.render();
@@ -1518,12 +1521,12 @@ test("only a mod pane that asks, in a tab with no agent, gets a card", () => {
   const now = two.context.panes();
   two.context.panes = () => [...now, { pane: "pn", mod: "docs", tab: "tr", title: "docs", terminal: null }];
   two.render();
-  assert.deepEqual(cards(two.tree), ["pane:pm"], "one a tab: titles go by tab");
+  assert.deepEqual(cards(two.tree), ["pane:pm", "pane:pn"], "each pane: titles go by tab");
 });
 
 test("a layout gives a split mod pane its own card and focus even beside a focused agent", () => {
   const f = fixture(), a = f.add("A"); a.tab = "tr"; a.focused = true; f.docs();
-  f.context.props = () => ({ home: "astra-tabs.home" });
+ 
   f.context.focused = () => ({ space: "s1", pane: "pm", tab: "tr", terminal: null, agent: "A" });
   f.render();
   assert.ok(find(f.tree, DOCS) && find(f.tree, "card-A"));
@@ -1531,7 +1534,7 @@ test("a layout gives a split mod pane its own card and focus even beside a focus
   assert.ok(!("bg" in find(f.tree, "card-A").style));
   assert.equal(f.state["astra-inbox.rows"].view, "pane:pm");
   f.settle();
-  assert.deepEqual(plain(f.calls), [["astra-tabs.close-pane:pm", null]], "the mod pane returns through its close path, without Home or a label");
+  assert.deepEqual(plain(f.calls), [["astra-tabs.close-pane:pm"]], "the mod pane returns through its close path, without Home or a label");
   assert.deepEqual(plain(f.mod.pending), { settled: {}, snoozed: {} });
 });
 
@@ -1539,13 +1542,13 @@ test("each mod pane asking for Inbox gets its own layout card, including two in 
   const f = fixture(); f.add("A").tab = "tr"; f.docs();
   const ps = f.context.panes(); f.context.panes = () => [...ps, { pane: "pn", mod: "notes", tab: "tr", title: "Notes" }];
   f.state["notes.program"] = { inbox: true };
-  f.context.props = () => ({ home: "astra-tabs.home" }); f.render();
+  f.render();
   assert.deepEqual(cards(f.tree).sort(), ["A", "pane:pm", "pane:pn"]);
 });
 
 test("Home's mod has no card, even one that asks", () => {
   const f = fixture(); f.docs("pm", "tr", "s2"); f.state["astra-tabs.home"] = "s2";
-  f.context.props = () => ({ home: "astra-tabs.home" }); f.render();
+  f.render();
   assert.ok(!cards(f.tree).includes("pane:pm"));
   delete f.state["astra-tabs.home"]; f.render();
   assert.ok(cards(f.tree).includes("pane:pm"), "the same mod pane elsewhere has one");
@@ -1596,35 +1599,35 @@ test("settling a mod pane closes it: no Settled, nothing to undo, and it says so
   assert.equal(find(f.tree, "snooze-pane:pm"), null, "no snooze: it has no terminal to hold the label");
   f.calls.length = 0;
   f.event("settle-pane:pm", "on_click");
-  assert.deepEqual(plain(f.calls), [["pane.close", { pane: "pm" }]]);
+  assert.deepEqual(plain(f.calls), [["astra-tabs.close-pane:pm"]], "through the tab bar's close path");
   assert.deepEqual(plain(f.mod.pending), { settled: {}, snoozed: {} }, "no label: it has no terminal");
-  assert.equal(f.mod.notice ?? null, null, "no Undo it couldn't keep");
+  assert.equal(f.state["astra.notice"] ?? null, null, "no Undo it couldn't keep");
 });
 
-test("the settle key on the mod pane in view moves on to the next card, then closes it", () => {
+test("settling the mod pane in view closes it through the tab bar, and moves nowhere itself", () => {
   const f = fixture(); f.add("A", "idle", 300); f.docs();
   f.context.focused = () => ({ pane: "pm", tab: "tr", terminal: null, agent: "A" }); f.render();
   assert.ok("bg" in find(f.tree, DOCS).style, "lit, and no agent's card is");
   assert.ok(!("bg" in find(f.tree, "card-A").style));
   f.calls.length = 0; f.settle();
-  assert.deepEqual(plain(f.calls), [["agent.focus", { terminal: "A" }], ["pane.close", { pane: "pm" }]]);
+  assert.deepEqual(plain(f.calls), [["astra-tabs.close-pane:pm"]]);
 });
 
 // As a layout with a Home passes it to the Inbox, with the person there or not.
 const atHome = (f, where = "home") => {
   f.state["astra-tabs.home"] = "home";
-  f.context.props = () => ({ home: "astra-tabs.home" });
+ 
   f.context.focused = () => ({ space: where, tab: "th", pane: "ph", terminal: null, agent: "B" });
 };
 
 test("with a Home, Settle and Snooze on the agent in view land there, not on the next card", () => {
   const f = fixture(), a = f.add("A", "idle", 300); f.add("B", "idle", 200);
-  f.state["astra-tabs.home"] = "home"; f.context.props = () => ({ home: "astra-tabs.home" });
+  f.state["astra-tabs.home"] = "home";
   a.focused = true; f.render(); f.calls.length = 0;
   f.settle();
   assert.deepEqual(plain(f.calls), [["astra-tabs.home"]]);
   const s = fixture(), b = s.add("A", "idle", 300); s.add("B", "idle", 200);
-  s.state["astra-tabs.home"] = "home"; s.context.props = () => ({ home: "astra-tabs.home" });
+  s.state["astra-tabs.home"] = "home"; 
   b.focused = true; s.render(); s.calls.length = 0;
   s.mod.customSnooze(`A:${Date.now() + 3600000}`, s.cx);
   assert.deepEqual(plain(s.calls), [["astra-tabs.home"]]);
@@ -1633,34 +1636,34 @@ test("with a Home, Settle and Snooze on the agent in view land there, not on the
 test("with a Home and Next card chosen, putting away the agent in view opens the next card, and Home once none is left", () => {
   for (const put of ["settle", "snooze"]) {
     const f = fixture(), a = f.add("A", "idle", 300); f.add("B", "idle", 200);
-    f.state["astra-tabs.home"] = "home"; f.context.props = () => ({ home: "astra-tabs.home" }); f.state["astra.settings"] = { afterAway: "next" };
+    f.state["astra-tabs.home"] = "home"; f.state["astra.settings"] = { afterAway: "next" };
     a.focused = true; f.render(); f.calls.length = 0;
     if (put === "settle") f.settle(); else f.mod.customSnooze(`A:${Date.now() + 3600000}`, f.cx);
     assert.deepEqual(plain(f.calls), [["agent.focus", { terminal: "B" }]], put);
   }
   const s = fixture(), b = s.add("A", "idle", 300);
-  s.state["astra-tabs.home"] = "home"; s.context.props = () => ({ home: "astra-tabs.home" }); s.state["astra.settings"] = { afterAway: "next" };
+  s.state["astra-tabs.home"] = "home"; s.state["astra.settings"] = { afterAway: "next" };
   b.focused = true; s.render(); s.calls.length = 0;
   s.settle();
   assert.deepEqual(plain(s.calls), [["astra-tabs.home"]], "the last card: Home");
 });
 
 test("with a Home, settling a mod pane uses the tab bar's return path", () => {
-  const f = fixture(); f.add("A", "idle", 300); f.docs(); f.context.props = () => ({ home: "astra-tabs.home" });
+  const f = fixture(); f.add("A", "idle", 300); f.docs();
   f.context.focused = () => ({ pane: "pm", tab: "tr", terminal: null, agent: "A" }); f.render(); f.calls.length = 0;
   f.settle();
-  assert.deepEqual(plain(f.calls), [["astra-tabs.close-pane:pm", null]]);
+  assert.deepEqual(plain(f.calls), [["astra-tabs.close-pane:pm"]]);
 });
 
 test("with a Home, Undo brings the agent back while the person is still there, and moves nothing once they've gone", () => {
   for (const [where, back] of [["home", true], ["s1", false]]) for (const put of ["settle", "snooze"]) {
     const f = fixture(), a = f.add("A", "idle", 300); f.add("B", "idle", 200);
-    f.state["astra-tabs.home"] = "home"; f.context.props = () => ({ home: "astra-tabs.home" });
+    f.state["astra-tabs.home"] = "home";
     a.focused = true; f.render();
     if (put === "settle") f.settle();
     else f.mod.customSnooze(`A:${Date.now() + 3600000}`, f.cx);
     a.focused = false; atHome(f, where); f.render(); f.calls.length = 0;
-    f.mod.undo(f.cx);
+    f.undo();
     assert.deepEqual(plain(f.calls), back ? [["agent.focus", { terminal: "A" }]] : [], `${put} from ${where}`);
   }
 });
@@ -1693,11 +1696,13 @@ test("a mod pane working or failed offers no Settle, by key or on hover, as a bu
   const f = fixture(); f.docs(); f.state["docs.status"] = { tr: "working" };
   f.context.focused = () => ({ pane: "pm", tab: "tr", terminal: null, agent: null }); f.render();
   f.calls.length = 0; f.settle();
+  assert.equal(f.settleOffered, false, "a working mod pane offers no Settle");
   assert.deepEqual(plain(f.calls), []);
   f.state["docs.status"] = { tr: "blocked" }; f.render();
   f.event(DOCS, "on_hover", true); f.render();
   assert.equal(find(f.tree, "settle-pane:pm").handlers.on_click, undefined);
   f.settle();
+  assert.equal(f.settleOffered, false, "nor a blocked one");
   assert.deepEqual(plain(f.calls), []);
 });
 
@@ -1877,8 +1882,8 @@ test("a snoozed agent leaves the cards, working or not; undoing is no news, and 
   assert.deepEqual(f.labelled, [`label A snoozed=${1000 + 3600000}`]);
   f.render();
   assert.deepEqual([f.working(), f.napping()], [[], ["A"]], "shown at once, before the label is back");
-  const undo = find(f.tree, "undo-notice-undo");
-  assert.ok(undo, "T3's undo notice"); undo.handlers.on_click({}, f.cx); f.flush();
+  assert.equal(f.state["astra.notice"].action, "Snoozed", "the notice goes to the sidebar footer");
+  f.undo(); f.flush();
   assert.equal(f.labelled.at(-1), "label A snoozed=");
   await new Promise(setImmediate); f.flush();
   f.render(); assert.deepEqual([f.working(), f.napping()], [["A"], []]);
@@ -1914,7 +1919,7 @@ test("clicking Woke dismisses it, leaving the card alone", () => {
   assert.deepEqual([f.labelled, f.calls], [["label A snoozed="], []]);
 });
 
-test("a snoozed agent shows while it needs the person; a failure ends the snooze", () => {
+test("a snoozed agent shows while it needs the person; the tab bar ends the snooze on a failure", () => {
   const f = fixture(), a = f.add("A", "blocked"); f.mod.napOpen = true;
   f.mod.hovered = "A"; f.render();
   assert.equal(find(f.tree, "snooze-A"), null, "needing the person, it can't be snoozed");
@@ -1927,7 +1932,7 @@ test("a snoozed agent shows while it needs the person; a failure ends the snooze
   assert.deepEqual(f.napping(), ["A"], "answered, it goes back");
   assert.deepEqual(f.labelled, []);
   a.status = "done"; f.terms[0].status = "error"; f.render(5000); f.flush();
-  assert.deepEqual(f.labelled, ["label A snoozed="]);
+  assert.deepEqual(f.labelled, [], "the tab bar ends the snooze on a failure");
   assert.deepEqual(f.active(), ["A"]);
 });
 
@@ -1980,18 +1985,20 @@ test("Wake, pinning and Settle end a snooze; a pinned agent snoozes and keeps it
   assert.ok(f.labelled.includes("label B snoozed="));
 });
 
-test("snoozing the agent in view moves on; opened from the shelf it stays, until it's given work", () => {
+test("snoozing the agent in view lands on Home; opened from the shelf it stays, until it's given work", () => {
   const f = fixture(), a = f.add("A", "idle", 300); f.add("B", "idle", 200); a.focused = true;
   f.render(); f.mod.hovered = "A"; f.mod.napMenu = "A"; f.render();
   f.event("snooze-1-A", "on_click");
-  assert.deepEqual([f.calls.at(-1)[0], f.calls.at(-1)[1].terminal], ["agent.focus", "B"]);
+  assert.deepEqual(plain(f.calls.at(-1)), ["astra-tabs.home"], "putting the agent in view away lands on Home");
   f.flush(); f.label("A", "snoozed", String(1000 + 3 * 3600000)); f.render(2000);
   f.event("slim-A", "on_click");
   assert.equal(f.calls.at(-1)[1].terminal, "A", "a click opens it");
   f.render(3000); assert.equal(f.labelled.length, 1, "looking doesn't wake it");
   assert.deepEqual(f.napping(), ["A"], "the one in view shows on the folded shelf");
-  a.status = "working"; f.render(4000); f.flush();
-  assert.equal(f.labelled.at(-1), "label A snoozed=", "a new turn while in view wakes it");
+  // New work ends the snooze in the tab bar: the Inbox's last write is still the snooze it made.
+  const wrote = f.labelled.length; a.status = "working"; f.render(4000); f.flush();
+  assert.equal(f.labelled.length, wrote, "the Inbox writes nothing when the agent is given work");
+  assert.deepEqual(f.napping(), ["A"], "it stays snoozed here until the tab bar says otherwise");
 });
 
 test("a drag wakes a row out of the shelf, with its badge; nothing drags in, and a sweep wakes the run", () => {
@@ -2018,7 +2025,7 @@ test("a drag wakes a row out of the shelf, with its badge; nothing drags in, and
   g.mod.drag = { from: "P", moved: true, y: 100, grab: 10, height: 30, target: { section: "active" } }; g.render();
   assert.ok(find(g.tree, "badge-wake"));
   g.event("astra-inbox-root", "on_mouse_up:left"); g.flush();
-  assert.deepEqual([g.pins, g.labelled, g.mod.notice ?? null], [["P"], ["label P snoozed="], null]);
+  assert.deepEqual([g.pins, g.labelled, g.state["astra.notice"] ?? null], [["P"], ["label P snoozed="], null]);
   // A sweep over the shelf's rows wakes them all.
   f.label("A", "snoozed", "3600000"); f.labelled.length = 0; f.render(3000); f.mod.hovered = "A"; f.render(3000);
   f.event("wake-A", "on_mouse_down:left");
@@ -2068,7 +2075,7 @@ test("a duration counts from the click; a clock time that passed since the menu 
   f.event(`snooze-${evening}-A`, "on_click"); f.flush();
   assert.deepEqual(f.labelled, [], "no label for a time gone by");
   assert.equal(f.notifications.at(-1).level, "warning");
-  assert.equal(f.mod.notice ?? null, null, "and no Undo for a snooze that didn't happen");
+  assert.equal(f.state["astra.notice"] ?? null, null, "and no Undo for a snooze that didn't happen");
   assert.equal(f.mod.napMenu, "A", "the menu stays, to choose another");
   f.render(at(18, 0, 10));
   assert.equal(row(f, "This evening"), -1);
@@ -2112,7 +2119,7 @@ test("a quick Undo stays undone while its writes are under way, whichever lands 
   const answer = async (i) => { held[i]({ code: 0 }); await new Promise(setImmediate); f.flush(); };
   f.settle(); f.flush(); f.render();
   assert.deepEqual(shown(), [[], ["A"]]);
-  f.mod.undo(f.cx); f.flush(); f.render(1100);
+  f.undo(); f.flush(); f.render(1100);
   assert.deepEqual(shown(), [["A"], []]);
   f.label("A", "settled", "1000:0"); f.render(1200);
   assert.deepEqual(shown(), [["A"], []], "the settle lands: still as the Undo left it");
@@ -2127,19 +2134,22 @@ test("a quick Undo stays undone while its writes are under way, whichever lands 
 });
 
 test("undoing a Settle brings back a snooze that hasn't run out", () => {
+  // A snoozed agent shows no Settle button, so it goes to Settled by a drag.
   const f = fixture(), a = f.add("A", "idle", 300); f.add("B", "idle", 200); f.label("A", "snoozed", "3600000"); a.focused = true; f.render();
-  f.settle(); f.flush();
+  f.mod.drag = { from: "A", moved: true, y: 100, grab: 10, height: 30, target: { section: "settled" } }; f.render();
+  f.event("astra-inbox-root", "on_mouse_up:left"); f.flush();
   assert.deepEqual(f.labelled, ["label A settled=1000:0", "label A snoozed="]);
   f.label("A", "settled", "1000:0"); f.label("A", "snoozed", ""); f.render(1100);
   f.labelled.length = 0;
-  find(f.tree, "undo-notice-undo").handlers.on_click({}, f.cx); f.flush();
+  f.undo(); f.flush();
   assert.deepEqual(f.labelled, ["label A settled=", "label A snoozed=3600000"]);
   f.label("A", "settled", ""); f.label("A", "snoozed", "3600000"); f.render(1200);
   assert.deepEqual(f.napping(), ["A"]);
   // Run out by the time of the Undo, it stays awake, as T3's skips an expired restore.
-  f.now = 3599000; f.settle(); f.flush(); f.label("A", "settled", "3599000:0"); f.label("A", "snoozed", ""); f.render(3599100);
+  f.now = 3599000; f.mod.dropped = 0; f.mod.drag = { from: "A", moved: true, y: 100, grab: 10, height: 30, target: { section: "settled" } }; f.render(3599000);
+  f.event("astra-inbox-root", "on_mouse_up:left"); f.flush(); f.label("A", "settled", "3599000:0"); f.label("A", "snoozed", ""); f.render(3599100);
   f.labelled.length = 0; f.now = 3600001;
-  find(f.tree, "undo-notice-undo").handlers.on_click({}, f.cx); f.flush();
+  f.undo(); f.flush();
   assert.deepEqual(f.labelled, ["label A settled="]);
 });
 
@@ -2188,8 +2198,8 @@ test("a pinned card offers Settle beside the clock, as T3's; settling drops the 
   await new Promise(setImmediate);
   assert.deepEqual(f.pins, []);
   f.label("Q", "settled", "1100:0"); f.render(1200);
-  assert.equal(f.mod.notice.count, 2);
-  find(f.tree, "undo-notice-undo").handlers.on_click({}, f.cx); f.flush();
+  assert.equal(f.state["astra.notice"].count, 2);
+  f.undo(); f.flush();
   assert.deepEqual(f.pins, ["P", "Q"], "a run undone latest first ends as it began");
   f.label("P", "settled", ""); f.label("Q", "settled", ""); f.render(1300);
   assert.deepEqual(cards(f.tree), ["P", "Q", "A"]);
@@ -2200,29 +2210,29 @@ test("Undo puts back the pin it took, in its place, and leaves one made since", 
   f.render(); f.mod.hovered = "P"; f.render();
   f.event("settle-P", "on_click"); f.flush(); f.render(1100);
   f.pins = ["Q", "B"]; f.render(1200);
-  f.mod.undo(f.cx);
+  f.undo();
   assert.deepEqual(f.pins, ["P", "Q", "B"]);
   // A drag's unpin too; one pinned again meanwhile is left alone.
   f.flush(); f.label("P", "settled", ""); f.mod.dropped = 0; f.render(7000); f.mod.listH = 600; f.render(7000);
   f.mod.drag = { from: "P", moved: true, y: 300, grab: 10, height: 30, target: { section: "active" } }; f.render(7000);
   f.event("astra-inbox-root", "on_mouse_up:left"); f.render(7100);
-  assert.deepEqual([f.pins, f.mod.notice.action], [["Q", "B"], "Unpinned"]);
-  f.pins = ["Q", "C", "B"]; f.mod.undo(f.cx);
+  assert.deepEqual([f.pins, f.state["astra.notice"].action], [["Q", "B"], "Unpinned"]);
+  f.pins = ["Q", "C", "B"]; f.undo();
   assert.deepEqual(f.pins, ["P", "Q", "C", "B"]);
   f.pins = ["Q", "P"]; f.render(7200);
   f.mod.drag = { from: "Q", moved: true, y: 300, grab: 10, height: 30, target: { section: "active" } }; f.render(7200);
-  f.event("astra-inbox-root", "on_mouse_up:left"); f.pins = ["Q", "P"]; f.mod.undo(f.cx);
+  f.event("astra-inbox-root", "on_mouse_up:left"); f.pins = ["Q", "P"]; f.undo();
   assert.deepEqual(f.pins, ["Q", "P"]);
 });
 
 
-test("the settle key and a drag to Settled take a pinned agent too; Undo restores its pin and its snooze", async () => {
+test("Settle and a drag to Settled take a pinned agent too; Undo restores its pin and its snooze", async () => {
   const f = fixture(), a = f.add("A", "idle", 300); f.add("B", "idle", 200); f.pins = ["A"]; a.focused = true; f.render();
   f.settle(); f.flush();
   await new Promise(setImmediate);
-  assert.deepEqual([f.pins, f.calls.at(-1)[1].terminal], [[], "B"], "and the view moves on");
+  assert.deepEqual([f.pins, plain(f.calls.at(-1))], [[], ["astra-tabs.home"]], "and the view goes Home");
   f.label("A", "settled", "1000:0"); a.focused = false; f.render(1100);
-  find(f.tree, "undo-notice-undo").handlers.on_click({}, f.cx); f.flush();
+  f.undo(); f.flush();
   await new Promise(setImmediate);
   f.label("A", "settled", ""); f.render(1200);
   assert.deepEqual(f.pins, ["A"]);
@@ -2234,10 +2244,10 @@ test("the settle key and a drag to Settled take a pinned agent too; Undo restore
   f.event("astra-inbox-root", "on_mouse_up:left"); f.flush();
   await new Promise(setImmediate);
   assert.deepEqual(f.pins, []);
-  assert.equal(f.mod.notice.action, "Settled");
+  assert.equal(f.state["astra.notice"].action, "Settled");
   f.label("A", "settled", "1300:0"); f.label("A", "snoozed", ""); f.mod.dropped = 0; f.render(1400);
   f.labelled.length = 0;
-  find(f.tree, "undo-notice-undo").handlers.on_click({}, f.cx); f.flush();
+  f.undo(); f.flush();
   assert.deepEqual([f.pins, f.labelled], [["A"], ["label A settled=", "label A snoozed=3600000"]]);
   f.label("A", "settled", ""); f.label("A", "snoozed", "3600000"); f.labelled.length = 0; f.render(1500); f.flush();
   assert.deepEqual([f.labelled, f.napping()], [[], ["A"]], "a pin coming back doesn't wake it");
@@ -2287,7 +2297,7 @@ test("Custom… opens the dialog; its answer snoozes as a preset does, with its 
   assert.deepEqual([f.mod.napMenu, f.labelled], [null, []]);
   f.mod.customSnooze("A:9000000", f.cx); f.flush();
   assert.deepEqual(f.labelled, ["label A snoozed=9000000"]);
-  assert.equal(f.mod.notice.action, "Snoozed");
+  assert.equal(f.state["astra.notice"].action, "Snoozed");
   f.labelled.length = 0; f.mod.pending.snoozed = {}; a.status = "blocked"; f.render(2000);
   f.mod.customSnooze("A:9000000", f.cx); f.flush();
   assert.deepEqual(f.labelled, []);
@@ -2298,7 +2308,7 @@ test("Custom… opens the dialog; its answer snoozes as a preset does, with its 
 });
 
 for (const blocked of ["agent", "sub-agent"]) {
-  test(`standalone Custom Snooze refuses a newly blocked ${blocked} before the next draw`, async () => {
+  test(`the Custom Snooze dialog refuses a newly blocked ${blocked} before the next draw`, async () => {
     const f = fixture(), a = f.add("A", "idle", 300);
     a.focused = true; f.add("B", "idle", 200);
     f.mod.hovered = "A"; f.mod.napMenu = "A"; f.render(); f.flush();
@@ -2310,7 +2320,7 @@ for (const blocked of ["agent", "sub-agent"]) {
     if (blocked === "agent") f.rows[0] = { ...a, status: "blocked" };
     else f.terms.push({ address: "kid", parent: "A", status: "blocked", state: "live" });
     await f.command("astra-inbox.custom-snooze:A:9000");
-    assert.deepEqual([f.labelled, f.calls, f.mod.notice ?? null], [[], [], null]);
+    assert.deepEqual([f.labelled, f.calls, f.state["astra.notice"] ?? null], [[], [], null]);
   });
 
   test(`tab-bar Custom Snooze refuses a newly blocked ${blocked}`, { skip: !fs.existsSync(path.join(__dirname, "../astra-tabs/main.js")) }, async () => {
@@ -2422,7 +2432,7 @@ test("a Settle the core refuses takes its Undo notice back", async () => {
   await new Promise(setImmediate);
   f.render(1100);
   assert.equal(f.terms[0].labels.settled, undefined, "the core refused the label");
-  assert.notEqual(f.mod.notice?.live, true, "so nothing says it was settled");
+  assert.notEqual(f.state["astra.notice"]?.live, true, "so nothing says it was settled");
   assert.deepEqual(f.active(), ["A"], "the card stays active");
 });
 
@@ -2554,7 +2564,7 @@ test("the pin button unpins without opening or dragging, and Undo puts the pin b
   assert.deepEqual(bubble, ["stopped", "stopped"]);
   assert.equal(f.mod.drag ?? null, null);
   assert.deepEqual(f.pins, ["C", "B"]);
-  f.mod.undo(f.cx);
+  f.undo();
   assert.deepEqual(f.pins, ["C", "A", "B"]);
   assert.deepEqual([f.labelled, f.calls], [[], []]);
 });
@@ -2676,66 +2686,11 @@ test("Inbox scroll containers keep vertical padding as child spacers so an un-ov
   assert.equal(results.items.at(-1).key, "inbox-search-bottom-pad");
 });
 
-test("standalone Undo notice omits its summary whole when short of room and brings it back when room or text fits", () => {
-  const f = fixture(), a = f.add("A", "idle", 300);
-  f.add("B", "idle", 200);
-  const zoom = 2;
-  f.context.settings = () => ({ zoom });
-  f.context.keys = () => [{ action: "astra-tabs.undo", keys: "cmd-shift-z" }];
-  a.focused = true;
-  f.render();
-  f.mod.remember("Unpinned", 12, () => {}, f.cx);
-  f.render(1016);
-  const note = () => find(f.tree, `undo-notice-${f.mod.notice.gen}`);
-
-  // Unmeasured summary defaults to shown without truncation.
-  assert.deepEqual(texts(note()), ["Unpinned 12 agents,", "⇧⌘Z to undo"]);
-  assert.equal("truncate" in find(note(), "undo-notice-summary").style, false, "summary never truncates");
-
-  // Outer width 200 -> inner 180 (minus px(10) * 2). 80 + 4 + 70 = 154 <= 180.5 -> fits whole.
-  f.event(note().key, "on_size_change", { width: 200 * zoom });
-  f.event("undo-summary-measure-Unpinned 12 agents,", "on_size_change", { width: 80 * zoom });
-  f.event("undo-notice-undo", "on_size_change", { width: 70 * zoom });
-  f.render(1016);
-  assert.deepEqual(texts(note()), ["Unpinned 12 agents,", "⇧⌘Z to undo"]);
-  assert.equal("truncate" in find(note(), "undo-notice-summary").style, false);
-
-  // Unchanged measurements do not notify.
-  f.notified = false;
-  f.event(note().key, "on_size_change", { width: 200 * zoom });
-  f.event("undo-summary-measure-Unpinned 12 agents,", "on_size_change", { width: 80 * zoom });
-  f.event("undo-notice-undo", "on_size_change", { width: 70 * zoom });
-  assert.equal(f.notified, false, "unchanged widths do not notify");
-
-  // Outer width 160 -> inner 140. 80 + 4 + 70 = 154 > 140.5 -> summary hidden whole, Undo stays.
-  f.event(note().key, "on_size_change", { width: 160 * zoom });
-  f.render(1016);
-  assert.equal(find(note(), "undo-notice-summary"), null, "summary is hidden whole when inner width is too narrow");
-  assert.deepEqual(texts(note()), ["⇧⌘Z to undo"]);
-  assert.deepEqual(find(note(), "undo-notice-undo").style.accessibility_label, ["Undo: Unpinned 12 agents"]);
-
-  // Widening back to outer 180 (inner 160 >= 154) brings the summary back whole.
-  f.event(note().key, "on_size_change", { width: 180 * zoom });
-  f.render(1016);
-  assert.deepEqual(texts(note()), ["Unpinned 12 agents,", "⇧⌘Z to undo"]);
-
-  // Narrow again (outer 150 -> inner 130): a shorter summary (50 + 4 + 70 = 124 <= 130.5) fits and shows.
-  f.event(note().key, "on_size_change", { width: 150 * zoom });
-  f.render(1016);
-  assert.deepEqual(texts(note()), ["⇧⌘Z to undo"]);
-  f.mod.remember("Settled", 1, () => {}, f.cx);
-  f.render(1032);
-  f.event("undo-summary-measure-Settled 1 agent,", "on_size_change", { width: 50 * zoom });
-  f.render(1032);
-  assert.deepEqual(texts(note()), ["Settled 1 agent,", "⇧⌘Z to undo"]);
-  assert.equal("truncate" in find(note(), "undo-notice-summary").style, false);
-});
-
 test("1000ms timer skips compute in Lists mode, clears agentOrder, and gates clockAt notify on visibility", () => {
   const f = fixture();
   f.add("A", "working", 1000);
   f.mod.workOpen = true;
-  f.context.props = () => ({ home: "astra-tabs.home" });
+ 
   f.render(1000);
   assert.ok(f.mod.agentOrder !== null);
 
@@ -2790,11 +2745,11 @@ test("60000ms timer only calls cx.notify() when Inbox is visible", () => {
   assert.equal(tick60s(), true, "Inbox visible: notifies");
 });
 
-test("layout Inbox delegates failed/turned snooze clearing to astra-tabs and only clears woke-on-view; standalone keeps all", () => {
-  // Layout mode (props().home is set): failed and turned do NOT trigger setLabelDue in astra-inbox; woke-on-view still clears.
+test("the Inbox clears a snooze only when the person looks at the agent that woke; astra-tabs handles a failure and new work", () => {
+  // A failure and new work do NOT clear a snooze here (astra-tabs does); woke-on-view still clears.
   {
     const f = fixture(), a = f.add("A", "idle", 100), b = f.add("B", "idle", 100), c = f.add("C", "idle", 100);
-    f.context.props = () => ({ home: "astra-tabs.home" });
+   
     f.label("A", "snoozed", "9000");
     f.label("B", "snoozed", "9000");
     f.label("C", "snoozed", "2000");
@@ -2807,17 +2762,6 @@ test("layout Inbox delegates failed/turned snooze clearing to astra-tabs and onl
     b.focused = false; c.focused = true;
     f.render(2001); f.flush();
     assert.deepEqual(f.labelled, ["label C snoozed="], "layout Inbox still clears woke-on-view");
-  }
-  // Standalone mode (no props().home): keeps failed/turned/woke clearing.
-  {
-    const f = fixture(), a = f.add("A", "idle", 100), b = f.add("B", "idle", 100);
-    f.label("A", "snoozed", "9000");
-    f.label("B", "snoozed", "9000");
-    f.render(1000);
-    f.terms[0].status = "error";
-    b.focused = true; b.status = "working";
-    f.render(1500); f.flush();
-    assert.deepEqual(f.labelled, ["label A snoozed=", "label B snoozed="], "standalone Inbox still clears failed and turned snoozes");
   }
 });
 

@@ -4,7 +4,7 @@
 import { View, div, svg } from "gpui-kit";
 import { foldArrow, planMotion, flying, leavingRows } from "./motion.js";
 import { v_flex, h_flex } from "gpui-base";
-import { checking, spaces, machines, panes, focused, run, openOverlay, exec, hc, theme, shared, setShared, watchFolder, window, props, layout, nextCommand } from "herdr";
+import { checking, spaces, machines, panes, focused, run, openOverlay, exec, hc, theme, shared, setShared, watchFolder, window, layout, nextCommand } from "herdr";
 import { projectMark, monogramColor } from "./project.js";
 import { newSpaceButton } from "./new-space.js";
 import { repoFacts } from "./repos.js";
@@ -19,9 +19,11 @@ import { button, radiusOf } from "./button.js";
 import { alpha } from "./color.js";
 import { prepareSpace } from "./space-arrival.js";
 
+// The layout's New menu: the one that asks which machine a new space goes on.
+const NEW_MENU = "astra-new-menu";
+
 // T3's project row, and its list's 1px between items (gap-px). A drag's math goes by the pitch.
 const ROW = 32, STACK = 1, PITCH = ROW + STACK;
-// Docked alone there's no Inbox to be behind.
 const listInView = (root = layout()) => {
   const { rail, stack } = sidebarParts(root);
   return stack?.active !== "inbox" && !rail?.hidden;
@@ -451,8 +453,8 @@ export default class Spaces extends View {
         .child(div().text_color(t.muted).child("Spaces"))
         // The same two as Inbox's top row, so switching modes moves nothing.
         .child(h_flex().flex_none().items_center()
-          .child(tool("space-new", "New space", "folder-plus", newSpaceButton(props()?.newMenu, sp)))
-          .child(tool("space-new-tab", "New tab in…", "square-pen", { closed: closedKey(props()?.newMenu ?? "new-menu"), onOpen: () => run("mod.open", { name: props()?.newMenu ?? "new-menu" }) }))))
+          .child(tool("space-new", "New space", "folder-plus", newSpaceButton(sp)))
+          .child(tool("space-new-tab", "New tab in…", "square-pen", { closed: closedKey(NEW_MENU), onOpen: () => run("mod.open", { name: NEW_MENU }) }))))
       .child(v_flex().id("space-list").flex_1().min_h(0).overflow_y_scroll()
         .on_mouse_move((e, cx) => this.dragTo(e, cx))
         // Released anywhere in the list, it lands where the gap is.

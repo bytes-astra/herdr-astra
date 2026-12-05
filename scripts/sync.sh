@@ -1,11 +1,8 @@
 #!/bin/sh
-# After editing this repo: copy astra-inbox and astra-actions to their standalone repos, then update the local Herdr App (update.sh).
+# After editing this repo: copy shared/ into the mods that use it, then update the local Herdr App (update.sh).
 # Real copies, not symlinks: Herdr App doesn't load a mod's own SVGs through a symlink.
 set -eu
 src=$(cd "$(dirname "$0")/.." && pwd)
-inbox=${ASTRA_INBOX:-$src/../astra-inbox}
-actions=${ASTRA_ACTIONS:-$src/../astra-actions}
-gen="--exclude gpui-kit.d.ts --exclude jsconfig.json"
 
 # shared/ holds one source for what several mods use; a mod can't import outside its folder, so each gets a copy.
 share() { f=$1; shift; for d; do cp "$src/shared/$f.js" "$src/$d/"; done; }
@@ -54,7 +51,7 @@ share trigger mods/astra-actions mods/astra-chrome mods/astra-pane mods/astra-ta
 share popup-menu mods/astra-menu mods/astra-files mods/astra-actions
 share titlebar mods/astra-chrome mods/astra-actions
 share palette mods/astra-home mods/astra-chrome mods/astra-new-menu mods/astra-picker
-# The checks' fake elements and loader, beside each mod's checks: a standalone repo has no shared/.
+# The checks' fake elements and loader, beside each mod's checks: a mod can't import from outside its folder.
 share check-kit mods/astra-actions mods/astra-chrome mods/astra-files mods/astra-inbox mods/astra-new-menu mods/astra-pane mods/astra-picker mods/astra-spaces mods/astra-tabs
 # The file tree's icons (pierre-icons.js's, scripts/vendor-files-icons.ts makes them; a folder's two): each mod draws only its own.
 for d in mods/astra-files mods/astra-chrome; do rsync -a --delete "$src/shared/icons/pierre/" "$src/$d/icons/pierre/"; done
@@ -69,9 +66,4 @@ for d in mods/astra-files extras/mods/asciicn-wallpaper; do mkdir -p "$src/$d/ic
 # Open in's app artwork, the ones Details uses, copied into Files' own folder.
 for icon in finder vscode vscodium cursor zed app-window; do cp "$src/mods/astra-actions/icons/$icon.svg" "$src/mods/astra-files/icons/$icon.svg"; done
 
-# mod.json stays per repo: here the layout places it ("none"), alone it docks left.
-rsync -a --delete $gen --exclude mod.json "$src/mods/astra-inbox/" "$inbox/mods/astra-inbox/"
-rsync -a --delete $gen "$src/mods/astra-actions/" "$actions/mods/astra-actions/"
-# Their jsconfig.json (each person's own, never copied) includes these, and no mod folder ships them.
-for r in "$inbox" "$actions"; do mkdir -p "$r/types"; cp "$src"/types/*.d.ts "$r/types/"; done
 "$src/scripts/update.sh"

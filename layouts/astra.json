@@ -33,10 +33,7 @@
                   "id": "spaces",
                   "type": "block",
                   "content": {
-                    "mod": "astra-spaces",
-                    "props": {
-                      "newMenu": "astra-new-menu"
-                    }
+                    "mod": "astra-spaces"
                   },
                   "size": {
                     "weight": 1
@@ -62,10 +59,7 @@
               "content": {
                 "mod": "astra-inbox",
                 "props": {
-                  "newMenu": "astra-new-menu",
-                      "glass": true,
-                  "home": "astra-tabs.home",
-                  "menu": "astra-menu"
+                  "glass": true
                 }
               }
             }

@@ -5,7 +5,7 @@ import { View } from "gpui-kit";
 import { v_flex, InputState, ScrollHandle } from "gpui-base";
 import { agents, terminals, panes, spaces, focused, theme, shared, setShared, setAgentOrder, props, nextCommand, settings, layout, window } from "herdr";
 import { modStatus, programOf } from "./name.js";
-import { descendants, ownStatus, stillSettled, terminalByAddress } from "./tree.js";
+import { ownStatus, stillSettled, terminalByAddress } from "./tree.js";
 import { inboxFacts } from "./facts.js";
 import { inboxWorktrees } from "./worktree.js";
 import { stopsInit, stopsEnd, focusRoot, enter } from "./focus.js";
@@ -19,7 +19,7 @@ import { inboxRowView } from "./row-view.js";
 import { inboxList, searchList } from "./list-view.js";
 import { sidebarParts } from "./sidebar.js";
 import { KEY, readLocal } from "./store.js";
-import { rememberNotice, forgetNotice, undoNotice } from "./notice.js";
+import { rememberNotice } from "./notice.js";
 import { prunePins } from "./pins.js";
 import { writeLabel } from "./labels.js";
 
@@ -99,25 +99,19 @@ export default class Inbox extends View {
     // Render says when again each time, so a list hidden meanwhile draws nothing.
     cx.timer.every(1000, (cx) => {
       const parts = sidebarParts(layout()), inboxMode = parts.stack?.active !== "lists";
-      if (props()?.home) {
-        if (inboxMode) this.compute(cx, true, parts);
-        else this.agentOrder = null;
-      }
+      if (inboxMode) this.compute(cx, true, parts);
+      else this.agentOrder = null;
       if (this.clockAt <= Date.now() && inboxVisible(parts)) { this.clockAt = Infinity; cx.notify(); }
     });
     // The cards' times (5m, 2h) move on by the minute, as T3's do.
     cx.timer.every(60000, (cx) => {
       if (inboxVisible()) cx.notify();
     });
-    // `astra-inbox.settle`: the settle key standalone (keys.json); the layout binds `astra-tabs.settle`, which the tab bar handles even when hidden.
     // `astra-inbox.custom-snooze:<address>:<wake ms>`: the Custom dialog, a copy of this mod with no loop of its own.
-    // `astra-inbox.undo`: the undo notice's Undo, when the sidebar footer (astra-chrome) shows it.
     cx.spawn(async (cx) => {
       for (;;) {
         const command = await nextCommand();
-        if (command === "settle") this.settleKey(cx);
-        else if (command.startsWith("custom-snooze:")) this.customSnooze(command.slice("custom-snooze:".length), cx);
-        else if (command === "undo") await this.undo(cx);
+        if (command.startsWith("custom-snooze:")) this.customSnooze(command.slice("custom-snooze:".length), cx);
         // pane.go onto this list (mod.json's "focusable"): the keyboard starts at Search.
         else if (command === "focus") {
           const previous = /** @type {any} */ (this).fs.last;
@@ -216,10 +210,6 @@ export default class Inbox extends View {
     inboxActions(this, base).go(result.a);
   }
 
-  settleKey(cx) {
-    inboxActions(this, this.compute(cx)).settleInView(cx);
-  }
-
   customSnooze(answer, cx) {
     inboxActions(this, this.compute(cx)).customSnooze(answer, cx);
   }
@@ -263,28 +253,24 @@ export default class Inbox extends View {
     this.setLabel(key, addr, value, cx);
   }
 
-  get notice() { return shared(KEY.notice); }
   remember(action, count, undo, cx) { return rememberNotice(action, count, undo, cx); }
-  forget(cx) { forgetNotice(cx); }
-  undo(cx) { return undoNotice(cx); }
 
   compute(cx, publish = true, parts = sidebarParts(layout())) {
     const now = Date.now();
     const runs = agents(), all = terminals(), ps = panes(), sp = spaces(), f = focused();
-    // `pane:<id>` is a mod card's address, in astra-inbox.rows too. Docked alone, keep the original one-card-per-agentless-tab rule.
-    // Home's mod is no one's work, whatever it reports (docs/adr/0005).
-    const homeSpace = shared(KEY.home), withHome = props()?.home, modPanes = new Map();
+    // `pane:<id>` is a mod card's address, in astra-inbox.rows too. Home's mod is no one's work, whatever it reports (docs/adr/0005).
+    const homeSpace = shared(KEY.home), modPanes = new Map();
     for (const p of ps) if (p.mod) { const xs = modPanes.get(p.tab); if (xs) xs.push(p); else modPanes.set(p.tab, [p]); }
     const every = [...runs, ...sp.filter((s) => s.id !== homeSpace).flatMap((s) => s.tabs.flatMap((c) => {
       const cards = (modPanes.get(c.id) ?? []).filter((x) => programOf(x)?.inbox);
-      return (withHome ? cards : runs.some(a => a.tab === c.id) ? [] : cards.slice(0, 1)).map(p => ({ ...p,
+      return cards.map(p => ({ ...p,
         address: `pane:${p.pane}`, status: modStatus(p) ?? "idle", focused: p.pane === f?.pane,
         space: s.id, space_name: s.name, program: { name: p.title, ...programOf(p) } }));
     }))];
     const inView = inboxInView(every, all, f);
     // As T3's route reveal: an agent brought into view from elsewhere (a key, the picker, its pane) that the space
     // filter hides widens the filter to every space, kept. Not on the first draw, and a filter you pick isn't undone.
-    // Only while the Inbox is the mode (or docked alone): moving about in Lists isn't bringing a card into view.
+    // Only while the Inbox is the mode: moving about in Lists isn't bringing a card into view.
     const sidebar = parts, { stack } = sidebar, inboxMode = !stack || stack.active === "inbox", active = window()?.active;
     const routeChanged = this.inView !== undefined && inView !== this.inView;
     const searching = Boolean(this.inline.query), visible = revealVisible(sidebar, active);
@@ -318,19 +304,15 @@ export default class Inbox extends View {
       const label = this.pending.settled[a.address] ?? term.get(a.address)?.labels?.settled;
       if (label && !stillSettled({ labels: { settled: label }, turn: term.get(a.address)?.turn }, ownStatus(a.status, a.address, all), kids.get(a.address))) this.setLabelDue("settled", a.address, "", cx);
     }
-    // Pins are shared across Inbox and Agents; pruning here covers default Inbox mode and standalone astra-inbox too.
+    // Pins are shared across Inbox and Agents; pruning here covers the Inbox mode and the Lists one.
     const pins = prunePins(all);
     const wake = (a, cx) => this.setLabel("snoozed", a.address, "", cx);
-    // A snooze ends on a failure in its tree (a program's error doesn't stay said), a new turn in view (the person gave
-    // it work), or, with the Inbox selected (docs/adr/0002), being looked at once it has woken. In the layout, astra-tabs handles
-    // failure and new-turn clearing (ADR 0002 & 0003); here only woke-on-view runs, and standalone keeps all three.
-    const failed = (a) => term.get(a.address)?.status === "error" || descendants(all, a.address).some((k) => k.status === "error");
+    // A snooze ends when the Inbox is selected (docs/adr/0002) and the person looks at the agent once it has woken.
+    // astra-tabs handles a failure and new work (ADR 0002 & 0003).
     for (const a of every) {
       const until = napUntil(a);
       if (!until) continue;
-      const woke = inboxMode && active && viewing(a) && until <= now;
-      const turned = !withHome && active && viewing(a) && running(a) && ["idle", "done"].includes(this.changed[a.address]?.s);
-      if (woke || (!withHome && (failed(a) || turned))) this.setLabelDue("snoozed", a.address, "", cx);
+      if (inboxMode && active && viewing(a) && until <= now) this.setLabelDue("snoozed", a.address, "", cx);
     }
     const tabs = new Map(sp.flatMap((s) => s.tabs.map((c) => [c.id, c])));
     this.track(every.map((a) => ({
