@@ -41,6 +41,9 @@ function sessionIcon(agent, foreground) {
     : image(path).w(16).h(16);
 }
 
+// A folder is a project's name, so a shared screen says only that it is one.
+const shownFolder = (folder) => (folder ? maskText(shortFolder(folder), "dir") : "");
+
 function shortFolder(folder) {
   const h = home();
   if (!folder) return "";
@@ -164,7 +167,7 @@ export default class NewMenu extends View {
     }
     const entry = item.space ?? item.project;
     const folder = entry && !entry.machine ? (item.space ? placeOf(item.space, panes()) : item.project?.folder) : null;
-    const warn = (f) => notify({ title: "Folder not found", body: `${shortFolder(f)} no longer exists on this computer.`, level: "warning" });
+    const warn = (f) => notify({ title: "Folder not found", body: `${shownFolder(f)} no longer exists on this computer.`, level: "warning" });
     const openItem = () => {
       closeOverlay(props().overlay);
       const p = item.project;
@@ -464,7 +467,7 @@ export default class NewMenu extends View {
     const { session, messages, loading, error, confirming } = this.preview;
     return v_flex().id("session-preview").px(16).pb(8).gap(4).min_w(0)
       .child(div().truncate().font_medium().text_color(t.foreground).child(session.title))
-      .child(div().truncate().text_size(12).text_color(t.dim).child(shortFolder(session.folder)))
+      .child(div().truncate().text_size(12).text_color(t.dim).child(shownFolder(session.folder)))
       .children(messages.map(({ role, text }) => div().when(!this.surface, el => el.truncate()).text_color(t.muted).child(`${role === "user" ? "You" : SESSION_LABELS[session.agent]}: ${text}`)))
       .when(!messages.length && !error, (el) => el.child(div().text_color(t.dim).child(loading ? "Loading preview…" : "No recent messages to preview.")))
       .when(Boolean(error), (el) => el.child(div().text_color(t.ansi1).child(error)))
@@ -481,9 +484,9 @@ export default class NewMenu extends View {
     const folder = space ? placeOf(space, ps) : project?.folder;
     const missing = Boolean(entry && !entry.machine && folder && this.missing.has(folder));
     // Another machine's folder is said whole: `~` here is this computer's home. An empty one on a live remote space is its home.
-    const sub = session ? `${SESSION_LABELS[session.agent]} · ${shortFolder(session.folder)}` : entry ? (entry.machine ? folder || "~" : shortFolder(folder)) : item.sub;
+    const sub = session ? `${SESSION_LABELS[session.agent]} · ${shownFolder(session.folder)}` : entry ? (entry.machine ? (folder ? maskText(folder, "dir") : "~") : shownFolder(folder)) : item.sub;
     const title = session?.title ?? entry?.name ?? item.name;
-    const shown = session || project ? title : maskText(title, space ? "space" : "machine");
+    const shown = session ? title : project ? maskText(title, "dir") : entry ? maskText(title, "space") : maskText(item.name, "machine");
     return h_flex().id(item.key).w_full().h(this.surface ? SURFACE_ROW : ROW).px(8).py(6).gap(8).rounded(4).items_center().flex_none()
       .role("button").accessibility_label(title)
       .when(on, el => el.bg(t.selected))
@@ -536,7 +539,7 @@ export default class NewMenu extends View {
               .child(div().font_medium().text_color(t.foreground).child(title))
               .child(h_flex().gap(6).items_center().text_color(t.dim)
                 .child(sessionIcon(session.agent, t.muted))
-                .child(div().min_w(0).truncate().child(`${SESSION_LABELS[session.agent]} · ${shortFolder(session.folder)}`)))
+                .child(div().min_w(0).truncate().child(`${SESSION_LABELS[session.agent]} · ${shownFolder(session.folder)}`)))
               .children((this.hoverMessages ?? []).slice(-4).map(({ role, text }) => div().min_w(0).truncate().text_color(t.muted).child(`${role === "user" ? "You" : SESSION_LABELS[session.agent]}: ${text}`)))
               .when(!(this.hoverMessages ?? []).length, el2 => el2.child(div().text_color(t.dim).child(this.hoverBusy ? "Loading…" : "No recent messages.")))))));
   }
