@@ -6,50 +6,71 @@ const vm = require("node:vm");
 const { strip } = require("./check-kit.js");
 
 const state = {};
-const src = strip(fs.readFileSync(path.join(__dirname, "mask.js"), "utf8"))
-  + "\nglobalThis.mask = { MASK_KEY, maskOn, setMask, maskLabel, maskText };";
+const src = ["store.js", "mask.js"].map((f) => strip(fs.readFileSync(path.join(__dirname, f), "utf8"))).join("\n")
+  + "\nglobalThis.mask = { KEY, maskOn, setMask, maskLabel, maskText };";
 const context = vm.createContext({ shared: (k) => state[k] ?? null, setShared: (k, v) => { state[k] = v; } });
 vm.runInContext(src, context);
-const { MASK_KEY, maskOn, setMask, maskLabel, maskText } = context.mask;
+const { KEY, maskOn, setMask, maskLabel, maskText } = context.mask;
+
+// The key is persisted, so its name is pinned here: renaming it drops what the person has saved.
+assert.equal(KEY.maskNames, "astra.maskNames");
 
 // The switch: off until it's set, and only a true turns it on.
-assert.equal(MASK_KEY, "astra.mask-names");
 assert.equal(maskOn(), false);
 setMask(true);
 assert.equal(maskOn(), true);
-assert.equal(state[MASK_KEY], true);
+assert.equal(state[KEY.maskNames], true);
 setMask("on");
 assert.equal(maskOn(), false, "only a true is on");
 setMask(false);
 assert.equal(maskOn(), false);
 
-// A placeholder is one of five fixed ones, and no run of the name survives in it: nothing of the length or the initials.
-const PLACEHOLDERS = ["space", "agent", "machine", "~/\u2026", "\u00b7"];
-const keeps = (masked, original) => {
+// A masked name leaves nothing of itself: the placeholder is one of five fixed ones, it isn't the name, and no stretch of
+// the name of two or more characters survives in it. A single letter may coincide; a fixed table can't avoid that.
+const PLACEHOLDERS = ["space", "agent", "machine", "~/…", "·"];
+// A directory's name is its last part: the path before it is what the placeholder stands for.
+const nameOf = (text) => (text.includes("/") ? text.split("/").filter(Boolean).at(-1) ?? text : text);
+const noTrace = (masked, original) => {
   assert.ok(PLACEHOLDERS.includes(masked), masked + ": a fixed placeholder");
-  for (let i = 0; i < original.length; i++)
-    for (let j = i + 2; j <= original.length; j++)
-      assert.equal(masked.includes(original.slice(i, j)), false, masked + ' keeps "' + original.slice(i, j) + '" of "' + original + '"');
+  assert.notEqual(masked, original, "the placeholder is not the name");
+  const name = nameOf(original);
+  for (let i = 0; i + 2 <= name.length; i++)
+    assert.equal(masked.includes(name.slice(i, i + 2)), false, masked + ' keeps "' + name.slice(i, i + 2) + '" of "' + original + '"');
 };
 
 assert.equal(maskLabel("herdr-astra"), "space");
-keeps(maskLabel("herdr-astra"), "herdr-astra");
-assert.equal(maskLabel("/Users/hugh/Projects/x"), "~/\u2026");
-keeps(maskLabel("/Users/hugh/Projects/x"), "/Users/hugh/Projects/x");
+noTrace(maskLabel("herdr-astra"), "herdr-astra");
+assert.equal(maskLabel("/Users/hugh/Projects/x"), "~/…");
+noTrace(maskLabel("/Users/hugh/Projects/x"), "/Users/hugh/Projects/x");
+assert.equal(maskLabel("~/Projects/x"), "~/…");
+noTrace(maskLabel("~/Projects/x"), "~/Projects/x");
 assert.equal(maskLabel("Claude", "agent"), "agent");
-keeps(maskLabel("Claude", "agent"), "Claude");
+noTrace(maskLabel("Claude", "agent"), "Claude");
 assert.equal(maskLabel("build-box", "machine"), "machine");
-keeps(maskLabel("build-box", "machine"), "build-box");
-assert.equal(maskLabel("anything else", "note"), "\u00b7");
-assert.equal(maskLabel("", "space"), "\u00b7", "no name, nothing to mask");
-assert.equal(maskLabel(null), "\u00b7");
+noTrace(maskLabel("build-box", "machine"), "build-box");
+assert.equal(maskLabel("anything else", "note"), "·");
+assert.equal(maskLabel("", "space"), "·", "no name, nothing to mask");
+assert.equal(maskLabel(null), "·");
+
+// A name that is a placeholder itself: masked to that word it would show the whole name, so it falls back to "·".
+assert.equal(maskLabel("space"), "·");
+assert.equal(maskLabel("agent", "agent"), "·");
+assert.equal(maskLabel("machine", "machine"), "·");
+assert.equal(maskLabel("~/…"), "·");
+for (const [name, kind] of [["space"], ["agent", "agent"], ["machine", "machine"], ["~/…"]])
+  noTrace(kind ? maskLabel(name, kind) : maskLabel(name), name);
+
+// A placeholder that echoes any stretch of the name is no mask at all.
+assert.equal(maskLabel("machine"), "·", '"space" would echo "ac" of "machine"');
+assert.equal(maskLabel("workspace"), "·", '"space" would echo "sp" of "workspace"');
 
 // The switch decides: on masks, off leaves the name as it was.
 setMask(true);
 assert.equal(maskText("herdr-astra"), "space");
-assert.equal(maskText("/Users/hugh/Projects/x"), "~/\u2026");
-assert.equal(maskText("herdr-astra", "agent"), "agent");
+assert.equal(maskText("/Users/hugh/Projects/x"), "~/…");
+assert.equal(maskText("agent", "agent"), "·");
 setMask(false);
 assert.equal(maskText("herdr-astra"), "herdr-astra");
 assert.equal(maskText("/Users/hugh/Projects/x"), "/Users/hugh/Projects/x");
-console.log("ok: the switch masks names and leaves nothing of them behind.");
+assert.equal(maskText("agent", "agent"), "agent");
+console.log("ok: the switch masks names, and a masked name leaves nothing of itself behind.");

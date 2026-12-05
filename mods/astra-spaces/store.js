@@ -5,7 +5,7 @@
 export const KEY = {
   // homeShown: the wallpaper's picture as Home shows it, for the Home row to draw its part (asciicn-wallpaper writes it).
   homeShown: "astra.homeShown",
-  settings: "astra.settings", pins: "astra.pins", notice: "astra.notice", focus: "astra.focus", spaceIcons: "astra.spaceIcons", agentOrder: "astra.agentOrder", panels: "astra.panels", projects: "astra.projects",
+  settings: "astra.settings", pins: "astra.pins", notice: "astra.notice", focus: "astra.focus", spaceIcons: "astra.spaceIcons", agentOrder: "astra.agentOrder", panels: "astra.panels", projects: "astra.projects", maskNames: "astra.maskNames",
   home: "astra-tabs.home", unsettled: "astra-tabs.unsettled", compact: "astra-tabs.compact", recent: "astra-tabs.recent",
   inboxRows: "astra-inbox.rows", agentsRows: "astra-agents.rows", actions: "astra-actions.actions", openTarget: "astra.openTarget", detailsItems: "astra-actions.detailsItems",
   markdown: "astra-files.markdown",
