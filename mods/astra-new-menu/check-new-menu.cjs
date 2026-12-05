@@ -58,7 +58,7 @@ const projects = `const { projectMark, placeOf, dormantProjects, forgetProject }
 ${["project.js", "projects.js"].map((file) => kit.strip(read(file))).join("\n")}
 return { projectMark, placeOf, dormantProjects, forgetProject };
 })();`;
-const src = ["color.js", "store.js", "list.js", "tip.js", "button.js", "focus.js", "palette.js", "new-space.js", "sessions.js", "main.js"]
+const src = ["color.js", "store.js", "mask.js", "list.js", "tip.js", "button.js", "focus.js", "palette.js", "new-space.js", "sessions.js", "main.js"]
   .map((file) => kit.strip(read(file))).join("\n").replace("export default class", "globalThis.Mod = class");
 vm.runInContext(projects + "\n" + src, context);
 const open = () => { const m = new context.Mod(); m.init({}, cx); m.render = m.render.bind(m, cx); return m; };
