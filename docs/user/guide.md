@@ -83,6 +83,7 @@ The layout's bindings live in the `layout:astra` section of `keys.json` and are 
 | `cmd-p` | `mod.open:astra-picker` | Go to any pane by its name or program, or back |
 | `cmd-shift-n` | `mod.open:astra-new-menu` | Opens New with its search focused, ready to type; the sidebar's New tab in… button opens the same popup |
 | `cmd-shift-r` / `ctrl-alt-r` | `astra-tabs.cleanup` | Clean up: close idle terminals, stop programs left behind |
+| `cmd-shift-m` | `astra-tabs.mask-names` | Hides every space, agent, folder and machine name for a screen share; the notice's Undo, the key again or a launch brings them back |
 | `cmd-]` / `cmd-[` | `astra-tabs.next` / `astra-tabs.prev` | The next or previous top-level agent, in the selected sidebar's order, stopping at either end, shown or hidden. Inbox walks the rows it draws (a folded shelf only its row in view); Lists walks folded groups too |
 | `cmd-w`, `ctrl-alt-shift-x` | `astra-tabs.close-tab` | Closes the tab, asking first if a program is running in it |
 | `cmd-shift-w`, `ctrl-alt-x` | `astra-tabs.close-pane` | Closes the pane, asking first if a program is running in it |

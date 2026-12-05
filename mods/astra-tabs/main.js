@@ -15,7 +15,7 @@ import { litProp } from "./list.js";
 import { sidebarParts, toggleLeft } from "./sidebar.js";
 import { navigation } from "./navigation.js";
 import { projectMark } from "./project.js";
-import { maskText } from "./mask.js";
+import { maskOn, setMask, maskText } from "./mask.js";
 import { KEY, closedKey } from "./store.js";
 import { rememberNotice, undoNotice } from "./notice.js";
 import { pinList, pin, unpin, putBack } from "./pins.js";
@@ -107,6 +107,8 @@ export default class Tabs extends View {
       }
     });
     if (part !== "keys") return;
+    // Shared state outlives a launch; a share's masking shouldn't.
+    if (maskOn()) setMask(false);
     this.releaseArrival = registerSpaceArrival(nav().arrive = (space) => {
       const source = spaces().find(s => s.active)?.id, pending = this.panelPending;
       this.fitRow(window(), space === shared(KEY.home), Boolean(pending));
@@ -139,6 +141,7 @@ export default class Tabs extends View {
         else if (command.startsWith("snooze:")) await this.snooze(command.slice("snooze:".length), cx);
         else if (command.startsWith("unread:")) await this.unread(command.slice("unread:".length));
         else if (command === "undo") await this.undo(cx);
+        else if (command === "mask-names") this.maskNames(cx);
         else await this.navigation.handle(command, cx);
       }
     });
@@ -235,6 +238,13 @@ export default class Tabs extends View {
 
   async undo(cx) {
     await undoNotice(cx);
+  }
+
+  // ⌘⇧M for a screen share: the notice says which way the names went, and Undo turns them back.
+  maskNames(cx) {
+    const on = !maskOn();
+    setMask(on);
+    rememberNotice(on ? "Names hidden" : "Names shown", 1, () => { setMask(!on); }, cx);
   }
 
   // Each tab's width: its whole name while the room allows, else the longest names give way first.

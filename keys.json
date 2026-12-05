@@ -11,6 +11,7 @@
     "cmd-shift-n": "mod.open:astra-new-menu",
     "cmd-shift-r": "astra-tabs.cleanup",
     "ctrl-alt-r": "astra-tabs.cleanup",
+    "cmd-shift-m": "astra-tabs.mask-names",
     "cmd-]": "astra-tabs.next",
     "cmd-[": "astra-tabs.prev",
     "cmd-w": "astra-tabs.close-tab",

@@ -4,6 +4,8 @@ English · [中文](CHANGELOG.zh-CN.md)
 
 ## 2026-12-05
 
+- `⌘⇧M` (`Super+Shift+M` off macOS) hides every space, agent, folder and machine name for a screen share, and pressing it again brings them back; the Undo notice says which way it went, and a launch starts with the names showing.
+
 - The Inbox and Actions are no longer published on their own: they live in this layout, and the branches that only made sense when a mod stood alone (its own Settle and Undo commands, its own Home, its own menus, its own undo notice) are gone. The Settle key belongs to the tab bar, the Undo notice belongs to the sidebar footer, and putting the agent in view away lands on Home.
 
 - Resume recognises a session opened from here even when its terminal recorded a full program path or a wrapper, and focuses that terminal instead of opening a second one.

@@ -83,6 +83,7 @@ Insert 拒绝包含控制字符的路径；可改用 Copy path。
 | `cmd-p` | `mod.open:astra-picker` | 按名字或程序跳到任一窗格，或回到上一处 |
 | `cmd-shift-n` | `mod.open:astra-new-menu` | 打开 New 并聚焦搜索框，可直接输入；侧栏的 New tab in… 按钮打开同一个弹窗 |
 | `cmd-shift-r`／`ctrl-alt-r` | `astra-tabs.cleanup` | Clean up：关掉闲置终端，停掉被落下的程序 |
+| `cmd-shift-m` | `astra-tabs.mask-names` | 屏幕分享时把 space、agent、目录和机器的名字都换成占位；通知里的 Undo、再按一次或重新启动都能恢复 |
 | `cmd-]` / `cmd-[` | `astra-tabs.next` / `astra-tabs.prev` | 下一个或上一个顶层 agent，按选中侧栏的顺序走，到两端停住，显示或隐藏都一样。Inbox 走它画出来的行（折叠的 shelf 只算当前查看的那一行）；Lists 也走折叠的组 |
 | `cmd-w`、`ctrl-alt-shift-x` | `astra-tabs.close-tab` | 关闭标签，里面有程序在运行时先确认 |
 | `cmd-shift-w`、`ctrl-alt-x` | `astra-tabs.close-pane` | 关闭窗格，里面有程序在运行时先确认 |

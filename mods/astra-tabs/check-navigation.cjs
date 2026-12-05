@@ -495,6 +495,25 @@ async function checkCleanupDispatch() {
   assert.equal(f.calls[0]?.[0], "tab.close", "the keys block dispatches the confirmation too");
 }
 
+// The mask key hides the names for a screen share: the key flips them, the notice says which way it went, and a launch starts
+// with them showing, since shared state outlives a restart.
+async function checkMaskKey() {
+  const f = fixture(), send = keysBlock(f), on = () => f.state["astra.maskNames"] === true;
+  await send("mask-names");
+  assert.equal(on(), true, "the key hides the names");
+  assert.equal(f.state["astra.notice"]?.action, "Names hidden", "the notice says they're hidden now");
+  await send("mask-names");
+  assert.equal(on(), false, "the key brings them back");
+  assert.equal(f.state["astra.notice"]?.action, "Names shown", "the notice says they're back");
+  await send("mask-names");
+  await send("undo");
+  assert.equal(on(), false, "Undo turns it back");
+  const launch = fixture();
+  launch.state["astra.maskNames"] = true;
+  keysBlock(launch);
+  assert.equal(launch.state["astra.maskNames"], false, "a launch starts with the names showing");
+}
+
 // An agent's menu acts on the agent it names (specs/tab-bar.md). At Home every agent is in the background: its Settle and
 // Snooze still happen, nothing moves, and Undo jumps only to an agent that was in view when it was put away.
 async function checkMenuAtHome() {
@@ -1820,7 +1839,7 @@ async function checkPruningAndLinearScans() {
 }
 
 (async () => {
-  const additions = { bookmarks: checkBookmarks, cleanup: checkCleanup, dispatch: checkCleanupDispatch, menu: checkMenuAtHome, settleKey: checkSettleKeyOnSubAgent, unread: checkUnread, details: checkDetailsKey, missingFolder: checkNewTabMissingFolder, pruningAndLinear: checkPruningAndLinearScans };
+  const additions = { bookmarks: checkBookmarks, cleanup: checkCleanup, dispatch: checkCleanupDispatch, maskKey: checkMaskKey, menu: checkMenuAtHome, settleKey: checkSettleKeyOnSubAgent, unread: checkUnread, details: checkDetailsKey, missingFolder: checkNewTabMissingFolder, pruningAndLinear: checkPruningAndLinearScans };
   if (process.argv[2]) { await additions[process.argv[2]](); return; }
   for (const verify of Object.values(additions)) await verify();
   await check();

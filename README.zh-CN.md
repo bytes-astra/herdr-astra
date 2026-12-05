@@ -63,6 +63,7 @@ git clone --depth 1 https://github.com/bytes-astra/herdr-astra && herdr-astra/sc
 | `cmd-]` / `cmd-[` | 按侧栏的顺序到下一个或上一个 agent |
 | `cmd-p` | 跳到任一窗格 |
 | `cmd-shift-r`／`ctrl-alt-r` | 打开 Clean up |
+| `cmd-shift-m` | 屏幕分享时把名字藏起来，再按一次恢复 |
 | `cmd-shift-h` | 回到 Home |
 | `cmd-shift-,` | 布局的设置 |
 | `cmd-alt-b` | 打开或关闭 space 面板，停在上次的页面 |

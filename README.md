@@ -63,6 +63,7 @@ Dragging, sweeping across rows, pins and the rest: [Everyday use](docs/user/guid
 | `cmd-]` / `cmd-[` | Next or previous agent, in the sidebar's order |
 | `cmd-p` | Go to any pane |
 | `cmd-shift-r` / `ctrl-alt-r` | Open Clean up |
+| `cmd-shift-m` | Hide the names for a screen share, and bring them back |
 | `cmd-shift-h` | Go Home |
 | `cmd-shift-,` | The layout's settings |
 | `cmd-alt-b` | Show or hide the space panel, on the page last shown |
