@@ -60,6 +60,18 @@ async function check() {
     const f = fixture((...a) => answer(...a));
     f.facts.forPlace(null, "/work/a");
     await f.settle();
+    assert.deepEqual(plain(f.facts.forPlace(null, "/work/a")), { ahead: 2, behind: 1 }, "a repository with a difference");
+    answer = () => ({ code: 128, stdout: "", stderr: "fatal: not a git repository (or any of the parent directories): .git" });
+    f.at(1000000 + 61000);
+    f.facts.forPlace(null, "/work/a");
+    await f.settle();
+    assert.equal(f.facts.forPlace(null, "/work/a"), null, "a folder that is no longer a repository has no difference to show, not the last one");
+  }
+  {
+    let answer = () => ({ code: 0, stdout: "2\t1\n", stderr: "" });
+    const f = fixture((...a) => answer(...a));
+    f.facts.forPlace(null, "/work/a");
+    await f.settle();
     assert.deepEqual(plain(f.facts.forPlace(null, "/work/a")), { ahead: 2, behind: 1 });
     for (const [i, bad] of [
       () => ({ code: 128, stdout: "", stderr: "fatal: unsafe repository" }),
@@ -129,6 +141,23 @@ async function check() {
     await f.settle();
     assert.equal(told, true, "a new answer is announced as soon as it lands");
     assert.deepEqual(plain(f.facts.forPlace(null, "/work/a")), { ahead: 2, behind: 2 }, "and it is the new one");
+  }
+  {
+    let stdout = "1\t1\n";
+    const f = fixture(() => ({ code: 0, stdout, stderr: "" }));
+    f.facts.forPlace(null, "/work/a");
+    await f.settle();
+    f.facts.forPlace(null, "/work/a");
+    let told = false;
+    f.facts.settled(null, "/work/a").then(() => { told = true; });
+    await f.settle();
+    assert.equal(told, false, "a caller that has read the answer waits for the next read");
+    stdout = "2\t2\n";
+    f.facts.invalidate(null, "/work/a");
+    f.facts.forPlace(null, "/work/a");
+    await f.settle();
+    assert.equal(told, true, "and it is told when that read is done");
+    assert.deepEqual(plain(f.facts.forPlace(null, "/work/a")), { ahead: 2, behind: 2 }, "the new answer is there");
   }
   console.log("ok: a place's distance from its upstream, its cache, and what a failure keeps.");
 }
