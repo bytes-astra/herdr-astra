@@ -369,6 +369,10 @@ async function branchCases() {
     assert.equal(name.style.min_w, 0, "a long branch name shrinks instead of pushing the path away");
     assert.ok("truncate" in name.style, "and is cut short");
     assert.deepEqual(gitCalls.map((c) => c[2]), [{ cwd: "/home/me/project", on: "vps" }], "asked of the machine the pane's space is on");
+    // The arrows keep the colours the sidebar gives them: up green, down red.
+    const colourOf = (id) => find(head.render(), id).items.map((c) => c.style?.text_color).find(Boolean);
+    assert.equal(colourOf("ph-ahead-p2"), "#55ff55", "the ahead arrow is green");
+    assert.equal(colourOf("ph-behind-p2"), "#ff5555", "the behind arrow is red");
     // The arrows say how many, in the sidebar's words.
     find(head.render(), "ph-ahead-p2").handlers.on_hover(true, cx);
     find(head.render(), "tip-over-ph-ahead-p2").handlers.on_hover(true, cx);
