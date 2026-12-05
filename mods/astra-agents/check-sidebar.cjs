@@ -50,7 +50,11 @@ function load() {
   const context = vm.createContext({ ...env });
   vm.runInContext(src, context, { filename: "astra-agents/main.js" });
   const mod = new context.Mod();
-  mod.init({}, cx);
+  // Each list counts its own notices: another's answer landing here is not this list's news.
+  let told = 0;
+  mod.cx = { ...cx, notify() { told++; } };
+  mod.told = () => told;
+  mod.init({}, mod.cx);
   return mod;
 }
 
@@ -67,31 +71,31 @@ function fixture(cwd) {
 async function check() {
   const mod = fixture("/work/one");
   session = { code: 0, stdout: transcript("/work/one"), stderr: "" };
-  mod.render(cx);
+  mod.render(mod.cx);
   await new Promise(setImmediate);
-  const tree = mod.render(cx);
+  const tree = mod.render(mod.cx);
   assert.ok(strings(tree).includes("3.5k"), "the row says how much context the agent has used");
   find(tree, "context-t1").handlers.on_hover(true, cx);
   find(tree, "tip-over-context-t1").handlers.on_hover(true, cx);
   later();
-  assert.ok(strings(find(mod.render(cx), "tip-context-t1")).includes("Context used by this agent (from its session file)"), "the readout says where its number comes from");
+  assert.ok(strings(find(mod.render(mod.cx), "tip-context-t1")).includes("Context used by this agent (from its session file)"), "the readout says where its number comes from");
   // A row whose agent has no session file says nothing: the readout is not drawn at all, a zero neither.
   const bare = fixture("/work/two");
   session = { code: 0, stdout: "", stderr: "" };
-  bare.render(cx);
+  bare.render(bare.cx);
   await new Promise(setImmediate);
-  const quiet = bare.render(cx);
+  const quiet = bare.render(bare.cx);
   assert.equal(find(quiet, "context-t1"), null, "no readout without a session file");
   assert.ok(!strings(quiet).includes("3.5k"), "and no number either");
   // One answer, one redraw: however many frames asked for it, the answer is told once.
   const again = fixture("/work/three");
-  const drawn = again.render(cx);
+  const drawn = again.render(again.cx);
   find(drawn, "ag-t1").handlers.on_hover(true, cx);
-  again.render(cx);
-  again.render(cx);
-  const before = notifies;
+  again.render(again.cx);
+  again.render(again.cx);
+  const before = again.told();
   await new Promise(setImmediate);
-  assert.equal(notifies - before, 1, "the answer is told once, however many frames asked for it");
+  assert.equal(again.told() - before, 1, "the answer is told once, however many frames asked for it");
 
   console.log("ok: the Agents rows say how much context each agent has used.");
 }

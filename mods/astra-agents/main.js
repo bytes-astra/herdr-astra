@@ -254,7 +254,7 @@ export default class Agents extends View {
     if (props()?.sortMenu) return this.sortMenu(t);
     const data = this.compute();
     const { sort, list } = data;
-    const entries = agentEntries(this, t, data);
+    const entries = agentEntries(this, t, cx, data);
 
     // The list's motion, as astra-inbox's and T3's (Sidebar.motion.ts). Folds and the sort play it too: T3 skips only a bottom shelf's
     // opening (Sidebar.tsx), and this list starts at the top.

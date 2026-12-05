@@ -97,14 +97,14 @@ export function agentStatus(view, t, a, note = "", id) {
   return id ? tipMark(view, t, `${id}-mark`, label, el.id(id)) : el;
 }
 
-export function agentEntries(view, t, { list, all, shown, ps, sp, now, byPriority, facts, listed, groups }) {
+export function agentEntries(view, t, cx, { list, all, shown, ps, sp, now, byPriority, facts, listed, groups }) {
   const viewing = (a) => facts.get(a.address).viewed;
   // The rows never get the frame's context, so the list's own pointer events give the readout one; its refresh hands out a new promise each call, so one answer is told once.
   view.lists = { spaces: sp, panes: ps };
   const readout = (view.readout ??= contextReadout({ exec, spaces: () => view.lists?.spaces ?? [], panes: () => view.lists?.panes ?? [] }));
   const nums = readout.read(list);
   const pending = readout.refresh(list);
-  if (pending && !view.readoutTold) { view.readoutTold = true; pending.then(() => { view.readoutTold = false; view.redraw?.(); }); }
+  if (pending && !view.readoutTold) { view.readoutTold = true; pending.then(() => { view.readoutTold = false; cx.notify(); }); }
   const withKids = (a) => {
     const subs = kidTree(all, a.address);
     const r = { key: a.address, h: ROW + STACK, el: () => row(a, subs), ghost: () => row(a, subs, true) };
@@ -244,7 +244,6 @@ export function agentEntries(view, t, { list, all, shown, ps, sp, now, byPriorit
       .when(!on, el => el.hover(s => s.bg(t.hover)).active(s => s.bg(t.selected)))
       .when([view.hovered, view.details, view.detailsOut].includes(a.address), (el) => el.child(details(a, name)))
       .on_hover((over, cx) => {
-        view.redraw = () => cx.notify();
         if (over) { view.hovered = a.address; detailsFor(view, a.address, cx); }
         else if (view.hovered === a.address) { view.hovered = null; detailsFor(view, null, cx); }
         cx.notify();
