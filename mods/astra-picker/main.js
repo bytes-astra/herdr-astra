@@ -4,6 +4,7 @@ import { View, div, svg } from "gpui-kit";
 import { h_flex, v_flex, InputState, Input } from "gpui-base";
 import { theme, spaces, panes, agents, terminals, focused, run, closeOverlay, props, window, shared, setShared } from "herdr";
 import { modStatus, namer, programOf } from "./name.js";
+import { maskText } from "./mask.js";
 import { focusPane } from "./zoom.js";
 import { notNews, ownStatus, subAgents, terminalByAddress, treeStatus } from "./tree.js";
 import { statusMark } from "./status-mark.js";
@@ -91,8 +92,8 @@ export default class Picker extends View {
           // As T3 marks a remote thread: a server icon, then the name.
           .when(Boolean(s.machine), (el) => el
             .child(svg("mods/astra-picker/icons/server.svg").size(12).flex_none().text_color(t.muted))
-            .child(div().flex_none().text_color(t.muted).child(`${s.machine} ·`)))
-          .child(div().min_w(0).truncate().child(s.name + (item.team ? ` · +${item.team}` : "")))))
+            .child(div().flex_none().text_color(t.muted).child(`${maskText(s.machine, "machine")} ·`)))
+          .child(div().min_w(0).truncate().child(maskText(s.name, "space") + (item.team ? ` · +${item.team}` : "")))))
       .when(Boolean(mark), (el) => el.child(mark));
   }
 

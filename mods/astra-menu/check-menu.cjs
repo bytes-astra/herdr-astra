@@ -913,5 +913,21 @@ assert.deepEqual(choose({ tab: "space", target: { id: "s1" } }, "Close"), [["spa
   } finally {
     context.exec = was;
   }
+  {
+    const texts = (node) => typeof node === "string" ? [node] : node && typeof node === "object" ? node.items.flatMap(texts) : [];
+    const frame = (props) => { target = props; const menu = new context.Menu(); menu.init(props, cx); return menu.render(); };
+    const wasTerms = terms, wasPanes = paneList;
+    terms = [{ address: "t0", name: "Planner", labels: {} }, { address: "t1", parent: "t0", labels: {} }];
+    paneList = [{ pane: "p1", tab: "b1", terminal: "t1", cwd: "/work/s1" }];
+    try {
+      const agent = () => frame({ tab: "agent", target: { address: "t1" } });
+      const pane = () => frame({ tab: "pane", target: { pane: "p1", terminal: "t1" } });
+      assert.ok(texts(agent()).includes("Send back to Planner") && texts(pane()).includes("Send back to Planner"), "the menu names the agent it goes back to");
+      state["astra.maskNames"] = true;
+      for (const drawn of [agent(), pane()]) assert.deepEqual(texts(drawn).filter((s) => s.includes("Planner")), [], "no agent name left anywhere in the frame");
+      assert.ok(texts(agent()).includes("Send back to agent"), "a shared screen says where, not who");
+      state["astra.maskNames"] = false;
+    } finally { terms = wasTerms; paneList = wasPanes; }
+  }
   console.log("ok menu");
 })().catch((e) => { console.error(e); process.exit(1); });

@@ -34,7 +34,7 @@ const context = vm.createContext({
   shared: (k) => { if (k === "astra-tabs.home") reads.home = (reads.home ?? 0) + 1; return shared[k]; }, setShared: (k, v) => { shared[k] = v; },
   namer: () => (p) => p.program.name, programOf: (p) => p.program, modStatus: () => null, projectMark: element,
 });
-const src = ["color.js", "store.js", "tree.js", "status-mark.js", "list.js", "space-arrival.js", "zoom.js", "focus.js", "program.js", "palette.js", "main.js"].map((f) => fs.readFileSync(path.join(__dirname, f), "utf8")).join("\n").replace(/^import .*;\r?\n/gm, "").replace(/^export (function|const) /gm, "$1 ").replace("export default class", "globalThis.Mod = class");
+const src = ["color.js", "store.js", "mask.js", "tree.js", "status-mark.js", "list.js", "space-arrival.js", "zoom.js", "focus.js", "program.js", "palette.js", "main.js"].map((f) => fs.readFileSync(path.join(__dirname, f), "utf8")).join("\n").replace(/^import .*;\r?\n/gm, "").replace(/^export (function|const) /gm, "$1 ").replace("export default class", "globalThis.Mod = class");
 vm.runInContext(src, context);
 const open = () => { const m = new context.Mod(); m.init({}, cx); return m; };
 const keys = (m) => find(m.render(), "picker-rows")?.items.map((n) => n.key) ?? [];
@@ -172,5 +172,17 @@ assert.equal(find(open().render(), "picker-new").style.tab_index, 0);
   terms = [];
   panes.splice(0, panes.length, ...savedPanes);
   spaces[1].tabs.splice(0, spaces[1].tabs.length, ...savedTabs);
+}
+{
+  spaces.push({ id: "s9", name: "Aurora", machine: "nimbus", active: false, tabs: [{ id: "c9", name: "t9", named: false, active: true }] });
+  panes.push({ pane: "p9", tab: "c9", terminal: "t9", program: zsh, focused: false });
+  const frame = () => kit.strings(open().render());
+  assert.ok(frame().includes("Aurora") && frame().some((s) => s.includes("nimbus")), "a row names its space and its machine");
+  shared["astra.maskNames"] = true;
+  const masked = frame();
+  assert.deepEqual(masked.filter((s) => s.includes("Aurora") || s.includes("nimbus")), [], "no space or machine name left anywhere in the frame");
+  assert.ok(masked.includes("space") && masked.some((s) => s.includes("machine")), "a shared screen shows a placeholder for each");
+  delete shared["astra.maskNames"];
+  panes.pop(); spaces.pop();
 }
 console.log("ok picker");

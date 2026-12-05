@@ -6,7 +6,7 @@ import { foldArrow, planMotion, flying, leavingRows } from "./motion.js";
 import { v_flex, h_flex } from "gpui-base";
 import { checking, spaces, machines, panes, focused, run, openOverlay, exec, hc, theme, shared, setShared, watchFolder, window, layout, nextCommand } from "herdr";
 import { projectMark, monogramColor } from "./project.js";
-import { maskText } from "./mask.js";
+import { maskOn, maskText } from "./mask.js";
 import { newSpaceButton } from "./new-space.js";
 import { repoFacts } from "./repos.js";
 import { spaceOrdering } from "./ordering.js";
@@ -273,7 +273,7 @@ export default class Spaces extends View {
     const raw = g.branch ?? "detached";
     const same = (a) => a.toLowerCase() === name.toLowerCase();
     const branch = same(raw) || raw === "master" || raw === "main" ? "" : raw;
-    const repo = tree || same(g.name) ? "" : g.name;
+    const repo = tree || same(g.name) || maskOn() ? "" : g.name;
     const where = [repo, branch].filter(Boolean).join(" \u00b7 ");
     return h_flex()
       .flex_1()

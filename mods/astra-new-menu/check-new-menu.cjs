@@ -872,5 +872,19 @@ openProps = {};
 
   openProps = {};
   checking = true;
+  {
+    spaces = [{ ...local("Blue"), folder: "/home/me/proj" }, { ...remote("r1"), folder: "/srv/proj" }];
+    const drawn = () => text(open().render());
+    assert.ok(drawn().includes("Blue") && drawn().includes("r1") && drawn().includes("kvm"), "a row names its space and its machine");
+    state["astra.maskNames"] = true;
+    assert.deepEqual(["Blue", "r1", "kvm"].filter((name) => drawn().includes(name)), [], "no space or machine name left anywhere in the frame");
+    state["astra.maskNames"] = false;
+    openProps = { pick: true };
+    assert.ok(drawn().includes("This computer") && drawn().includes("kvm"), "the machine picker names each machine");
+    state["astra.maskNames"] = true;
+    assert.deepEqual(["This computer", "kvm"].filter((name) => drawn().includes(name)), [], "no machine name left in the picker");
+    state["astra.maskNames"] = false;
+    openProps = {};
+  }
   console.log("ok new menu");
 })().catch((e) => { console.error(e); process.exit(1); });

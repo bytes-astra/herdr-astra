@@ -3165,5 +3165,17 @@ async function checkInbox() {
     f.agents().splice(2); f.terminals().splice(f.terminals().findIndex(k => k.address === "w0")); f.panes().splice(2);
     assert.equal(find(ag.render(cx), "ag-window"), null, "two agents: the whole list, natively scrolled");
   }
+  {
+    // Its name differs from the space's, or the tail drops the repo already: the mask must be what hides it.
+    const f = fixture(256), view = f.load("astra-spaces"), result = repoResults(view, f);
+    result("/work/s0", { repo: "/r", linked: false, name: "Engineer", branch: "feat", ahead: 0, behind: 0 });
+    const row = () => strings(find(view.render(cx), "space-s0")).join(" ");
+    assert.ok(row().includes("Engineer") && row().includes("feat"), "the row names its repo and its branch");
+    f.state["astra.maskNames"] = true;
+    assert.ok(!row().includes("Engineer") && row().includes("feat"), "a shared screen drops the repo and keeps the branch");
+    assert.deepEqual(strings(view.render(cx)).filter((s) => s.includes("Engineer")), [], "no repo name left anywhere in the frame");
+    f.state["astra.maskNames"] = false;
+    assert.ok(row().includes("Engineer"), "with the screen to itself, the repo is its own");
+  }
   console.log("ok: sidebar widths, folds, pins, tree, shared hidden navigation, Settle/Undo in both modes, status suppression, a mod pane's return, Home.");
 })().catch(e => { console.error(e); process.exit(1); });

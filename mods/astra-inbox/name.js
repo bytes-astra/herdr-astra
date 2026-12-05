@@ -45,6 +45,7 @@ export function namer({ terminals: all = terminals(), spaces: sp = spaces(), age
   for (const a of every) if (!sub(a.address)) leads.set(a.tab, (leads.get(a.tab) ?? 0) + 1);
   return (x) => {
     // A mod pane goes by the title its mod gives it in shared("<mod>.titles"), keyed by its tab; else its folder name.
+    // A mod's own title comes from its mod, which doesn't pass maskText: a mod that writes one masks it there.
     if (x.mod) return shared(`${x.mod}.titles`)?.[x.tab] || x.title;
     const address = x.address ?? x.terminal;
     const tab = tabs.get(x.tab);

@@ -11,6 +11,7 @@ import { openBeside, closeSub, subGone, closeChain, menuClosed } from "./popup-m
 import { presets } from "./snooze-presets.js";
 import { agentKids, kidStatus, ownStatus, stillSettled, subAgents, treeStatus } from "./tree.js";
 import { isSubAgent, namer, programOf } from "./name.js";
+import { maskText } from "./mask.js";
 import { programIcon } from "./program.js";
 import { statusMark, took } from "./status-mark.js";
 import { alpha } from "./color.js";
@@ -98,7 +99,7 @@ function agentItems(address) {
     [
       ...(rename ? [[tabLeads >= 2 ? "Rename tab" : "Rename", "tab.rename", { id: a.tab }]] : []),
       ["Copy address", "copy", { text: address }],
-      ...(parent ? [[`Send back to ${parent.name || parent.address}`, "terminal.park", { terminal: address }]] : []),
+      ...(parent ? [[`Send back to ${maskText(parent.name || parent.address, "agent")}`, "terminal.park", { terminal: address }]] : []),
     ],
     pane ? [["Close pane", "pane.close", { pane: pane.pane }]] : [],
   );
@@ -142,7 +143,7 @@ function items(p, git) {
                   : ["Send right-clicks to pane", "terminal.right_click", { terminal: term.address, to: "program" }],
               ]
             : []),
-          ...(parent ? [[`Send back to ${parent.name || parent.address}`, "terminal.park", { terminal: term.address }]] : []),
+          ...(parent ? [[`Send back to ${maskText(parent.name || parent.address, "agent")}`, "terminal.park", { terminal: term.address }]] : []),
         ],
         tabbed ? [["Close pane", "pane.close", { pane: tg.pane }]] : [],
       );

@@ -3,6 +3,7 @@ import { View, div, image, svg } from "gpui-kit";
 import { h_flex, v_flex, InputState, Input, Popup } from "gpui-base";
 import { checking, exec, notify, theme, spaces, panes, machines, terminals, focused, layout, settings, run, closeOverlay, props, home, window, shared, setShared } from "herdr";
 import { projectMark, placeOf } from "./project.js";
+import { maskText } from "./mask.js";
 import { dormantProjects, forgetProject } from "./projects.js";
 import { newSpacePlan } from "./new-space.js";
 import { step } from "./list.js";
@@ -482,6 +483,7 @@ export default class NewMenu extends View {
     // Another machine's folder is said whole: `~` here is this computer's home. An empty one on a live remote space is its home.
     const sub = session ? `${SESSION_LABELS[session.agent]} · ${shortFolder(session.folder)}` : entry ? (entry.machine ? folder || "~" : shortFolder(folder)) : item.sub;
     const title = session?.title ?? entry?.name ?? item.name;
+    const shown = session || project ? title : maskText(title, space ? "space" : "machine");
     return h_flex().id(item.key).w_full().h(this.surface ? SURFACE_ROW : ROW).px(8).py(6).gap(8).rounded(4).items_center().flex_none()
       .role("button").accessibility_label(title)
       .when(on, el => el.bg(t.selected))
@@ -499,12 +501,12 @@ export default class NewMenu extends View {
         .child(session ? sessionIcon(session.agent, t.foreground)
           : entry ? projectMark("mods/astra-new-menu", entry, 16, t, ps) : svg(`mods/astra-new-menu/icons/${item.machine ? "server" : "monitor"}.svg`).size(16).text_color(t.muted)))
       .child(v_flex().flex_1().min_w(0)
-        .child(div().truncate().text_color(t.foreground).child(title))
+        .child(div().truncate().text_color(t.foreground).child(shown))
         .child(h_flex().min_w(0).gap(4).items_center().text_size(12).line_height("16px").text_color(t.dim)
           // As T3 marks a remote thread: a server icon, then the name.
           .when(Boolean(entry?.machine), el => el
             .child(svg("mods/astra-new-menu/icons/server.svg").size(12).flex_none().text_color(t.muted))
-            .child(div().flex_none().text_color(t.muted).child(`${entry.machine} ·`)))
+            .child(div().flex_none().text_color(t.muted).child(`${maskText(entry.machine, "machine")} ·`)))
           .child(div().min_w(0).truncate().child(sub))
           .when(missing, el => el.child(div().flex_none().text_color(t.ansi1).child("· Folder not found")))))
       .when(Boolean(session), el => {
