@@ -34,6 +34,7 @@ function load(dir) {
   const { strip } = kit;
   vm.runInContext(`(() => { ${strip(fs.readFileSync(path.join(__dirname, "../../shared/tip.js"), "utf8"))}; globalThis.keptHover = keptHover; })()`, scope);
   vm.runInContext(strip(fs.readFileSync(path.join(__dirname, "../../shared/measured-text.js"), "utf8")), scope);
+  vm.runInContext(strip(fs.readFileSync(path.join(__dirname, "../../shared/mask.js"), "utf8")), scope);
   vm.runInContext(strip(fs.readFileSync(path.join(__dirname, "../../shared/details.js"), "utf8")), scope);
   vm.runInContext(strip(fs.readFileSync(path.join(__dirname, "../../shared/scroll-strip.js"), "utf8")), scope);
   vm.runInContext(strip(fs.readFileSync(path.join(__dirname, "../../shared/status-mark.js"), "utf8")), scope);

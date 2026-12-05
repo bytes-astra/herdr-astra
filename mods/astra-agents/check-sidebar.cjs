@@ -105,8 +105,18 @@ async function check() {
   sharedValues["astra.maskNames"] = true;
   const maskedRow = strings(find(masked.render(masked.cx), "ag-t1"));
   assert.ok(maskedRow.includes("space") && !maskedRow.includes("One"), "a shared screen shows a placeholder for the space");
+  // Nowhere in the panel either: a group's heading, a row's fallback, a card's line.
+  assert.deepEqual(strings(masked.render(masked.cx)).filter((s) => s.includes("One")), [], "no space name left anywhere in the panel");
   sharedValues["astra.maskNames"] = false;
   assert.ok(strings(find(masked.render(masked.cx), "ag-t1")).includes("One"), "with the screen to itself, the space is its own");
+
+  // Grouped, the heading over a space's rows names it, so it is a placeholder too.
+  sharedValues["agents.sort"] = "grouped";
+  assert.ok(strings(masked.render(masked.cx)).includes("One"), "grouped, the heading names its space");
+  sharedValues["astra.maskNames"] = true;
+  assert.deepEqual(strings(masked.render(masked.cx)).filter((s) => s.includes("One")), [], "a shared screen names no space in a group's heading");
+  sharedValues["astra.maskNames"] = false;
+  sharedValues["agents.sort"] = "priority";
 
   console.log("ok: the Agents rows say how much context each agent has used.");
 }

@@ -2,6 +2,7 @@ import { div, svg } from "gpui-kit";
 import { v_flex, h_flex, Popover, Input } from "gpui-base";
 import { shared, run } from "herdr";
 import { projectMark } from "./project.js";
+import { maskText } from "./mask.js";
 import { newSpaceButton } from "./new-space.js";
 import { glow, tip } from "./tip.js";
 import { stop } from "./focus.js";
@@ -98,7 +99,7 @@ export function inboxTop(view, t, model) {
         .when(on, (el) => el.child(h_flex().absolute().right(-6).bottom(-6).size(16).rounded_full().bg(t.accent)
           .border(2).border_color(t.popover).items_center().justify_center()
           .child(svg("mods/astra-inbox/icons/check.svg").size(8).text_color("#ffffff")))))
-      .child(div().flex_1().min_w(0).truncate().text_color(t.foreground).child(s.name));
+      .child(div().flex_1().min_w(0).truncate().text_color(t.foreground).child(s.id ? maskText(s.name, "space") : s.name));
   };
   // As T3's: from the button's left edge, out over the work column (its rounded-lg, rounded-sm, px-1).
   const filter = Popover.new("inbox-scope-menu").anchor("top_left").open(view.scopeOpen)
@@ -112,7 +113,7 @@ export function inboxTop(view, t, model) {
       cx.notify();
     })
     .trigger(stop(view, t, "inbox-scope", button(t, "inbox-scope", { size: "sm", hot: view.hot === "inbox-scope", on: view.scopeOpen,
-      label: scoped.length ? `Filter by space: ${scoped.map((s) => s.name).join(", ")}` : "Filter by space",
+      label: scoped.length ? `Filter by space: ${scoped.map((s) => maskText(s.name, "space")).join(", ")}` : "Filter by space",
       icon: scoped.length ? undefined : "mods/astra-inbox/icons/list-filter.svg" }).on_hover(glow(view, "inbox-scope"))
       .when(scoped.length > 0, el => el.child(scoped.length > 1
         // T3's second mark overlaps by 4 with a 2px ring of the sidebar's color.

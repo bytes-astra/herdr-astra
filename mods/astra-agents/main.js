@@ -12,6 +12,7 @@ import { MOTION, planMotion, flying, leavingRows } from "./motion.js";
 import { agentEntries, agentStatus, STACK, RANK, SECTION } from "./rows.js";
 import { sidebarParts } from "./sidebar.js";
 import { KEY, closedKey, readLocal } from "./store.js";
+import { maskText } from "./mask.js";
 import { prunePins, setPinned } from "./pins.js";
 const SORTS = [
   { id: "priority", label: "Priority", icon: "clock" },
@@ -228,7 +229,7 @@ export default class Agents extends View {
       const r = of(a).rank || RANK.idle;
       const id = byPriority ? `sec-${r}` : `sp-${a.space}`;
       if (groups.at(-1)?.id === id) groups.at(-1).members.push(a);
-      else groups.push({ id, label: byPriority ? SECTION[r] : a.space_name || "", space: byPriority ? null : a.space, members: [a] });
+      else groups.push({ id, label: byPriority ? SECTION[r] : (a.space_name ? maskText(a.space_name, "space") : ""), space: byPriority ? null : a.space, members: [a] });
     }
     // Every top-level agent, in its group or not. A sub-agent with no pane can only open as a peek, a popup over the work. A folded group
     // counts: Idle folds by default, and leaving a row there would take it off the walk, with no key back.

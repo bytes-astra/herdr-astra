@@ -15,6 +15,7 @@ import { litProp } from "./list.js";
 import { sidebarParts, toggleLeft } from "./sidebar.js";
 import { navigation } from "./navigation.js";
 import { projectMark } from "./project.js";
+import { maskText } from "./mask.js";
 import { KEY, closedKey } from "./store.js";
 import { rememberNotice, undoNotice } from "./notice.js";
 import { pinList, pin, unpin, putBack } from "./pins.js";
@@ -590,10 +591,10 @@ export default class Tabs extends View {
     const spaceLit = this.hot === "crumb-space" || within(this, ["crumb-space"]) || menuOn("crumb-space");
     // Its own width and no less, as flex weighting alone lets the strip win; capped at the row, where its names shorten.
     return h_flex().id("crumb").flex_grow(1).flex_shrink(0).min_w(0).when(this.area > 0, el => el.max_w(this.area)).h_full().gap(12).items_center().text_size(14).font_medium()
-      .child(named("crumb-space", space.name, h_flex().h(24).gap(6).rounded(6).items_center().min_w(0).flex_shrink(1)
+      .child(named("crumb-space", maskText(space.name, "space"), h_flex().h(24).gap(6).rounded(6).items_center().min_w(0).flex_shrink(1)
         .text_color(spaceLit ? t.foreground : t.muted)
         .child(projectMark("mods/astra-tabs", space, 14, t, ps))
-        .child(text("crumb-space", space.name)), null, {
+        .child(text("crumb-space", maskText(space.name, "space"))), null, {
         at: 20, radius: 6, onOpen: spaceMenu, closed: spaceClosed, right: ["space", { id: space.id }],
       }))
       .when(Boolean(ctx.parent), el => el.child(sep("crumb-sep-parent")).child(named("crumb-parent", nameOf(ctx.parent),

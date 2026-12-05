@@ -1979,6 +1979,7 @@ async function checkInbox() {
     f.state["astra.maskNames"] = true;
     const masked = strings(find(lists.render(cx), "machine-vps"));
     assert.ok(masked.includes("machine") && !masked.includes("vps"), "a shared screen shows a placeholder for the machine");
+    assert.deepEqual(strings(lists.render(cx)).filter((s) => s.includes("vps")), [], "no machine name left anywhere in the panel");
     f.state["astra.maskNames"] = false;
     assert.ok(strings(find(lists.render(cx), "machine-vps")).includes("vps"), "with the screen to itself, the machine is its own");
   }

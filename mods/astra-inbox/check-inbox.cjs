@@ -815,6 +815,8 @@ test("a shared screen names no space: the card's line is a placeholder, and back
   f.state["astra.maskNames"] = true; f.render();
   const masked = texts(find(f.tree, "card-A"));
   assert.ok(masked.includes("space") && !masked.includes("One"), "a shared screen shows a placeholder for the space");
+  // Nowhere in the frame either: a card's space line, a shelf's, a tooltip's.
+  assert.deepEqual(texts(f.tree).filter((s) => s.includes("One")), [], "no space name left anywhere in the frame");
   f.state["astra.maskNames"] = false; f.render();
   assert.ok(texts(find(f.tree, "card-A")).includes("One"), "with the screen to itself, the space is its own");
 });

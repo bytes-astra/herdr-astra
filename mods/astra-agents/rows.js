@@ -199,7 +199,7 @@ export function agentEntries(view, t, cx, { list, all, shown, ps, sp, now, byPri
     // A row leads with what the agent is on; an automatic tab number says nothing.
     // Without a space header above (priority, pinned) the space follows, dim: whole, or not at all.
     const full = byPriority || isPinned;
-    const name = full ? more ?? (a.space_name || label(a)) : more ?? (/^\d+$/.test(label(a)) ? a.program?.name || label(a) : label(a));
+    const name = full ? more ?? (a.space_name ? maskText(a.space_name, "space") : label(a)) : more ?? (/^\d+$/.test(label(a)) ? a.program?.name || label(a) : label(a));
     const where = full && more && a.space_name && a.space_name !== more ? maskText(a.space_name, "space") : null;
     // Its sub-agents' word, when it isn't its own, is marked as theirs.
     const fromKid = st !== "idle" && st !== own;

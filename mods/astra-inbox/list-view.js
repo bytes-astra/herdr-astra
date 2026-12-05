@@ -7,6 +7,7 @@ import { focusStop, onStop, stop } from "./focus.js";
 import { inboxTop } from "./filter.js";
 import { FIRST, MORE, ago } from "./row-model.js";
 import { projectMark } from "./project.js";
+import { maskText } from "./mask.js";
 
 // T3's slim rows and Show more (h-9) and its shelves' headers (h-8), logical px.
 export const SLIM = 36, SHELF = 32;
@@ -156,7 +157,7 @@ export function inboxList(view, t, model, drag, draw, cx) {
     const all = "show-all-spaces";
     add(fly("m:empty", "marker", v_flex().px(8).py(24).gap(4).items_center().text_center().text_size(12).line_height("16px").text_color(t.dim)
       .child(div().child(!every.length ? "Nothing here yet. Agents and panes that report a status show up here."
-        : !filtered ? "No matching cards." : scoped.length > 1 ? "Nothing in these spaces yet" : `Nothing in ${scoped[0].name} yet`))
+        : !filtered ? "No matching cards." : scoped.length > 1 ? "Nothing in these spaces yet" : `Nothing in ${maskText(scoped[0].name, "space")} yet`))
       .when(filtered, (el) => el.child(stop(view, t, all, div().id(all).px(4).rounded(4).font_medium().text_color(t.foreground)
         .hover((s) => s.underline()).role("button").accessibility_label("Show all spaces")
         .on_click((_e, cx) => {
