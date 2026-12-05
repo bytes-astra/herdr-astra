@@ -4,7 +4,7 @@ const path = require("node:path");
 const vm = require("node:vm");
 
 const kit = require("./check-kit.js");
-const element = kit.elements(), { find } = kit;
+const element = kit.elements(), { find, strings } = kit;
 
 function texts(node, out = []) {
   if (typeof node === "string") out.push(node);
@@ -14,7 +14,7 @@ function texts(node, out = []) {
 
 const calls = [], images = [];
 const program = { name: "Pi", key: "pi", agent: true };
-const pane = { pane: "p2", terminal: "t2", tab: "b", title: "pi", cwd: "/home/me/project", program, status: "working" };
+const pane = { pane: "p2", terminal: "t2", tab: "b", title: "pi", cwd: "/home/me/project", branch: null, program, status: "working" };
 const notes = { pane: "p4", terminal: null, mod: "notes-pane", tab: "b", title: "notes-pane", cwd: null };
 let sharedValues = {};
 const shell = { pane: "p3", terminal: "t3", tab: "b", title: "me@mac: ~/project", cwd: "/home/me/project", program: { name: "zsh", key: "shell", shell: true }, status: null };
@@ -22,6 +22,9 @@ let terms = [{ address: "t2", labels: {} }, { address: "t3", labels: {} }];
 let tab = { id: "b", name: "Release", named: true };
 let agentList = [];
 let sidebar = { id: "root", children: [{ id: "sidebar-lists", active: "lists" }] };
+// What git says about the pane's place, and what it was asked.
+let gitAnswer = { code: 0, stdout: "2\t1\n", stderr: "" };
+const gitCalls = [];
 let props = { pane: "p2" };
 let pointer = { x: 50, y: 10 };
 let bound = [];
@@ -29,9 +32,10 @@ let bound = [];
 const reads = { panes: 0, agents: 0, terminals: 0, spaces: 0 };
 const env = {
   View: class {}, div: element, svg: (src) => { const el = element(); el.svg = src; return el; }, image: (src) => { images.push(src); return element(); }, h_flex: element, v_flex: element, Popup: { new: (id, trigger) => element().id(id).child(trigger) }, keys: () => bound,
-  theme: () => ({ selected: "#123456" }), props: () => props, panes: () => { reads.panes++; return [pane, shell, notes]; }, shared: (k) => sharedValues[k] ?? null, home: () => "/home/me",
+  theme: () => ({ selected: "#123456", dim: "#777777", ansi1: "#ff5555", ansi2: "#55ff55" }), props: () => props, panes: () => { reads.panes++; return [pane, shell, notes]; }, shared: (k) => sharedValues[k] ?? null, home: () => "/home/me",
   // A new list each call, as Herdr gives (tree.js indexes each list once).
-  terminals: () => { reads.terminals++; return [...terms]; }, agents: () => { reads.agents++; return agentList; }, spaces: () => { reads.spaces++; return [{ id: "s1", name: "project", tabs: [tab] }]; }, layout: () => sidebar,
+  terminals: () => { reads.terminals++; return [...terms]; }, agents: () => { reads.agents++; return agentList; }, spaces: () => { reads.spaces++; return [{ id: "s1", name: "project", machine: "vps", tabs: [tab] }]; }, layout: () => sidebar,
+  exec: (cmd, args, options) => { gitCalls.push([cmd, [...args], { ...options }]); return Promise.resolve().then(() => gitAnswer); },
   run: (name, args) => calls.push([name, args]), openOverlay: (o) => calls.push(["overlay", o]), closeOverlay: (id) => calls.push(["close", id]), settings: () => ({ zoom: 1 }), setShared: (k, v) => { sharedValues[k] = v; },
   window: Object.assign(() => ({ platform: "macos", active: true }), { mouse_position: () => pointer, viewport_size: () => ({ width: 1000, height: 800 }) }),
 };
@@ -60,7 +64,7 @@ function load(...files) {
   return mod;
 }
 const take = () => JSON.parse(JSON.stringify(calls.splice(0)));
-const parts = ["store.js", "name.js", "tree.js", "color.js", "status-mark.js", "tip.js", "focus.js", "list.js", "menu-row.js", "program.js", "menu.js", "sidebar.js", "main.js"].map((f) => path.join(__dirname, f));
+const parts = ["store.js", "name.js", "tree.js", "color.js", "status-mark.js", "tip.js", "focus.js", "list.js", "menu-row.js", "program.js", "menu.js", "sidebar.js", "git.js", "main.js"].map((f) => path.join(__dirname, f));
 const header = load(...parts);
 // Pane headers never schedule timers on render.
 const repeats = (draw) => { const before = ticks.length; draw(); return ticks.length - before; };
@@ -345,4 +349,55 @@ terms.push({ address: "child", parent: "t2", state: "live", status: "working", s
 
 props = { pane: "missing" };
 assert.equal(find(header.render(), "pane-head-p2"), null);
-console.log("ok: a lone pane keeps zoom and close; focus, both splits and close target their own pane; names follow the shared rule, a mod pane's its own title and icon; no right-end status mark or snooze timer; sub-agents' button marks working descendants and opens their nested list; a missing pane renders nothing.");
+
+// The branch and how far it is from its remote, after the folder: the name always, the arrows when git knows.
+async function branchCases() {
+  const settle = async () => { for (let i = 0; i < 4; i++) await new Promise(setImmediate); };
+  props = { pane: "p2" };
+  pane.branch = "main";
+  {
+    gitAnswer = { code: 0, stdout: "2\t1\n", stderr: "" };
+    gitCalls.length = 0;
+    const head = load(...parts);
+    head.render();
+    await settle();
+    const words = strings(head.render());
+    assert.ok(words.includes("main"), "the branch's name is drawn");
+    assert.ok(words.includes("↑2"), "two commits ahead");
+    assert.ok(words.includes("↓1"), "one commit behind");
+    assert.deepEqual(gitCalls.map((c) => c[2]), [{ cwd: "/home/me/project", on: "vps" }], "asked of the machine the pane's space is on");
+    // The arrows say how many, in the sidebar's words.
+    find(head.render(), "ph-ahead-p2").handlers.on_hover(true, cx);
+    find(head.render(), "tip-over-ph-ahead-p2").handlers.on_hover(true, cx);
+    later();
+    assert.ok(texts(find(head.render(), "tip-ph-ahead-p2")).includes("2 commits to push"), "the ahead arrow says how many to push");
+    find(head.render(), "ph-behind-p2").handlers.on_hover(true, cx);
+    find(head.render(), "tip-over-ph-behind-p2").handlers.on_hover(true, cx);
+    later();
+    assert.ok(texts(find(head.render(), "tip-ph-behind-p2")).includes("1 commit to pull"), "the behind arrow says how many to pull");
+  }
+  {
+    gitAnswer = { code: 128, stdout: "", stderr: "fatal: no upstream configured for branch 'main'" };
+    const head = load(...parts);
+    head.render();
+    await settle();
+    const words = strings(head.render());
+    assert.ok(words.includes("main"), "no upstream: the branch is still drawn");
+    assert.ok(!words.some((w) => w.startsWith("↑") || w.startsWith("↓")), "no upstream: no arrows");
+  }
+  {
+    gitAnswer = { code: 128, stdout: "", stderr: "fatal: not a git repository (or any of the parent directories): .git" };
+    const head = load(...parts);
+    head.render();
+    await settle();
+    const words = strings(head.render());
+    assert.ok(!words.includes("main"), "not a repository: no branch");
+    assert.ok(!words.some((w) => w.startsWith("↑") || w.startsWith("↓")), "not a repository: no arrows");
+  }
+  pane.branch = null;
+  props = { pane: "missing" };
+}
+
+branchCases()
+  .then(() => console.log("ok: a lone pane keeps zoom and close; focus, both splits and close target their own pane; names follow the shared rule, a mod pane's its own title and icon; no right-end status mark or snooze timer; sub-agents' button marks working descendants and opens their nested list; a missing pane renders nothing; the header shows the branch and its distance from the remote."))
+  .catch((e) => { console.error(e); process.exit(1); });

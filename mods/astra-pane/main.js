@@ -3,12 +3,13 @@
 
 import { View, div, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
-import { panes, terminals, agents, spaces, props, run, theme, home, openOverlay, closeOverlay, settings, shared, setShared, layout } from "herdr";
+import { panes, terminals, agents, spaces, props, run, theme, home, openOverlay, closeOverlay, settings, shared, setShared, layout, exec } from "herdr";
 import { namer, programOf } from "./name.js";
+import { branchFacts } from "./git.js";
 import { kidStatus, kidTree, subAgents } from "./tree.js";
 import { statusMark, STATUS_WORD, took } from "./status-mark.js";
 import { programIcon } from "./program.js";
-import { tip, glow, POINTER_WATCH, pointerAt, pointerGone, pointerMoved } from "./tip.js";
+import { tip, tipMark, glow, POINTER_WATCH, pointerAt, pointerGone, pointerMoved } from "./tip.js";
 import { stopsInit, stopsEnd, stop, focusRoot, within } from "./focus.js";
 import { trigger, hang } from "./trigger.js";
 import { menuJump, scrollList, litProp, propsLit } from "./list.js";
@@ -25,6 +26,9 @@ const KIDS_WIDTH = 280, KIDS_SHOWN = 10, KIDS_CLOSED = closedKey("astra-pane", "
 // stays one piece.
 const TOOLS_WIDTH = 12 + 4 * 24 + 3 * GROUP_GAP;
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+// A pane has no space of its own: its tab id finds the space, and with it the machine.
+const machineOf = (p, sp) => sp.find((s) => (s.tabs ?? []).some((c) => c.id === p.tab))?.machine ?? null;
+const commits = (n, what) => `${n} commit${n === 1 ? "" : "s"} to ${what}`;
 const kidName = (k) => k.name || k.template || k.program?.name || k.address;
 
 function folder(cwd) {
@@ -48,6 +52,7 @@ export default class Pane extends View {
       });
       return;
     }
+    this.git = branchFacts({ exec });
     this.hovered = false;
     stopsInit(this, cx);
   }
@@ -160,7 +165,16 @@ export default class Pane extends View {
       }), radiusOf("xs")), { action: key });
   }
 
-  render() {
+  // The branch and how far it is from its remote, as the sidebar's readouts say it: the name always, the arrows when git knows.
+  branchTail(t, pane, p, fact) {
+    const ahead = fact.ahead ?? 0, behind = fact.behind ?? 0;
+    return h_flex().flex_none().items_center().gap(6).text_size(12)
+      .child(div().flex_none().child(p.branch))
+      .when(ahead > 0, (el) => el.child(tipMark(this, t, `ph-ahead-${pane}`, commits(ahead, "push"), div().text_color(t.ansi2).child(`↑${ahead}`))))
+      .when(behind > 0, (el) => el.child(tipMark(this, t, `ph-behind-${pane}`, commits(behind, "pull"), div().text_color(t.ansi1).child(`↓${behind}`))));
+  }
+
+  render(cx) {
     const t = theme();
     if (props()?.kids) return this.kidsMenu(t);
     const ps = panes(), p = ps.find((q) => q.pane === props()?.pane), sp = p && spaces();
@@ -181,6 +195,10 @@ export default class Pane extends View {
     // What this agent started speaks through the sub-agent button (tree.js).
     const kids = subAgents(every, all)(p.terminal);
     const pane = p.pane;
+    // Git answers about the branch, the frame redraws when it does.
+    const on = machineOf(p, sp), fact = p.branch ? this.git.forPlace(on, p.cwd) : null;
+    const ready = p.branch ? this.git.settled(on, p.cwd) : null;
+    if (ready && ready !== this.ready) { this.ready = ready; ready.then(() => cx.notify()); }
     // The buttons show with the keyboard on the header or one of them, as they do hovered: the header's the stop that gets there.
     const head = `pane-head-${pane}`, tools = ["r", "d", "z", "x"].map((k) => `ph-${k}-${pane}`), shown = this.hovered || within(this, [head, ...tools]);
     // The rounded frame paints the background; rectangular child fills would cover its corners.
@@ -200,7 +218,9 @@ export default class Pane extends View {
       .child(div().id(`ph-icon-${pane}`).size(16).mr(-4).flex_none().flex().items_center().justify_center().when(quiet, (el) => el.opacity(0.5)).when(Boolean(pic), (el) => el.child(pic)))
       .when(Boolean(name), (el) => el.child(div().id(`ph-name-${pane}`).min_w(0).truncate().font_medium().text_color(p.focused ? t.foreground : t.muted).when(quiet, (e) => e.opacity(0.5)).child(name)))
       .child(div().relative().flex_1().min_w(0).h_full().ml(6).flex().items_center()
-        .child(div().id(`ph-folder-${pane}`).flex_1().min_w(0).truncate().pr(shown ? TOOLS_WIDTH : 12).text_color(t.dim).when(quiet, (el) => el.opacity(0.5)).child(folder(p.cwd)))
+        .child(div().id(`ph-folder-${pane}`).flex_1().min_w(0).flex().items_center().gap(6).pr(shown ? TOOLS_WIDTH : 12).text_color(t.dim).when(quiet, (el) => el.opacity(0.5))
+          .child(div().flex_1().min_w(0).truncate().child(folder(p.cwd)))
+          .when(Boolean(fact), (el) => el.child(this.branchTail(t, pane, p, fact))))
         // Over the folder's end, so hovering moves nothing else, as in the agents list and the inbox. It paints nothing: the folder
         // stops short of it, as a see-through theme's `background` is the glass they both stand on.
         .when(shown, el => el.child(h_flex().id(`ph-tools-${pane}`).absolute().top(0).bottom(0).right(0).pl(12).flex_none().gap(GROUP_GAP).items_center()
