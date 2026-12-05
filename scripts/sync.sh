@@ -52,6 +52,7 @@ share popup-menu mods/astra-menu mods/astra-files mods/astra-actions
 share titlebar mods/astra-chrome mods/astra-actions
 share palette mods/astra-home mods/astra-chrome mods/astra-new-menu mods/astra-picker
 share mask mods/astra-inbox mods/astra-agents mods/astra-tabs mods/astra-pane mods/astra-spaces mods/astra-new-menu mods/astra-picker mods/astra-menu mods/astra-actions mods/astra-files mods/astra-home
+share context-facts mods/astra-agents mods/astra-inbox mods/astra-pane
 # The checks' fake elements and loader, beside each mod's checks: a mod can't import from outside its folder.
 share check-kit mods/astra-actions mods/astra-chrome mods/astra-files mods/astra-inbox mods/astra-new-menu mods/astra-pane mods/astra-picker mods/astra-spaces mods/astra-tabs
 # The file tree's icons (pierre-icons.js's, scripts/vendor-files-icons.ts makes them; a folder's two): each mod draws only its own.
