@@ -4,6 +4,7 @@
 // A terminal with no title of its own reports its address (t9) as one: that tells nothing.
 import { terminals, spaces, shared, agents } from "herdr";
 import { maskText } from "./mask.js";
+import { KEY } from "./store.js";
 
 const clean = (s) => (s ?? "").replace(/^[^\p{L}\p{N}]+/u, "").trim();
 // Agents' own title marks, by program (the key their status report names): Pi's "π - <session> - <folder>",
@@ -12,6 +13,8 @@ const MARK = { pi: /^π - /u, opencode: /^OC \| / };
 const OWN = {
   pi: (s, folder) => { s = s.replace(MARK.pi, ""); return folder && s.endsWith(` - ${folder}`) ? s.slice(0, -folder.length - 3) : s; },
   opencode: (s) => s.replace(MARK.opencode, ""),
+  // Codex: "<activity> <thread> | <project>"; the project is what the space already says.
+  codex: (s) => { const cut = s.lastIndexOf(" | "); return cut > 0 ? s.slice(0, cut) : s; },
 };
 
 // What a pane runs, for its icon: its program, or for a mod pane what its mod gives in shared("<mod>.program") ({ icon, tint }).
@@ -61,8 +64,10 @@ export function namer({ terminals: all = terminals(), spaces: sp = spaces(), age
       && live !== folder && live !== (x.space_name ?? tab?.space);
     const tabName = x.status != null && tab?.named && !sub(address) && tab.name;
     const title = telling && live;
+    // A session's own title, as Sessions read it, names what the terminal only numbers.
+    const topic = shared(KEY.sessionTitles)?.[term.get(address)?.cwd ?? x.cwd ?? ""];
     return maskText((x.program?.key === "pi" && term.get(address)?.labels?.["pi.session"])
       || (tabName && (leads.get(x.tab) ?? 0) < 2 ? tabName : (title || tabName))
-      || x.program?.name || address || "shell", "agent");
+      || topic || x.program?.name || address || "shell", "agent");
   };
 }

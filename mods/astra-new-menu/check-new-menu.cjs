@@ -902,6 +902,16 @@ openProps = {};
   assert.deepEqual(many.at(-1), { at: null, role: "note", chars: 0, ms: null, text: "10 more" }, "and the lines left out are counted");
   sessionExec = null;
 
+  // Claude Code titles its own session: that title beats the first prompt, and a title the person gave wins over it.
+  {
+    vm.runInContext("globalThis.checkHeader = sessionHeader", context);
+    const aiId = "00000000-0000-0000-0000-000000000003", aiPath = `/home/me/.claude/projects/parser/${aiId}.jsonl`;
+    const line = (row) => JSON.stringify({ sessionId: aiId, ...row });
+    const first = line({ type: "user", cwd: "/home/me/parser", message: { role: "user", content: "Clean up the parser please" } });
+    assert.equal(context.checkHeader([line({ type: "ai-title", aiTitle: "Tidy the parser" }), first].join("\n"), "claude", aiPath, 1).title, "Tidy the parser", "Claude's own title names the session before its first prompt");
+    assert.equal(context.checkHeader([first].join("\n"), "claude", aiPath, 1).title, "Clean up the parser please", "with no title of its own, the first prompt names it");
+    assert.equal(context.checkHeader([line({ type: "custom-title", customTitle: "Mine" }), line({ type: "ai-title", aiTitle: "Tidy the parser" }), first].join("\n"), "claude", aiPath, 1).title, "Mine", "a title the person gave it wins");
+  }
   // The preview offers Delete, and asks in place before it goes.
   const pv = open();
   pv.sessions = { folder: null, items: [], loading: false, error: false };

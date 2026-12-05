@@ -215,3 +215,17 @@ assert.equal(modStatus(notes), "blocked");
 }
 
 console.log("ok: one name for a terminal everywhere, from the lists its caller already read; a screen share masks the names.");
+
+// A session's own title names the work when the terminal only numbers it, and it goes before the program's name.
+{
+  const loose = { pane: "p9", terminal: "t9", tab: "c", title: "t9", cwd: "/home/me/project", program: { name: "Claude Code", key: "claude", agent: true }, status: "working" };
+  tabList = [{ id: "c", name: "", named: false }];
+  assert.equal(named(loose), "Claude Code", "with nothing to say, the program names it");
+  sharedValues["astra.sessionTitles"] = { "/home/me/project": "Read the docs" };
+  assert.equal(named(loose), "Read the docs", "a session's own title names it");
+  setMask(true);
+  assert.equal(named(loose), "agent", "and a shared screen hides it with the rest");
+  setMask(false);
+  delete sharedValues["astra.sessionTitles"];
+  tabList = [tab];
+}

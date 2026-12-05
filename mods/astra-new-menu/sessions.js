@@ -1,4 +1,5 @@
-import { exec } from "herdr";
+import { exec, shared, setShared } from "herdr";
+import { KEY } from "./store.js";
 
 const SESSION_ID = /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i;
 const OPENCODE_ID = /^ses_[\da-z]+$/i;
@@ -74,6 +75,13 @@ for file do
   printf '\\0'
 done`;
 
+// Sessions name their own work; the sidebar and panes take that name when nothing better is there.
+function publishTitles(sessions) {
+  const titles = {};
+  for (const s of sessions) if (s.title && !titles[s.folder]) titles[s.folder] = s.title.length > 40 ? `${s.title.slice(0, 40)}\u2026` : s.title;
+  if (JSON.stringify(shared(KEY.sessionTitles) ?? {}) !== JSON.stringify(titles)) setShared(KEY.sessionTitles, titles);
+}
+
 function rows(text) {
   return text.split("\n").flatMap((line) => {
     try { return [JSON.parse(line)]; } catch { return []; }
@@ -128,8 +136,11 @@ export function sessionHeader(text, agent, path, updated) {
   const folder = agent === "codex" ? meta?.cwd : messages.find((row) => row.type === "user" && row.cwd)?.cwd;
   if (id !== fileId || (agent === "codex" && (!meta || typeof meta.source === "object" || (meta.source && !["cli", "vscode"].includes(meta.source))))) return null;
   const named = agent === "claude" ? messages.filter((row) => row.type === "custom-title").at(-1)?.customTitle : null;
+  // Claude Code titles its own session from the first prompt; that name is better than the prompt itself.
+  const aiNamed = agent === "claude" ? messages.filter((row) => row.type === "ai-title").at(-1)?.aiTitle : null;
   const first = (agent === "codex" ? entries : messages).map((row) => messageOf(row, agent)).find((message) => message?.role === "user");
-  return sessionRecord(id, agent, folder, path, updated, typeof named === "string" && named.trim() ? named : first?.text);
+  const name = typeof named === "string" && named.trim() ? named : typeof aiNamed === "string" && aiNamed.trim() ? aiNamed : first?.text;
+  return sessionRecord(id, agent, folder, path, updated, name);
 }
 
 export async function recentSessions(folder = null, descendants = false, isCurrent = () => true) {
@@ -166,7 +177,9 @@ export async function recentSessions(folder = null, descendants = false, isCurre
       if (session && withinFolder(session.folder, scope, descendants)) result.push(session);
     }
   }
-  return result.sort((left, right) => right.updated - left.updated).slice(0, LIMIT);
+  const kept = result.sort((left, right) => right.updated - left.updated).slice(0, LIMIT);
+  publishTitles(kept);
+  return kept;
 }
 
 // Each prompt's line and its reply's: when it was said, how much, and how long the reply took (null when nothing says).

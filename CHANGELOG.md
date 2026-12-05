@@ -4,6 +4,8 @@ English · [中文](CHANGELOG.zh-CN.md)
 
 ## 2026-12-05
 
+- An agent with no title of its own is named after the work its session records: Claude Code's own session title first, then its first prompt, cut at 40 characters, in the sidebar, the tabs and the pane header alike. Codex's title drops the `| project` tail its space already names.
+
 - A session in Sessions or New opens in place into its prompts: when each was said, who spoke, and how long the reply took, the last twenty with a count of what was left out. One session opens at a time, and the row grows to fit its lines.
 
 - `⌘⇧M` (`Super+Shift+M` off macOS) hides every space, agent, folder and machine name for a screen share, and pressing it again brings them back; the Undo notice says which way it went, and a launch starts with the names showing.
