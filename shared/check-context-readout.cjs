@@ -33,7 +33,7 @@ write("/work/one", { input_tokens: 1000, cache_read_input_tokens: 2000, cache_cr
 write("/work/two", { input_tokens: 812 });
 
 const spaces = () => [{ id: "s1", machine: null }];
-const panes = () => [{ pane: "p1", cwd: "/work/one" }, { pane: "p2", cwd: "/work/two" }];
+const panes = () => [{ pane: "p1", cwd: "/work/one" }, { pane: "p2", cwd: "/work/two" }, { pane: "p3", cwd: "/work/none" }];
 const agent = (address, pane, space = "s1") => ({ address, pane, space, program: { key: "claude" } });
 
 // Two copies of the module in one context, as two mods have them: their own scopes, one globalThis.
@@ -91,7 +91,18 @@ async function check() {
   await one.refresh([agent("t1", "p1")]);
   assert.equal(calls.length, 4, "the expired number was probed");
   assert.equal(one.read([agent("t1", "p1")]).get("t1")?.tokens, 3500, "a failed probe keeps the old number");
+  const afterFail = calls.length;
+  await one.refresh([agent("t1", "p1")]);
+  assert.equal(calls.length, afterFail, "a failed probe is not sent again while the answer stands");
   broken = false;
+
+  // A directory with no transcript is asked once, not once a frame.
+  const beforeNone = calls.length;
+  await one.refresh([agent("t11", "p3")]);
+  assert.equal(calls.length, beforeNone + 1, "the directory is asked once");
+  await one.refresh([agent("t11", "p3")]);
+  assert.equal(calls.length, beforeNone + 1, "and not asked again while the answer stands");
+  assert.equal(one.read([agent("t11", "p3")]).size, 0, "a directory with no transcript has no number");
 
   // Two agents in one directory share a number: it is the directory's file, not the agent's.
   const same = one.read([agent("t1", "p1"), agent("t2", "p1")]);

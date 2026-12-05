@@ -40,11 +40,12 @@ export function contextReadout({ exec, spaces, panes }) {
     const cache = state().cache, out = new Map();
     for (const [address, k] of keys(agents)) {
       const hit = cache.get(k.key);
-      if (hit) out.set(address, hit);
+      if (hit?.tokens != null) out.set(address, hit);
     }
     return out;
   }
 
+  // A directory asked once is remembered even when it says nothing: the next frame doesn't ask again.
   async function refresh(agents) {
     const st = state(), due = [];
     for (const k of keys(agents).values()) {
@@ -54,14 +55,20 @@ export function contextReadout({ exec, spaces, panes }) {
     }
     if (!due.length) return null;
     if (st.pending) return st.pending;
-    st.pending = facts.forAgents(due.map((k) => k.agent)).then((found) => {
+    st.pending = (async () => {
+      const found = await facts.forAgents(due.map((k) => k.agent)).catch(() => new Map());
       const fresh = new Map();
       for (const [address, value] of found) {
         const k = due.find((d) => d.agent.address === address);
         if (k && !fresh.has(k.key)) fresh.set(k.key, value);
       }
-      for (const [key, value] of fresh) st.cache.set(key, value);
-    }).catch(() => {}).finally(() => { st.pending = null; });
+      const at = Date.now();
+      for (const k of due) {
+        const got = fresh.get(k.key);
+        const old = st.cache.get(k.key);
+        st.cache.set(k.key, got ?? { tokens: old?.tokens ?? null, model: old?.model ?? null, at });
+      }
+    })().finally(() => { st.pending = null; });
     return st.pending;
   }
 
