@@ -1,12 +1,11 @@
-// How much context an agent has used, read from the transcript the agent writes itself: nothing is asked of the agent
-// and nothing is written to it. An agent whose transcript can't be read has no number to draw.
+// An agent's used context, read from the transcript it writes itself: only read, never asked, never written.
 const CLAUDE = "claude";
 const CODEX = "codex";
+const UNKNOWN = Symbol("machine unknown");
 
 // Claude Code names a project's folder after its path: every character but letters and digits becomes a dash.
 const foldersOf = (cwd) => [...new Set([cwd.replace(/[^a-zA-Z0-9]/g, "-"), cwd.replace(/\//g, "-")])];
 
-// The program that writes a transcript we know how to read.
 const kindOf = (program) => {
   const name = String(typeof program === "string" ? program : program?.key ?? program?.name ?? "").toLowerCase();
   if (name.includes("codex")) return CODEX;
@@ -14,30 +13,24 @@ const kindOf = (program) => {
   return null;
 };
 
-// One probe for every agent on a machine: the transcripts that could be theirs and their tails, NUL apart.
+// One probe per machine: an ssh machine has its own files, so one command cannot read two.
 const PROBE = `set -u
 CLAUDE_DIR=\${CLAUDE_CONFIG_DIR:-$HOME/.claude}
 CODEX_DIR=\${CODEX_HOME:-$HOME/.codex}
 HEAD_BYTES=8192
 TAIL_BYTES=65536
 if [ "$(uname -s)" = Darwin ]; then STAT_OPT='-f'; STAT_FMT='%m %N'; else STAT_OPT='-c'; STAT_FMT='%Y %n'; fi
-cwd_of() {
-  head -c "$HEAD_BYTES" "$1" 2>/dev/null | grep -o '"cwd"[[:space:]]*:[[:space:]]*"[^"]*"' | head -1 | sed 's/^"cwd"[[:space:]]*:[[:space:]]*"//; s/"$//'
+cwd_in() {
+  grep -o '"cwd"[[:space:]]*:[[:space:]]*"[^"]*"' | head -1 | sed 's/^"cwd"[[:space:]]*:[[:space:]]*"//; s/"$//'
 }
-match() {
-  rec=$(cwd_of "$1")
-  if [ "$3" = exact ]; then
-    if [ -n "$rec" ] && [ "$rec" = "$2" ]; then printf '%s\\n' "$1"; fi
-  elif [ "$3" = under ]; then
-    if [ -n "$rec" ]; then case "$2" in "$rec"/*) printf '%s\\n' "$1" ;; esac; fi
-  elif [ -z "$rec" ]; then
-    printf '%s\\n' "$1"
-  fi
-  return 0
+cwd_of() {
+  rec=$(head -c "$HEAD_BYTES" "$1" 2>/dev/null | cwd_in)
+  [ -n "$rec" ] || rec=$(tail -c "$TAIL_BYTES" "$1" 2>/dev/null | cwd_in)
+  printf '%s\\n' "$rec"
 }
 codex_list() {
   [ -d "$CODEX_DIR/sessions" ] || return 0
-  find "$CODEX_DIR/sessions" -type f -name 'rollout-*.jsonl' 2>/dev/null | while IFS= read -r f; do stat "$STAT_OPT" "$STAT_FMT" "$f" 2>/dev/null; done | sort -rn | head -n 20 | cut -d' ' -f2-
+  find "$CODEX_DIR/sessions" -type f -name 'rollout-*.jsonl' -mtime -30 -exec stat "$STAT_OPT" "$STAT_FMT" {} + 2>/dev/null | sort -rn | head -n 20 | cut -d' ' -f2-
 }
 index=0
 CODEX_LIST=""
@@ -48,19 +41,16 @@ while [ $# -gt 0 ]; do
   kind=$1; shift
   if [ "$kind" = c ]; then want=$1; dir1=$2; dir2=$3; shift 3; else want=$1; shift; fi
   found=""
-  for mode in exact under none; do
-    if [ "$kind" = c ]; then
-      for dir in "$dir1" "$dir2"; do
-        [ -n "$dir" ] || continue
-        hit=$(ls -t "$CLAUDE_DIR/projects/$dir"/*.jsonl 2>/dev/null | head -n 3 | while IFS= read -r f; do [ -n "$f" ] || continue; match "$f" "$want" "$mode"; done | head -n 1)
-        if [ -n "$hit" ]; then found=$hit; break; fi
-      done
-    else
-      hit=$(printf '%s\\n' "$CODEX_LIST" | while IFS= read -r f; do [ -n "$f" ] || continue; match "$f" "$want" "$mode"; done | head -n 1)
+  if [ "$kind" = c ]; then
+    for dir in "$dir1" "$dir2"; do
+      [ -n "$dir" ] || continue
+      hit=$(ls -t "$CLAUDE_DIR/projects/$dir"/*.jsonl 2>/dev/null | head -n 3 | while IFS= read -r f; do [ -n "$f" ] || continue; rec=$(cwd_of "$f"); [ "$rec" = "$want" ] && printf '%s\\n' "$f"; done | head -n 1)
       if [ -n "$hit" ]; then found=$hit; break; fi
-    fi
-    [ -n "$found" ] && break
-  done
+    done
+  else
+    hit=$(printf '%s\\n' "$CODEX_LIST" | while IFS= read -r f; do [ -n "$f" ] || continue; rec=$(cwd_of "$f"); [ "$rec" = "$want" ] && printf '%s\\n' "$f"; done | head -n 1)
+    if [ -n "$hit" ]; then found=$hit; fi
+  fi
   if [ -n "$found" ]; then printf '%s\\001%s\\001%s\\000' "$index" "$found" "$(tail -c "$TAIL_BYTES" "$found" 2>/dev/null)"; fi
   index=$((index + 1))
 done
@@ -70,7 +60,6 @@ const rows = (text) => text.split("\n").flatMap((line) => {
   try { return [JSON.parse(line)]; } catch { return []; }
 });
 
-// Claude's used context: what it read, what it cached and read back, and what it wrote to the cache.
 const claudeUsage = (text) => {
   let last = null;
   for (const row of rows(text)) {
@@ -101,23 +90,22 @@ const codexUsage = (text) => {
   return last;
 };
 
-export function contextFacts({ exec, spaces = () => [] }) {
-  // The machine the agent is on: the one its space is on, unless the caller says.
-  const machineOf = (agent) => {
-    if (agent.machine !== undefined) return agent.machine ?? null;
-    const tab = agent.tab;
-    if (!tab) return null;
-    for (const space of spaces()) if ((space.tabs ?? []).some((t) => t.id === tab)) return space.machine ?? null;
-    return null;
+export function contextFacts({ exec, spaces }) {
+  const machineOf = (agent, all) => {
+    if (!agent.space) return UNKNOWN;
+    const space = all.find((s) => s.id === agent.space);
+    return space ? space.machine ?? null : UNKNOWN;
   };
 
   async function forAgents(agents) {
     const out = new Map();
     const groups = new Map();
+    const all = spaces();
     for (const agent of agents ?? []) {
       const kind = kindOf(agent?.program);
       if (!kind || !agent.cwd || !agent.address) continue;
-      const on = machineOf(agent);
+      const on = machineOf(agent, all);
+      if (on === UNKNOWN) continue;
       const list = groups.get(on) ?? [];
       list.push({ agent, kind });
       groups.set(on, list);
