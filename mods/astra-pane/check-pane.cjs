@@ -365,6 +365,9 @@ async function branchCases() {
     assert.ok(words.includes("main"), "the branch's name is drawn");
     assert.ok(words.includes("↑2"), "two commits ahead");
     assert.ok(words.includes("↓1"), "one commit behind");
+    const name = find(head.render(), "ph-branch-p2");
+    assert.equal(name.style.min_w, 0, "a long branch name shrinks instead of pushing the path away");
+    assert.ok("truncate" in name.style, "and is cut short");
     assert.deepEqual(gitCalls.map((c) => c[2]), [{ cwd: "/home/me/project", on: "vps" }], "asked of the machine the pane's space is on");
     // The arrows say how many, in the sidebar's words.
     find(head.render(), "ph-ahead-p2").handlers.on_hover(true, cx);
@@ -393,6 +396,37 @@ async function branchCases() {
     const words = strings(head.render());
     assert.ok(!words.includes("main"), "not a repository: no branch");
     assert.ok(!words.some((w) => w.startsWith("↑") || w.startsWith("↓")), "not a repository: no arrows");
+  }
+  {
+    // Herdr knows no branch: git's answer is not the header's to show.
+    gitAnswer = { code: 0, stdout: "2\t1\n", stderr: "" };
+    const head = load(...parts);
+    pane.branch = null;
+    head.render();
+    await settle();
+    const words = strings(head.render());
+    assert.ok(!words.includes("main"), "no branch: the header names no branch");
+    assert.ok(!words.some((w) => w.startsWith("↑") || w.startsWith("↓")), "no branch: no arrows, though git answered");
+    pane.branch = "main";
+  }
+  {
+    // One promise, one .then: however often the frame asks, the answer is told once.
+    gitAnswer = { code: 0, stdout: "2\t1\n", stderr: "" };
+    const head = load(...parts);
+    const facts = head.git, wrapped = new Map();
+    let thens = 0;
+    const settled = facts.settled.bind(facts);
+    facts.settled = (on, cwd) => {
+      const promise = settled(on, cwd);
+      let told = wrapped.get(promise);
+      if (!told) { told = { then: (...a) => { thens++; return promise.then(...a); } }; wrapped.set(promise, told); }
+      return told;
+    };
+    head.render();
+    head.render();
+    head.render();
+    assert.equal(thens, 1, "the same promise is told once, however many frames asked for it");
+    await settle();
   }
   pane.branch = null;
   props = { pane: "missing" };

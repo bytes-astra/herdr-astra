@@ -165,11 +165,11 @@ export default class Pane extends View {
       }), radiusOf("xs")), { action: key });
   }
 
-  // The branch and how far it is from its remote, as the sidebar's readouts say it: the name always, the arrows when git knows.
+  // The branch and how far it is from its remote, as the sidebar's readouts say it.
   branchTail(t, pane, p, fact) {
     const ahead = fact.ahead ?? 0, behind = fact.behind ?? 0;
-    return h_flex().flex_none().items_center().gap(6).text_size(12)
-      .child(div().flex_none().child(p.branch))
+    return h_flex().min_w(0).items_center().gap(6).text_size(12)
+      .child(div().id(`ph-branch-${pane}`).min_w(0).truncate().child(p.branch))
       .when(ahead > 0, (el) => el.child(tipMark(this, t, `ph-ahead-${pane}`, commits(ahead, "push"), div().text_color(t.ansi2).child(`↑${ahead}`))))
       .when(behind > 0, (el) => el.child(tipMark(this, t, `ph-behind-${pane}`, commits(behind, "pull"), div().text_color(t.ansi1).child(`↓${behind}`))));
   }
