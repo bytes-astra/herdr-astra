@@ -3,6 +3,7 @@ import { v_flex, h_flex, Popup } from "gpui-base";
 import { settings, exec } from "herdr";
 import { namer } from "./name.js";
 import { projectMark } from "./project.js";
+import { maskText } from "./mask.js";
 import { glow, tip, tipMark } from "./tip.js";
 import { MOTION } from "./motion.js";
 import { detailsLive, detailsFor, detailsLine, detailsCard } from "./details.js";
@@ -87,8 +88,8 @@ export function inboxRowView(view, t, model, actions, drag) {
     const up = view.details === a.address || view.detailsOut === a.address;
     return Popup.new(`details-${a.address}`, div()).absolute().top(-1).right(-1).size(1)
       .when(up && !view.napMenu && !dragging && !view.sweep?.moved, (pop) => pop.content(detailsCard(view, t, a.address, title(a), [
-        a.space_name && detailsLine(t, avatar(a.space, a.space_name, 12), a.space_name),
-        machine && detailsLine(t, svg("mods/astra-inbox/icons/server.svg").size(12).flex_none().text_color(t.muted), machine),
+        a.space_name && detailsLine(t, avatar(a.space, a.space_name, 12), a.space_name, "space"),
+        machine && detailsLine(t, svg("mods/astra-inbox/icons/server.svg").size(12).flex_none().text_color(t.muted), machine, "machine"),
         branch && detailsLine(t, gitMark(), branch),
         pic && detailsLine(t, div().flex_none().opacity(0.6).child(pic), a.program.name),
         hasError && h_flex().gap(8).items_center().text_color(t.ansi1).child(statusMark("mods/astra-inbox", t, "error")).child("Error occurred"),
@@ -189,7 +190,7 @@ export function inboxRowView(view, t, model, actions, drag) {
         .child(avatar(a.space, a.space_name, 16))
         // Lifted, a pin keeps its glyph only while it stays among the pins.
         .when(pins.includes(a.address) && (!ghost || plan?.section === "pinned" || !plan), (el) => el.child(pin(a, ghost)))
-        .child(div().flex_1().min_w(0).truncate().child(a.space_name ?? ""))
+        .child(div().flex_1().min_w(0).truncate().child(a.space_name ? maskText(a.space_name, "space") : ""))
         .when(Boolean(nums.get(a.address)), (el) => el.child(contextMark(a, ghost)))
         .child(corner))
       .child(h_flex().h(20).mt(4).gap(6).items_center()

@@ -809,6 +809,16 @@ test("only a list with nothing in it says so, as T3's", () => {
   assert.deepEqual(said(f), ["Nothing in Two yet"]);
 });
 
+test("a shared screen names no space: the card's line is a placeholder, and back with the screen to itself", () => {
+  const f = fixture(); f.add("A", "idle", 100); f.render();
+  assert.ok(texts(find(f.tree, "card-A")).includes("One"), "the card names its space");
+  f.state["astra.maskNames"] = true; f.render();
+  const masked = texts(find(f.tree, "card-A"));
+  assert.ok(masked.includes("space") && !masked.includes("One"), "a shared screen shows a placeholder for the space");
+  f.state["astra.maskNames"] = false; f.render();
+  assert.ok(texts(find(f.tree, "card-A")).includes("One"), "with the screen to itself, the space is its own");
+});
+
 test("the space filter lists unscoped Inbox entries and keeps a selected shell-only space", () => {
   const f = fixture();
   f.context.spaces = () => [

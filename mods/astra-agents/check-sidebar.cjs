@@ -97,6 +97,17 @@ async function check() {
   await new Promise(setImmediate);
   assert.equal(again.told() - before, 1, "the answer is told once, however many frames asked for it");
 
+  // A shared screen names no space: the row's dim space is a placeholder, and back with the screen to itself.
+  const masked = fixture("/work/one");
+  sharedValues["agents.sort"] = "priority";
+  masked.render(masked.cx);
+  assert.ok(strings(find(masked.render(masked.cx), "ag-t1")).includes("One"), "the row names its space");
+  sharedValues["astra.maskNames"] = true;
+  const maskedRow = strings(find(masked.render(masked.cx), "ag-t1"));
+  assert.ok(maskedRow.includes("space") && !maskedRow.includes("One"), "a shared screen shows a placeholder for the space");
+  sharedValues["astra.maskNames"] = false;
+  assert.ok(strings(find(masked.render(masked.cx), "ag-t1")).includes("One"), "with the screen to itself, the space is its own");
+
   console.log("ok: the Agents rows say how much context each agent has used.");
 }
 

@@ -1973,6 +1973,16 @@ async function checkInbox() {
     lists.hot = null;
   }
   {
+    // A shared screen names no machine: the heading's text is a placeholder, and back with the screen to itself.
+    const f = fixture(256), lists = f.load("astra-spaces");
+    assert.ok(strings(find(lists.render(cx), "machine-vps")).includes("vps"), "the heading names the machine");
+    f.state["astra.maskNames"] = true;
+    const masked = strings(find(lists.render(cx), "machine-vps"));
+    assert.ok(masked.includes("machine") && !masked.includes("vps"), "a shared screen shows a placeholder for the machine");
+    f.state["astra.maskNames"] = false;
+    assert.ok(strings(find(lists.render(cx), "machine-vps")).includes("vps"), "with the screen to itself, the machine is its own");
+  }
+  {
     // A row's details, as T3's thread card: at the row's top right, with T3's tooltip group for timing and fade.
     const f = fixture(256), inbox = f.load("astra-inbox");
     f.panes()[0].branch = "feat/x";

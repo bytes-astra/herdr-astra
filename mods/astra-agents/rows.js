@@ -7,6 +7,7 @@ import { focusAgent } from "./zoom.js";
 import { kidStatus, kidTree } from "./tree.js";
 import { statusMark, STATUS_WORD } from "./status-mark.js";
 import { projectMark } from "./project.js";
+import { maskText } from "./mask.js";
 import { glow, hoverKept, tip, tipMark } from "./tip.js";
 import { detailsFor, detailsAt, detailsLine, detailsCard } from "./details.js";
 import { programIcon } from "./program.js";
@@ -157,8 +158,8 @@ export function agentEntries(view, t, cx, { list, all, shown, ps, sp, now, byPri
     const up = view.details === key || view.detailsOut === key;
     return Popup.new(`details-${key}`, div()).absolute().top(-1).right(-1).size(1)
       .when(up, (pop) => pop.content(detailsCard(view, t, key, name, [
-        a.space_name && detailsLine(t, projectMark("mods/astra-agents", sp.find((s) => s.id === a.space) ?? { name: a.space_name }, 12, t, ps, true), a.space_name),
-        machine && detailsLine(t, svg("mods/astra-agents/icons/server.svg").size(12).flex_none().text_color(t.muted), machine),
+        a.space_name && detailsLine(t, projectMark("mods/astra-agents", sp.find((s) => s.id === a.space) ?? { name: a.space_name }, 12, t, ps, true), a.space_name, "space"),
+        machine && detailsLine(t, svg("mods/astra-agents/icons/server.svg").size(12).flex_none().text_color(t.muted), machine, "machine"),
         branch && detailsLine(t, svg("mods/astra-agents/icons/git-branch.svg").size(12).flex_none().text_color(t.muted), branch),
         pic && detailsLine(t, div().flex_none().opacity(0.6).child(pic), a.program.name),
       ], { hide: Boolean(view.hot) }).ml(4)));
@@ -199,7 +200,7 @@ export function agentEntries(view, t, cx, { list, all, shown, ps, sp, now, byPri
     // Without a space header above (priority, pinned) the space follows, dim: whole, or not at all.
     const full = byPriority || isPinned;
     const name = full ? more ?? (a.space_name || label(a)) : more ?? (/^\d+$/.test(label(a)) ? a.program?.name || label(a) : label(a));
-    const where = full && more && a.space_name && a.space_name !== more ? a.space_name : null;
+    const where = full && more && a.space_name && a.space_name !== more ? maskText(a.space_name, "space") : null;
     // Its sub-agents' word, when it isn't its own, is marked as theirs.
     const fromKid = st !== "idle" && st !== own;
     const lead = (subs.length ? button(t, ghost ? undefined : iconId, { size: "tiny", surface: "row", label: view.isFolded(a.address) ? "Expand sub-agents" : "Collapse sub-agents", hot: !ghost && view.hot === iconId })

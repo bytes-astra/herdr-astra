@@ -6,6 +6,7 @@ import { foldArrow, planMotion, flying, leavingRows } from "./motion.js";
 import { v_flex, h_flex } from "gpui-base";
 import { checking, spaces, machines, panes, focused, run, openOverlay, exec, hc, theme, shared, setShared, watchFolder, window, layout, nextCommand } from "herdr";
 import { projectMark, monogramColor } from "./project.js";
+import { maskText } from "./mask.js";
 import { newSpaceButton } from "./new-space.js";
 import { repoFacts } from "./repos.js";
 import { spaceOrdering } from "./ordering.js";
@@ -220,7 +221,7 @@ export default class Spaces extends View {
         .child(svg(`mods/astra-spaces/icons/${m ? "server" : "monitor"}.svg`).size(14).ml(-1).flex_none())
         // The dot describes the machine, so it follows its name, however short.
         .child(h_flex().flex_1().min_w(0).gap(8).items_center()
-          .child(div().min_w(0).truncate().child(m ?? "This computer"))
+          .child(div().min_w(0).truncate().child(maskText(m ?? "This computer", "machine")))
           .child(tipMark(this, t, `machine-state-${id}`, connected ? "Connected" : (machine?.state ?? "asleep").replace(/_/g, " ").replace(/^./, c => c.toUpperCase()), div().size(6).rounded_full().flex_none().bg(connected ? t.ansi2 : t.dim)))
           .when(machine?.keeps_running_after_logout === false, el => el.child(trigger(this, t, `machine-logout-${id}`, {
             icon: "mods/astra-spaces/icons/circle-alert.svg", label: "Agents stop when you disconnect. Show the fix", size: "micro", surface: "row", color: t.blocked, open: false,
@@ -310,7 +311,7 @@ export default class Spaces extends View {
     const { w, g, hiding = 0 } = r, rowId = w.id, foldId = `${rowId}-fold`;
     const el = h_flex().h(ROW).flex_none().px(8).gap(10).items_center().rounded(8)
       .child(div().flex_none().opacity(0.5).child(projectMark("mods/astra-spaces", w, 16, t, ps)))
-      .child(div().flex_1().min_w(0).truncate().font_medium().text_color(t.dim).child(w.name))
+      .child(div().flex_1().min_w(0).truncate().font_medium().text_color(t.dim).child(maskText(w.name, "space")))
       .child(this.foldButton(t, foldId, g.repo, hiding, ghost));
     return ghost ? el : stop(this, t, rowId, el.id(rowId)
       .when(!this.drag?.moved, el => el.hover(s => s.bg(t.hover)).active(s => s.bg(t.selected)))
@@ -345,7 +346,7 @@ export default class Spaces extends View {
           .when(Boolean(tree), el => el.pl(20).child(h_flex().size(16).flex_none().items_center().justify_center()
             .child(svg("mods/astra-spaces/icons/git-branch.svg").size(16).text_color(t.dim))))
           .when(!tree, el => el.child(projectMark("mods/astra-spaces", w, 16, t, ps)))
-          .child(div().min_w(0).max_w(150).truncate().font_medium().text_color(alpha(t.foreground, "e6")).child(w.name))
+          .child(div().min_w(0).max_w(150).truncate().font_medium().text_color(alpha(t.foreground, "e6")).child(maskText(w.name, "space")))
           .child(g ? this.gitTail(g, tree, w.name, t, w.id, ghost) : div().flex_1())
           .when(kids > 0, el => el.child(this.foldButton(t, foldId, g.repo, hiding, ghost))),
       );

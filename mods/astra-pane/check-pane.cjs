@@ -111,6 +111,12 @@ pane.zoomed = false; sidebar.children[0].active = "lists";
 
 // The agent's name, then its folder; no address, which the right-click menu copies.
 assert.deepEqual(texts(header.render()), ["Release", "~/project"]);
+// A shared screen names no folder: the header's path is a placeholder, not the path.
+sharedValues["astra.maskNames"] = true;
+const shared = texts(header.render());
+assert.ok(shared.includes("~/\u2026") && !shared.some((w) => w.includes("project")), "a shared screen shows a placeholder for the folder");
+delete sharedValues["astra.maskNames"];
+assert.ok(texts(header.render()).includes("~/project"), "with the screen to itself, the folder is its own");
 // A name that is only the program's goes when its icon says it.
 tab.named = false; pane.program = { ...program, icon: "pi.svg", tint: true };
 assert.deepEqual(texts(header.render()), ["~/project"]);

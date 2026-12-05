@@ -17,6 +17,7 @@ import { menuJump, scrollList, litProp, propsLit } from "./list.js";
 import { menuRow, menuHint, MENU_ROW } from "./menu-row.js";
 import { sidebarParts } from "./sidebar.js";
 import { KEY, closedKey } from "./store.js";
+import { maskText } from "./mask.js";
 import { openMenu } from "./menu.js";
 import { button as drawButton, radiusOf, GROUP_GAP } from "./button.js";
 
@@ -35,7 +36,9 @@ const kidName = (k) => k.name || k.template || k.program?.name || k.address;
 function folder(cwd) {
   if (!cwd) return "";
   const h = home();
-  return cwd === h ? "~" : cwd.startsWith(h + "/") ? "~" + cwd.slice(h.length) : cwd;
+  // Shortened to `~` first: maskLabel reads a path by its leading `~`.
+  const path = cwd === h ? "~" : cwd.startsWith(h + "/") ? "~" + cwd.slice(h.length) : cwd;
+  return maskText(path, "dir");
 }
 
 
