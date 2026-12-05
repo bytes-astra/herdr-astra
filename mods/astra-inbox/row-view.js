@@ -72,7 +72,7 @@ export function inboxRowView(view, t, model, actions, drag) {
     openMenu(view, a.mod ? "pane" : "agent", a.mod ? { pane: a.pane } : { address: a.address }, cx);
   };
   const gitMark = () => svg("mods/astra-inbox/icons/git-branch.svg").size(12).flex_none().text_color(t.muted);
-  const context = (a, ghost) => {
+  const contextMark = (a, ghost) => {
     const used = nums.get(a.address);
     if (!used) return div();
     const el = div().text_size(12).text_color(t.dim).child(formatTokens(used.tokens));
@@ -190,7 +190,7 @@ export function inboxRowView(view, t, model, actions, drag) {
         // Lifted, a pin keeps its glyph only while it stays among the pins.
         .when(pins.includes(a.address) && (!ghost || plan?.section === "pinned" || !plan), (el) => el.child(pin(a, ghost)))
         .child(div().flex_1().min_w(0).truncate().child(a.space_name ?? ""))
-        .when(Boolean(nums.get(a.address)), (el) => el.child(context(a, ghost)))
+        .when(Boolean(nums.get(a.address)), (el) => el.child(contextMark(a, ghost)))
         .child(corner))
       .child(h_flex().h(20).mt(4).gap(6).items_center()
         .child(div().flex_1().min_w(0).truncate().text_size(14).when(leads, (el) => el.font_medium())
