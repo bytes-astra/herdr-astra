@@ -1,5 +1,5 @@
 # The layout scene, sourced by `stage.sh scene layout`: the whole window, for astra's cover. Five repos as spaces (this one,
-# its two standalone mods, and two that are not ours), fourteen agents working out of sight, the cards that need the person,
+# two made-up ones, and two that are not ours), fourteen agents working out of sight, the cards that need the person,
 # three settled, and in view one tab: a real pi reading a repo's recent history, and beside it the space panel's Files.
 clear_stage
 # The Settled shelf open, so its rows show.

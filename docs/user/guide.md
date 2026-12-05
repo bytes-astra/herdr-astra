@@ -44,7 +44,7 @@ Click a card to open the agent. Click its pin to unpin it. Undo restores its pla
 
 When you return from Home or jump between spaces, the destination terminal appears below its tab bar. If you left Files open there, it appears alongside the terminal. Selecting a cached file tab brings back its breadcrumb and preview together.
 
-If the list changes while a menu is open, your click or Enter still applies to the command and target you selected. When that target disappears, choose again. This also applies when you close and reopen a file tab with the same path. In standalone Inbox, Settle uses the agent in focus when you press the shortcut.
+If the list changes while a menu is open, your click or Enter still applies to the command and target you selected. When that target disappears, choose again. This also applies when you close and reopen a file tab with the same path.
 
 Insert refuses paths containing control characters; use Copy path instead.
 

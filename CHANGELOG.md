@@ -4,6 +4,8 @@ English · [中文](CHANGELOG.zh-CN.md)
 
 ## 2026-12-05
 
+- The Inbox and Actions are no longer published on their own: they live in this layout, and the branches that only made sense when a mod stood alone (its own Settle and Undo commands, its own Home, its own menus, its own undo notice) are gone. The Settle key belongs to the tab bar, the Undo notice belongs to the sidebar footer, and putting the agent in view away lands on Home.
+
 - Resume recognises a session opened from here even when its terminal recorded a full program path or a wrapper, and focuses that terminal instead of opening a second one.
 
 - OpenCode sessions list again: the reader now uses OpenCode's current tables (`session_v2`, `session_message`, `session_part`), so recent OpenCode work shows up with its preview.

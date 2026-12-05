@@ -248,13 +248,13 @@ root: row, background=canvas, terminal_menu=astra-menu
 floating root: tabs-keys:astra-tabs {part:"keys"}, bottom/end, visually empty
 ```
 
-Sidebar, work and panel columns are `resizable:false` inside, keeping their outside dividers. `spaces` gets `{newMenu:"astra-new-menu"}`; `inbox` gets `{newMenu:"astra-new-menu",home:"astra-tabs.home",menu:"astra-menu"}`. `main` and `home-main` share the pane frame settings above. The floating `tabs-keys` copy owns commands, Home and per-space panel sync; other `astra-tabs` copies share navigation.
+Sidebar, work and panel columns are `resizable:false` inside, keeping their outside dividers. `inbox` gets `{glass:true}`, so it paints no ground of its own. `main` and `home-main` share the pane frame settings above. The floating `tabs-keys` copy owns commands, Home and per-space panel sync; other `astra-tabs` copies share navigation.
 
 Required mods: `astra-chrome`, `astra-spaces`, `astra-agents`, `astra-inbox`, `astra-tabs`, `astra-pane`, `astra-home`, `astra-files`, `astra-new-menu`, `astra-picker`, `astra-actions`, `astra-menu`. Adapt the matching shipped mods where they exist. Inbox, Home and Files are new. Keep the shipped `workspace-status` and program artwork. UI icons are Lucide (24 grid, 1.75 stroke) in each mod's own `icons/`; Files' tree uses T3/Pierre shapes. A mod can't import outside its folder: shared modules live in `shared/` and `scripts/sync.sh` copies them.
 
 ### Install
 
-Install the required mods as real files (symlinked SVGs don't load), the layout and its SVG, and context-merged keys under `HERDR_APP_HOME` or `~/.config/herdr-app`; select with `layout.switch {"name":"astra"}`. `scripts/update.sh` (needs `jq`, `rsync`) validates the installed layout and keys, replaces owned mods, keeps theme, focus and stack choices and extra blocks, updates only extras and themes already installed, and merges keys with the repository winning, reporting replacements. Settings, pins and user wallpapers live outside replaced folders. `scripts/sync.sh` also writes the installed home and sibling standalone repositories.
+Install the required mods as real files (symlinked SVGs don't load), the layout and its SVG, and context-merged keys under `HERDR_APP_HOME` or `~/.config/herdr-app`; select with `layout.switch {"name":"astra"}`. `scripts/update.sh` (needs `jq`, `rsync`) validates the installed layout and keys, replaces owned mods, keeps theme, focus and stack choices and extra blocks, updates only extras and themes already installed, and merges keys with the repository winning, reporting replacements. Settings, pins and user wallpapers live outside replaced folders. `scripts/sync.sh` also writes the installed home.
 
 The wallpaper and the theme export (`extras/mods/astra-theme-export`, a zero-height `work` block writing `~/.cache/herdr-app-theme.json` for Pi) are opt-in; [extras usage](docs/user/extras.md) covers setup.
 

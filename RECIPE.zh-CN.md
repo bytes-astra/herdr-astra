@@ -248,13 +248,13 @@ root: row, background=canvas, terminal_menu=astra-menu
 floating root: tabs-keys:astra-tabs {part:"keys"}, bottom/end, 不画内容
 ```
 
-sidebar、work、panel 列内部 `resizable:false`，外分隔线仍可拖。`spaces` 传 `{newMenu:"astra-new-menu"}`；`inbox` 传 `{newMenu:"astra-new-menu",home:"astra-tabs.home",menu:"astra-menu"}`。`main` 与 `home-main` 共用上述窗格框设置。浮动 `tabs-keys` 副本负责命令、Home 和每 space 面板同步；其他 `astra-tabs` 副本共用导航。
+sidebar、work、panel 列内部 `resizable:false`，外分隔线仍可拖。`inbox` 传 `{glass:true}`，自己不铺底色。`main` 与 `home-main` 共用上述窗格框设置。浮动 `tabs-keys` 副本负责命令、Home 和每 space 面板同步；其他 `astra-tabs` 副本共用导航。
 
 必需 mod：`astra-chrome`、`astra-spaces`、`astra-agents`、`astra-inbox`、`astra-tabs`、`astra-pane`、`astra-home`、`astra-files`、`astra-new-menu`、`astra-picker`、`astra-actions`、`astra-menu`。有对应官方 mod 的从它改，Inbox、Home 和 Files 新建。保留官方 `workspace-status` 和程序素材。UI 图标是各 mod 自己 `icons/` 里的 Lucide（24 网格、1.75 笔画）；Files 的树用 T3／Pierre 图形。mod 不能越出自己目录 import：共享模块放在 `shared/`，由 `scripts/sync.sh` 复制。
 
 ### 安装
 
-必需 mod 以真实文件安装（SVG 软链不加载），布局、SVG 和按 context 合并的 keys 放在 `HERDR_APP_HOME` 或 `~/.config/herdr-app`；用 `layout.switch {"name":"astra"}` 选中。`scripts/update.sh`（需要 `jq`、`rsync`）先验证已装的布局和 keys，替换自己的 mod，保留主题、focus、stack 选择和 extra 块，只更新已装的 extras 和主题，合并 keys 时仓库优先并报告替换。设置、pins 和用户的壁纸都不在被替换的目录里。`scripts/sync.sh` 还会写已装目录和同级的独立仓库。
+必需 mod 以真实文件安装（SVG 软链不加载），布局、SVG 和按 context 合并的 keys 放在 `HERDR_APP_HOME` 或 `~/.config/herdr-app`；用 `layout.switch {"name":"astra"}` 选中。`scripts/update.sh`（需要 `jq`、`rsync`）先验证已装的布局和 keys，替换自己的 mod，保留主题、focus、stack 选择和 extra 块，只更新已装的 extras 和主题，合并 keys 时仓库优先并报告替换。设置、pins 和用户的壁纸都不在被替换的目录里。`scripts/sync.sh` 还会写已装目录。
 
 壁纸和主题导出（`extras/mods/astra-theme-export`，一个零高的 `work` 块，给 Pi 写 `~/.cache/herdr-app-theme.json`）是可选的；配置见 [extras 使用文档](docs/user/extras.zh-CN.md)。
 

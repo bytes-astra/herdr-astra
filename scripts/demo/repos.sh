@@ -1,6 +1,6 @@
 #!/bin/sh
-# The demo's projects in <home>/code: this repo, its two standalone mods as scripts/sync.sh publishes them (built here, they are
-# ours), and two repos that are not ours, cloned from GitHub: herdling, and pi-stuff for pi-herdr-theme. astra-inbox also gets a
+# The demo's projects in <home>/code: this repo, two made-up projects the scenes use as spaces (named after the mods they grew
+# out of), and two repos that are not ours, cloned from GitHub: herdling, and pi-stuff for pi-herdr-theme. astra-inbox also gets a
 # contributor's branch.
 set -eu
 home=$1
@@ -16,8 +16,8 @@ for r in herdling pi-stuff; do
   git clone -q "file://$remotes/$r.git" "$code/$r"
 done
 
-# The standalone mods: the mod's folder under mods/, and the types it is checked against. astra-inbox drops mod.json, which says
-# where the layout places it.
+# The two made-up projects: the mod's folder under mods/, and the types it is checked against. The scenes only need them to
+# be repos with an agent's work in them; astra-inbox drops mod.json, which says where the layout places it.
 for m in astra-inbox astra-actions; do
   extra=""
   [ "$m" = astra-inbox ] && extra="--exclude mod.json"
@@ -26,7 +26,7 @@ for m in astra-inbox astra-actions; do
   cp "$src"/types/*.d.ts "$code/$m/types/"
   git -C "$code/$m" init -q -b main
   git -C "$code/$m" add -A
-  git -C "$code/$m" commit -qm "feat($m): the standalone mod"
+  git -C "$code/$m" commit -qm "feat($m): the project as it stands"
 done
 
 # astra-inbox: a contributor's one-line fix, on a branch of its own.

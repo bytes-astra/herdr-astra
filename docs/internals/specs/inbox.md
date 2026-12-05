@@ -52,7 +52,7 @@ Geometry, constants and edge rules of the Inbox sidebar (`astra-inbox`) and its 
 
 ## Settle details
 
-- The standalone `astra-inbox.settle` command reads the current Inbox model when it arrives, even before the first draw. It targets the card in view then: Un-settle if settled, Settle if finished, no Settle while busy. Button and drag actions still target their own rows. The layout's key stays with `astra-tabs` so it also works with the sidebar hidden.
+- The Settle key is `astra-tabs.settle` ([tab-bar](tab-bar.md)): it acts on the card in view, even before the first draw: Un-settle if settled, Settle if finished, no Settle while busy. Button and drag actions still target their own rows. The key stays with `astra-tabs` so it also works with the sidebar hidden.
 - Settle is offered on hover of any finished card, pinned ones too. It removes the pin, writes the terminal label (`settled=<ms>:<turn>`, see [storage](../storage.md)) and moves the agent into Settled.
 - A Settle waiting for the core's echo can't be lifted or settled again.
 - Explicit returns go to the top of Active: the Settle key on a settled viewed agent, the Un-settle arrow, dragging it out. Clearing the label any other way keeps its place.
@@ -70,7 +70,7 @@ Geometry, constants and edge rules of the Inbox sidebar (`astra-inbox`) and its 
 - `Settled, ⇧⌘Z to undo`, `Snoozed, …`, `Unpinned, …`, with a count for a batch, in the footer's free space for 5s, fading over 200ms. With the sidebar hidden it shows in the tab bar.
 - When short of room, the summary is hidden whole and Undo stays (never truncated to `…`). Repeats of the same action combine into one notice.
 - Undo restores state; it doesn't count as new work. While still on the Home that action reached, Undo also returns to an agent that was in view when it was put away; one put away in the background stays where it is, and after going elsewhere Undo doesn't navigate.
-- Undo's key is `cmd-shift-z` (`astra-tabs.undo`), written in the button as T3's `threadUndoLabel` does (`undoLabel` in `shared/tip.js`, read from the bindings; plain `Undo` with none bound, as standalone Inbox), and the button has no tooltip; `cmd-z` belongs to terminals. At Home the Settle key does nothing: Undo has only its own key, as T3's.
+- Undo's key is `cmd-shift-z` (`astra-tabs.undo`), written in the button as T3's `threadUndoLabel` does (`undoLabel` in `shared/tip.js`, read from the bindings; plain `Undo` with none bound), and the button has no tooltip; `cmd-z` belongs to terminals. At Home the Settle key does nothing: Undo has only its own key, as T3's.
 
 ## Dragging and sweeps
 

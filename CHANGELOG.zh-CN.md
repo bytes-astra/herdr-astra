@@ -4,6 +4,8 @@
 
 ## 2026-12-05
 
+- Inbox 和 Actions 不再单独发布：它们只存在于这个布局里，那些只有在 mod 独自站立时才成立的分支（自己的 Settle 与 Undo 命令、自己的 Home、自己的菜单、自己的 Undo 通知）都去掉了。Settle 键归标签栏，Undo 通知归侧栏底栏，收起正在查看的 agent 后回 Home。
+
 - 从这里打开的会话，即便终端记录的是完整程序路径或包装脚本，Resume 也能认出来并聚焦那个终端，不再重复打开。
 
 - OpenCode 会话重新能列出：读取改用 OpenCode 当前的 `session_v2`、`session_message`、`session_part` 表，近期 OpenCode 会话连同预览都能显示。

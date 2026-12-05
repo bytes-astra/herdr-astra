@@ -142,4 +142,4 @@
 
 外壳圆角能做到：`frame: "none"` 由 mod 自画，已用于 16 圆角的 New、Go to、Actions 编辑器、确认框和 Custom snooze。菜单类弹层的宿主外壳本来就接近 8，不用自画。
 
-确认框放在 `astra-actions` 的 `actions: "confirm"` 里，因为宿主 `confirm` 改不了圆角；单独发布的 Inbox 没有 `astra-actions`，回退到宿主 `confirm`。
+确认框放在 `astra-actions` 的 `actions: "confirm"` 里，因为宿主 `confirm` 改不了圆角。

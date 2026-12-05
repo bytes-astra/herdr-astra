@@ -17,7 +17,6 @@ Context menus (`astra-menu`, opened through `shared/menu.js`), submenus (`shared
 - **Icons**: the same icon as the button doing the same thing elsewhere (the card's check, undo and alarm clock; Agents' pin and pin-off), every one `astra-menu/icons/`' own at the layout's 1.75 stroke, none borrowed from Herdr's `workspace-chrome` (drawn at 2; `check.sh` fails a borrowed one, `check-menu.cjs` reads each row's). Split right is `panel-right`, Split down `panel-bottom`. A submenu's `›` is the mod's own `chevron-right` too (`menu-row.js` `sub`, copied by `scripts/sync.sh`).
 - **Right column**: only a command's key, written as tooltips and New write keys (`tip.js` `keyLabel`: `⌘D`, `⇧⌘D`), never the raw binding; Snooze's times say when each wakes. Nothing else goes there. New tab runs `astra-tabs.new:<space>`, as every way of opening a tab does ([tab-bar](tab-bar.md#whos-in-view)), and shows `astra-tabs.new`'s key only on the space in view, where the key acts.
 - **Danger**: only `Remove worktree`, which deletes, uses `ansi1` text; never a filled block. `Close` already confirms when a program runs, so it stays plain, as T3's Archive.
-- The standalone Inbox has no `astra-menu`: its `menu` prop names the menu mod, and without it no menu opens.
 
 ### Item conditions
 

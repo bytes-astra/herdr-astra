@@ -20,7 +20,7 @@ Herdr 0.1.16 的 `checking()` 在整个检查期间为真；检查仍执行 `ini
 
 子 agent 弹层（`astra-pane` 的 `kidsMenu`）每次绘制现读 `terminals()` 建树（`shared/tree.js` 的 `kidTree`），不留快照，快照只会让状态晚到 1 秒。每秒 timer 只为时长刷新，后代全结束时关闭弹层。`tree.js` 对每份 `terminals()` 列表只建一次索引（`WeakMap`，按父地址分组的存活终端、按地址的终端）：Herdr 每次调用都返回新列表，所以按列表对象做键不会过期；同一次绘制内把同一份列表传下去才能复用索引。逐层 `filter` 整份列表是 O(agent × 终端)，5,000 个终端时 Tabs/Agents/Inbox 的一次绘制在 QuickJS 里会 `interrupted`；建索引后约 19ms。检查里的假 `terminals()` 也要每次返回新数组，原地改同一数组会读到旧索引。`shared/project.js` 对每份 `panes()` 列表同样只建一次索引，并把这次绘制读到的 space 图标和字体随它留着：调用方传入这次绘制自己读的那份列表，检查里的假 `panes()` 也每次返回新数组。
 
-`astra-tabs/main.js` 的 `nav()` 给 strip/keys 共用同一导航。keys 可单独推进；strip 取模型和标签快捷键取顺序时，`navigation.js` 自己先推进，不依赖绘制顺序。`check-navigation.cjs` 用同一观测交错回放。`shared/sidebar.js` 查 `sidebar`、`sidebar-lists`；缺 stack 不当作 Lists，独立发布 mod 未必有整个布局。
+`astra-tabs/main.js` 的 `nav()` 给 strip/keys 共用同一导航。keys 可单独推进；strip 取模型和标签快捷键取顺序时，`navigation.js` 自己先推进，不依赖绘制顺序。`check-navigation.cjs` 用同一观测交错回放。`shared/sidebar.js` 查 `sidebar`、`sidebar-lists`；缺 stack 不当作 Lists。
 
 布局跳往已知 space 时，常驻的 `astra-tabs` keys 副本在选择命令前准备目标的工作列框架、标签行高度和面板。宿主命令排队，`spaces()` 可能还指向来源。仅在仍观测到来源时等待目标，一旦观测到第三个 space，就按第三个 space 恢复。开关和放大状态的归属见 [storage](storage.md)。
 
