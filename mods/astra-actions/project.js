@@ -9,6 +9,7 @@ import * as fs from "fs/promises";
 import { KEY } from "./store.js";
 import { alpha } from "./color.js";
 import { prepareSpace } from "./space-arrival.js";
+import { maskOn } from "./mask.js";
 
 // T3's project colors in its order, each as Tailwind's 400 (dark themes) and 600 (light).
 const PALETTE = [
@@ -59,6 +60,9 @@ function drawOf(ps) {
 // `ps`: panes(), read once by the caller's draw (each read copies every pane). `follow`: drawn beside a mod that keeps looking
 // (astra-spaces, astra-inbox), so it asks only where no one has answered yet.
 export function projectMark(mod, s, size, t, ps, follow) {
+  // Masked, the letters and the project's icon are the space's name: a plain tile stands in for both.
+  if (maskOn()) return h_flex().size(size).flex_none().rounded(size / 4).bg(alpha(t.dim, "24")).items_center().justify_center()
+    .text_size(size * 8.25 / 16).text_color(t.dim).child("\u00b7");
   const icon = s && projectIcon(s, ps, follow);
   if (icon) return image(icon).size(size).flex_none().rounded(size / 4);
   const text = monogram(s?.name ?? "");

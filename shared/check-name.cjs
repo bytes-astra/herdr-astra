@@ -1,9 +1,12 @@
-// What a terminal is on (name.js) in a fake herdr: the one rule for Inbox cards, the agents list, tabs and pane headers.
+// What a terminal is on (name.js) in a fake herdr: the one rule for Inbox cards, the agents list, tabs and pane headers,
+// and the names a screen share masks of what name.js, project.js and details.js make.
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
-const { strip } = require("./check-kit.js");
+const kit = require("./check-kit.js");
+const { strip } = kit;
+const element = kit.elements();
 
 const program = { name: "Pi", key: "pi", agent: true };
 const pane = { pane: "p2", terminal: "t2", tab: "b", title: "pi", cwd: "/home/me/project", program, status: "working" };
@@ -18,9 +21,17 @@ const lists = {
   spaces: () => { reads.spaces++; return [{ id: "s1", name: "project", tabs: tabList }]; },
   agents: () => { reads.agents++; return agentList; },
 };
-const context = vm.createContext({ ...lists, shared: (k) => sharedValues[k] ?? null });
-vm.runInContext(strip(fs.readFileSync(path.join(__dirname, "name.js"), "utf8")) + "\nglobalThis.name = { namer, programOf, modStatus };", context);
-const { namer, programOf, modStatus } = context.name;
+const context = vm.createContext({
+  ...lists, shared: (k) => sharedValues[k] ?? null, setShared: (k, v) => { sharedValues[k] = v; },
+  image: (src) => element("image", src), svg: (src) => element("svg", src), div: () => element(),
+  v_flex: () => element(), h_flex: () => element(), checking: () => false, settings: () => ({}),
+  run() {}, exec: async () => ({ stdout: "", code: 0 }), readTextFile: async () => null, appHome: () => "", panes: () => [],
+  Buffer, createHash: require("node:crypto").createHash, Date,
+});
+const src = ["store.js", "mask.js", "color.js", "project.js", "details.js", "name.js"]
+  .map((f) => strip(fs.readFileSync(path.join(__dirname, f), "utf8"))).join("\n");
+vm.runInContext(src + "\nglobalThis.name = { namer, programOf, modStatus, projectMark, detailsLine, setMask };", context);
+const { namer, programOf, modStatus, projectMark, detailsLine, setMask } = context.name;
 const named = (x = pane) => namer()(x);
 
 // A caller that has read the lists for its own draw hands them in: each read copies every terminal, space or agent, and a
@@ -173,4 +184,34 @@ assert.equal(modStatus(notes), null);
 sharedValues["notes-pane.status"] = { b: "blocked" };
 assert.equal(modStatus(notes), "blocked");
 
-console.log("ok: one name for a terminal everywhere, from the lists its caller already read.");
+// A screen share masks the names where they are made: name.js's every name, a space's letters, and the lines a caller
+// says are a name. What a caller doesn't name is left alone.
+{
+  const t = { background: "#000000", dim: "#9ca3af", foreground: "#ffffff" };
+  tab.named = false;
+  pane.program = program;
+  pane.title = "\u2733 Ship release";
+  agentList = [];
+  terms[0].labels = {};
+  assert.equal(named(), "Ship release", "off, a terminal is named as before");
+  setMask(true);
+  assert.equal(named(), "agent", "on, a terminal is named by a placeholder");
+  assert.equal(named().includes("Ship release"), false, "on, its own name never comes through");
+  // A space whose name is the placeholder word itself: masked to it, it would show the whole name.
+  pane.title = "agent";
+  assert.equal(named(), "\u00b7", "on, a name that is the placeholder shows nothing");
+  pane.title = "\u2733 Ship release";
+
+  const mark = projectMark("mods/astra-x", { id: "s1", name: "Acme", folder: "/acme" }, 16, t, [], true);
+  assert.deepEqual(kit.strings(mark), ["\u00b7"], "on, a space's mark spells none of its name");
+  assert.equal(kit.walk(mark).some((n) => n.kind === "image"), false, "on, nor shows a project's icon");
+  assert.equal(mark.style.size, 16, "on, the mark keeps its size");
+
+  assert.equal(kit.strings(detailsLine(t, element(), "acme", "space")).join(""), "space", "on, a line that names a space is masked");
+  assert.equal(kit.strings(detailsLine(t, element(), "acme", "space")).join("").includes("acme"), false);
+  assert.equal(kit.strings(detailsLine(t, element(), "main")).join(""), "main", "on, a line with no kind is left as it is");
+  setMask(false);
+  assert.equal(kit.strings(detailsLine(t, element(), "acme", "space")).join(""), "acme", "off, a line keeps its own text");
+}
+
+console.log("ok: one name for a terminal everywhere, from the lists its caller already read; a screen share masks the names.");

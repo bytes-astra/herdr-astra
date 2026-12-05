@@ -3,6 +3,7 @@
 // each telling title before the named tab; else the program. Sub-agents never inherit a tab's name.
 // A terminal with no title of its own reports its address (t9) as one: that tells nothing.
 import { terminals, spaces, shared, agents } from "herdr";
+import { maskText } from "./mask.js";
 
 const clean = (s) => (s ?? "").replace(/^[^\p{L}\p{N}]+/u, "").trim();
 // Agents' own title marks, by program (the key their status report names): Pi's "π - <session> - <folder>",
@@ -59,8 +60,8 @@ export function namer({ terminals: all = terminals(), spaces: sp = spaces(), age
       && live !== folder && live !== (x.space_name ?? tab?.space);
     const tabName = x.status != null && tab?.named && !sub(address) && tab.name;
     const title = telling && live;
-    return (x.program?.key === "pi" && term.get(address)?.labels?.["pi.session"])
+    return maskText((x.program?.key === "pi" && term.get(address)?.labels?.["pi.session"])
       || (tabName && (leads.get(x.tab) ?? 0) < 2 ? tabName : (title || tabName))
-      || x.program?.name || address || "shell";
+      || x.program?.name || address || "shell", "agent");
   };
 }

@@ -14,7 +14,7 @@ function load(host = {}) {
     shared: (k) => { if (k === "astra.spaceIcons") reads.icons++; return state[k]; }, setShared: (k, v) => { state[k] = v; },
     Buffer, createHash: require("node:crypto").createHash, Date, ...host,
   });
-  const src = ["store.js", "color.js", "space-arrival.js", "project.js"].map((f) => kit.strip(fs.readFileSync(path.join(__dirname, f), "utf8"))).join("\n");
+  const src = ["store.js", "mask.js", "color.js", "space-arrival.js", "project.js"].map((f) => kit.strip(fs.readFileSync(path.join(__dirname, f), "utf8"))).join("\n");
   vm.runInContext(src + "\nglobalThis.project = { projectMark, placeOf, monogramColor, monogram, linkedIcon, lookUpAll };", context);
   return { ...context.project, state, reads, context };
 }
@@ -148,7 +148,7 @@ const t = { background: "#000000", dim: "DIM" };
   {
     const sharedState = {};
     let lookCalls = 0, now = 1000;
-    const modSrc = ["store.js", "color.js", "space-arrival.js", "project.js"].map((f) => kit.strip(fs.readFileSync(path.join(__dirname, f), "utf8"))).join("\n");
+    const modSrc = ["store.js", "mask.js", "color.js", "space-arrival.js", "project.js"].map((f) => kit.strip(fs.readFileSync(path.join(__dirname, f), "utf8"))).join("\n");
     const sp = { id: "s1", name: "One", folder: "/proj", machine: null, tabs: [] };
     const ctx = vm.createContext({
       image: (src) => element("image", src), svg: (src) => element("svg", src), h_flex: () => element(),
