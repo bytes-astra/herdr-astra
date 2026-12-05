@@ -14,12 +14,8 @@ const isPath = (text) => text.startsWith("/") || text.startsWith("~") || text.in
 // A directory's name is its last part: the path before it is what the placeholder stands for.
 const nameOf = (text) => (isPath(text) ? text.split("/").filter(Boolean).at(-1) ?? text : text);
 
-// A placeholder that echoes the name, all of it or any stretch of it, is no mask at all.
-const echoes = (placeholder, text) => {
-  const name = nameOf(text);
-  for (let i = 0; i + 2 <= name.length; i++) if (placeholder.includes(name.slice(i, i + 2))) return true;
-  return placeholder === text;
-};
+// A placeholder that shows the name, all of it, is no mask at all: a stretch of it is a coincidence, not the name.
+const echoes = (placeholder, text) => placeholder.includes(nameOf(text));
 
 export function maskLabel(text, kind) {
   if (typeof text !== "string" || !text.trim()) return "\u00b7";
