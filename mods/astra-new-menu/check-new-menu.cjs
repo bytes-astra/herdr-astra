@@ -928,5 +928,32 @@ openProps = {};
     state["astra.maskNames"] = false;
     openProps = {};
   }
+  // A session opens into its prompts: when each was said, who said it, and how long the reply took.
+  {
+    const v = open();
+    v.sessions = { folder: null, items: [{ key: "session:codex:s1", session: { agent: "codex", id: "s1", folder: "/Users/me/a", path: "/sessions/codex.jsonl", title: "Fix the flaky test", updated: 1 } }], loading: false, error: false };
+    const t = { foreground: "#fff", dim: "#999", muted: "#aaa", ansi1: "#f00", border: "#333", chrome: "#222", popover: "#222", selected: "#444", hover: "#333", accent: "#08f" };
+    const rows = () => v.rowsView(t, v.items(), [], 0, 0);
+    sessionExec = (cmd, args) => {
+      if (cmd === "sh" && args[1].includes("wc -c")) {
+        const text = [
+          { timestamp: "2026-12-05T10:00:00.000Z", type: "response_item", payload: { type: "message", role: "user", content: [{ type: "input_text", text: "Fix the flaky test" }] } },
+          { timestamp: "2026-12-05T10:00:30.000Z", type: "response_item", payload: { type: "message", role: "assistant", content: [{ type: "output_text", text: "Done." }] } },
+          { timestamp: "2026-12-05T10:00:42.000Z", type: "event_msg", payload: { type: "task_complete", duration_ms: 42000 } },
+        ].map(JSON.stringify).join("\n");
+        return { code: 0, stdout: `${text.length}\n${text}\0` };
+      }
+    };
+    const said = new Date(Date.parse("2026-12-05T10:00:00.000Z")), clock = `${String(said.getHours()).padStart(2, "0")}:${String(said.getMinutes()).padStart(2, "0")}`;
+    assert.deepEqual(kit.strings(rows()).filter((s) => s.includes(clock)), [], "a session keeps its prompts folded until asked");
+    find(rows(), "session-open-session:codex:s1").handlers.on_click({}, cx);
+    await flush();
+    const shown = kit.strings(rows());
+    assert.ok(shown.includes(clock) && shown.includes("You") && shown.includes("42s"), "an expanded session says when each prompt ran and how long it took");
+    find(rows(), "session-open-session:codex:s1").handlers.on_click({}, cx);
+    assert.deepEqual(kit.strings(rows()).filter((s) => s.includes(clock)), [], "closing it takes the prompts away again");
+    sessionExec = null;
+  }
+
   console.log("ok new menu");
 })().catch((e) => { console.error(e); process.exit(1); });

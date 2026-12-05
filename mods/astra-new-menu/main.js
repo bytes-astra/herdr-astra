@@ -12,7 +12,7 @@ import { button, ghostButton } from "./button.js";
 import { stopsInit, stop, focusRoot } from "./focus.js";
 import { KEY, closedKey } from "./store.js";
 import { keycap, footAction, paletteFooter } from "./palette.js";
-import { recentSessions, sessionFolder, sessionPreview, resumeArgv, resumeProblem, deleteSession, SESSION_LABELS } from "./sessions.js";
+import { recentSessions, sessionFolder, sessionPreview, resumeArgv, resumeProblem, deleteSession, sessionTimeline, SESSION_LABELS } from "./sessions.js";
 
 // As T3's command item: 6 + a 20px title + a 16px line + 6.
 const ROW = 48;
@@ -25,6 +25,20 @@ const STATE = { ready: "Connected", loading: "Loading…", unavailable: "Unavail
 const RECENT_KEY = "r";
 const SCOPES = { folder: "This folder", space: "This space", all: "All sessions" };
 const SESSION_ICONS = { codex: "icons/codex.svg", claude: "icons/claude.svg", pi: "icons/pi.svg", omp: "icons/omp.svg", grok: "icons/grok.svg", opencode: "icons/opencode.svg" };
+
+// A session's timeline: one 18px line a prompt, at most twenty of them.
+const TL_LINE = 18, TL_SHOWN = 20;
+const clockOf = (at) => { const d = new Date(at); return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
+const tookOf = (ms) => ms === null || ms === undefined ? "" : ms < 1000 ? `${ms}ms` : ms < 60000 ? `${Math.round(ms / 1000)}s` : `${Math.floor(ms / 60000)}m ${Math.round((ms % 60000) / 1000)}s`;
+
+// The last twenty prompts, then what was left out: the reader's own notes come last.
+function timelineLines(entries) {
+  const prompts = entries.filter((e) => e.role !== "note"), notes = entries.filter((e) => e.role === "note"), shown = prompts.slice(-TL_SHOWN);
+  const lines = shown.map((e) => ({ at: e.at, role: e.role, ms: e.ms, note: null }));
+  if (prompts.length > shown.length) lines.unshift({ at: null, role: "note", ms: null, note: `${prompts.length - shown.length} more` });
+  for (const note of notes) lines.push({ at: null, role: "note", ms: null, note: note.text });
+  return lines;
+}
 
 function sessionAge(updated) {
   const minutes = Math.floor((Date.now() / 1000 - updated) / 60);
@@ -500,6 +514,10 @@ export default class NewMenu extends View {
         this.choose(item, cx);
       })
       // As T3's CommandPaletteTitleIcon: level with the title, not the row.
+      .when(Boolean(session), el => el.child(stop(this, t, `session-open-${item.key}`, ghostButton(this, t, `session-open-${item.key}`, {
+        icon: `mods/astra-new-menu/icons/chevron-${this.openKey === item.key ? "down" : "right"}.svg`, label: this.openKey === item.key ? "Hide its prompts" : "Show its prompts", size: "micro",
+        act: (cx) => this.toggleTimeline(item, cx),
+      }))))
       .child(h_flex().w(16).h(20).pt(2).self_start().flex_none().items_center().justify_center()
         .child(session ? sessionIcon(session.agent, t.foreground)
           : entry ? projectMark("mods/astra-new-menu", entry, 16, t, ps) : svg(`mods/astra-new-menu/icons/${item.machine ? "server" : "monitor"}.svg`).size(16).text_color(t.muted)))
@@ -544,15 +562,59 @@ export default class NewMenu extends View {
               .when(!(this.hoverMessages ?? []).length, el2 => el2.child(div().text_color(t.dim).child(this.hoverBusy ? "Loading…" : "No recent messages.")))))));
   }
 
+  // The arrow: one session open at a time, its prompts read once and kept for the next look.
+  toggleTimeline(item, cx) {
+    const key = item.key;
+    if (this.openKey === key) { this.openKey = null; cx.notify(); return; }
+    this.openKey = key;
+    cx.notify();
+    const session = item.session;
+    if (!session || this.timelines?.[key] || this.timelineBusy?.[key]) return;
+    this.timelineBusy = { ...this.timelineBusy, [key]: true };
+    cx.spawn(async (cx) => {
+      let entries;
+      try { entries = await sessionTimeline(session.path, session.agent); }
+      catch { entries = [{ at: null, role: "note", chars: 0, ms: null, text: "Its prompts could not be read" }]; }
+      this.timelines = { ...this.timelines, [key]: entries };
+      this.timelineBusy = { ...this.timelineBusy, [key]: false };
+      cx.notify();
+    });
+  }
+
+  timelineHeight(item) {
+    const entries = this.timelines?.[item.key];
+    return (entries ? timelineLines(entries).length : 1) * TL_LINE + 6;
+  }
+
+  timelineBlock(t, item) {
+    const key = item.key, entries = this.timelines?.[key];
+    const box = v_flex().id(`timeline-${key}`).w_full().flex_none().pl(40).pr(8).pb(6).text_size(12).line_height("16px").text_color(t.dim);
+    if (!entries) return box.child(div().h(TL_LINE).child(this.timelineBusy?.[key] ? "Reading its prompts…" : "No prompts to show."));
+    const lines = timelineLines(entries);
+    if (!lines.length) return box.child(div().h(TL_LINE).child("No prompts to show."));
+    return box.children(lines.map((line, n) => h_flex().id(`timeline-${key}-${n}`).h(TL_LINE).gap(8).items_center()
+      .when(line.role === "note", el => el.text_color(t.muted).child(div().min_w(0).truncate().child(line.note)))
+      .when(line.role !== "note", el => el
+        .child(div().flex_none().w(34).child(line.at === null ? "" : clockOf(line.at)))
+        .child(div().flex_none().w(56).text_color(t.muted).child(line.role === "user" ? "You" : SESSION_LABELS[item.session.agent]))
+        .child(div().flex_1().min_w(0))
+        .child(div().flex_none().child(tookOf(line.ms))))));
+  }
+
   rowsView(t, items, ps, liveCount, dormantCount) {
     const id = "new-rows";
     const H = this.surface ? SURFACE_ROW : ROW;
     const hasProjects = !this.picking && dormantCount > 0;
     const hasProjectsHead = !this.picking && liveCount > 0 && dormantCount > 0;
-    const headTop = liveCount * H;
-    const rowTop = (i) => i * H + (hasProjectsHead && i >= liveCount ? HEAD : 0);
+    // An expanded session makes its row taller, so the pitch is no longer one number: each row keeps its own height.
+    const heights = items.map((it) => H + (it.session && this.openKey === it.key ? this.timelineHeight(it) : 0));
+    const tops = [];
+    for (let i = 0, at = 0; i < heights.length; i++) { tops.push(at); at += heights[i]; }
+    const all = tops.reduce((sum, _at, i) => sum + heights[i], 0);
+    const headTop = liveCount < items.length ? tops[liveCount] : all;
+    const rowTop = (i) => tops[i] + (hasProjectsHead && i >= liveCount ? HEAD : 0);
     const needTop = (i) => hasProjectsHead && i === liveCount ? headTop : rowTop(i);
-    const totalH = items.length * H + (hasProjectsHead ? HEAD : 0);
+    const totalH = all + (hasProjectsHead ? HEAD : 0);
     const seen = Math.min(totalH, this.surface ? this.sessionListHeight ?? LIST_MAX : LIST_MAX);
     const max = Math.max(0, totalH - seen);
     let top = Math.max(0, Math.min(this.scrollTop?.[id] ?? 0, max));
@@ -561,8 +623,8 @@ export default class NewMenu extends View {
     if (py !== undefined) {
       const y = py + top;
       if (y >= 0 && y < totalH) {
-        if (!hasProjectsHead || y < headTop) pointed = Math.floor(y / H);
-        else if (y >= headTop + HEAD) pointed = Math.floor((y - HEAD) / H);
+        const at = !hasProjectsHead || y < headTop ? y : y >= headTop + HEAD ? y - HEAD : -1;
+        for (let i = 0; at >= 0 && i < items.length; i++) if (at >= tops[i] && at < tops[i] + heights[i]) { pointed = i; break; }
       }
     }
     if (this.at >= 0 && this.at < items.length && this.at !== pointed) {
@@ -577,8 +639,9 @@ export default class NewMenu extends View {
           .absolute().left(0).right(0).top(headTop - top));
       }
       const y = rowTop(i);
-      if (y + H > top && y < top + seen) {
+      if (y + heights[i] > top && y < top + seen) {
         rows.push(this.row(items[i], i, ps, hasProjects).absolute().left(0).right(0).top(y - top));
+        if (items[i].session && this.openKey === items[i].key) rows.push(this.timelineBlock(t, items[i]).absolute().left(0).right(0).top(y - top + H));
       }
     }
     return div().id(id).relative().overflow_hidden().flex_none().h(seen)
@@ -592,7 +655,7 @@ export default class NewMenu extends View {
         this.scrollTop = { ...this.scrollTop, [id]: next };
         let firstFull = -1, lastFull = -1;
         for (let i = 0; i < items.length; i++) {
-          if (needTop(i) >= next && rowTop(i) + H <= next + seen) {
+          if (needTop(i) >= next && rowTop(i) + heights[i] <= next + seen) {
             if (firstFull < 0) firstFull = i;
             lastFull = i;
           }
