@@ -8,9 +8,11 @@ const kit = require("./check-kit.js");
 const element = kit.elements({ args: "all" }), { find } = kit;
 // A mod as Herdr would load it (kit.bundle), button.js's helpers kept to the three the inbox imports.
 const bundle = (dir, file = "main.js", seen = new Set()) => kit.bundle((name) => fs.readFileSync(path.join(dir, name), "utf8"), file,
-  (name, src) => name === "button.js" ? "const { button, radiusOf, GROUP_GAP } = (() => {\n" + kit.strip(src) + "\nreturn { button, radiusOf, GROUP_GAP }; })();"
+  (name, src, needs) => name === "button.js" ? "const { button, radiusOf, GROUP_GAP } = (() => {\n" + kit.strip(src) + "\nreturn { button, radiusOf, GROUP_GAP }; })();"
     // The notice's Undo belongs to astra-tabs now; the queue it reads is the same one Inbox writes.
-    : name === "notice.js" ? "const { rememberNotice, forgetNotice, undoNotice } = (() => {\n" + kit.strip(src) + "\nreturn { rememberNotice, forgetNotice, undoNotice }; })();" : null, seen);
+    : name === "notice.js" ? "const { rememberNotice, forgetNotice, undoNotice } = (() => {\n" + kit.strip(src) + "\nreturn { rememberNotice, forgetNotice, undoNotice }; })();"
+    // The readout's own names stay in its own scope.
+    : name === "context-readout.js" ? "const { contextReadout, formatTokens } = (() => {\n" + needs() + "\n" + kit.strip(src) + "\nreturn { contextReadout, formatTokens }; })();" : null, seen);
 
 function slims(node, out = []) {
   if (!node || typeof node !== "object") return out;
@@ -53,13 +55,13 @@ function lineOf(node, text) {
 }
 
 function fixture() {
-  /** @type {any} */ const f = { watches: [], tick() { for (const w of [...f.watches]) if (!w.cancelled) w.fn(cx); }, pointer: { x: 0, y: 0 }, active: true, now: 1000, rows: [], terms: [], order: [], calls: [], jobs: [], timers: [], data: new Map(), pins: [], mode: "inbox", notifications: [], state: {}, labelled: [], writes: [], orderWrites: 0 };
+  /** @type {any} */ const f = { watches: [], tick() { for (const w of [...f.watches]) if (!w.cancelled) w.fn(cx); }, pointer: { x: 0, y: 0 }, active: true, now: 1000, rows: [], terms: [], order: [], calls: [], jobs: [], timers: [], data: new Map(), pins: [], mode: "inbox", notifications: [], state: {}, labelled: [], writes: [], orderWrites: 0, panes: [], execs: [], session: { code: 0, stdout: "", stderr: "" } };
   let receive;
   // The real Date, with its clock at f.now.
   /** @type {any} */ const FakeDate = function (...args) { return args.length ? new Date(...args) : new Date(f.now); };
   FakeDate.now = () => f.now;
   const cx = {
-    notify() { f.notified = true; }, stop_propagation() {}, bind_keys(b) { f.bound = b; },
+    notify() { f.notified = true; f.notifies = (f.notifies ?? 0) + 1; }, stop_propagation() {}, bind_keys(b) { f.bound = b; },
     focus_handle: () => { const h = { focus() { f.keys = true; f.held = h; }, is_focused: () => f.held === h }; return h; },
     spawn: (fn) => f.jobs.push(fn),
     timer: {
@@ -90,7 +92,7 @@ function fixture() {
     modStatus: (x) => f.state[`${x.mod}.status`]?.[x.tab] ?? null,
     localStorage: { getItem: (k) => f.data.get(k) ?? null, setItem: (k, v) => f.data.set(k, v), removeItem: (k) => f.data.delete(k) },
     keys: () => [], agents: () => f.rows, terminals: () => [...f.terms], // a new list each call, as Herdr gives (tree.js indexes each list once)
-    panes: () => [], machines: () => [{ name: "KVM", connected: true }],
+    panes: () => f.panes, machines: () => [{ name: "KVM", connected: true }],
     spaces: () => [{ id: "s1", name: "One", tabs: [] }, { id: "s2", name: "Two", tabs: [] }],
     home: () => "/home/test",
     focused: () => ({ agent: f.rows.find((a) => a.focused)?.address }),
@@ -101,6 +103,7 @@ function fixture() {
     setAgentOrder: (xs) => { f.orderWrites++; f.order = Array.from(xs); },
     run: (...args) => f.calls.push(args), notify: (n) => f.notifications.push(n), openOverlay() {}, closeOverlay() {},
     hc: async (args) => { f.labelled.push(args.join(" ")); return { code: 0 }; }, nextCommand: () => new Promise((resolve) => { receive = resolve; }),
+    exec: (cmd, args, options) => { f.execs.push([cmd, [...args], { ...options }]); return Promise.resolve().then(() => cmd === "sh" ? f.session : { code: 128, stdout: "", stderr: "not a git repository" }); },
     astraNotice: { current: null, gen: 0 },
   };
   // name.js is the fake above: these cards are titled by what each test sets.
@@ -2763,6 +2766,45 @@ test("the Inbox clears a snooze only when the person looks at the agent that wok
     f.render(2001); f.flush();
     assert.deepEqual(f.labelled, ["label C snoozed="], "layout Inbox still clears woke-on-view");
   }
+});
+
+
+test("a card says how much context its agent has used", async () => {
+  const usage = { type: "assistant", message: { role: "assistant", model: "claude-test", usage: { input_tokens: 1000, cache_read_input_tokens: 2000, cache_creation_input_tokens: 500 } } };
+  const f = fixture();
+  f.panes = [{ pane: "A", cwd: "/work/one" }];
+  const a = f.add("A", "blocked", 100);
+  a.program = { key: "claude", name: "Claude" };
+  f.session = { code: 0, stdout: "0\x01/work/one\x01" + JSON.stringify(usage) + "\0", stderr: "" };
+  f.render(1000);
+  await new Promise(setImmediate);
+  f.render(2000);
+  assert.ok(texts(find(f.tree, "card-A")).includes("3.5k"), "the card says how much context the agent has used");
+  find(f.tree, "context-A").handlers.on_hover(true, f.cx);
+  find(f.tree, "tip-over-context-A").handlers.on_hover(true, f.cx);
+  f.render(3000);
+  assert.ok(texts(find(f.tree, "tip-context-A")).includes("Context used by this agent (from its session file)"), "the card says where its number comes from");
+  // A card whose agent has no session file says nothing: the readout is not drawn at all, a zero neither.
+  const g = fixture();
+  g.panes = [{ pane: "B", cwd: "/work/two" }];
+  const b = g.add("B", "blocked", 100);
+  b.program = { key: "claude", name: "Claude" };
+  g.render(1000);
+  await new Promise(setImmediate);
+  g.render(2000);
+  assert.equal(find(g.tree, "context-B"), null, "no readout without a session file");
+  assert.ok(!texts(find(g.tree, "card-B")).includes("3.5k"), "and no number either");
+  // One answer, one redraw: however many frames asked for it, the answer is told once.
+  const h = fixture();
+  h.panes = [{ pane: "C", cwd: "/work/three" }];
+  const c = h.add("C", "blocked", 100);
+  c.program = { key: "claude", name: "Claude" };
+  h.render(1000);
+  h.render(2000);
+  h.render(3000);
+  const before = h.notifies ?? 0;
+  await new Promise(setImmediate);
+  assert.equal((h.notifies ?? 0) - before, 1, "the answer is told once, however many frames asked for it");
 });
 
 test("init() guards malformed localStorage JSON for changes and scope", () => {

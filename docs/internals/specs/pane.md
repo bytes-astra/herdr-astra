@@ -12,6 +12,7 @@ Geometry and edge rules of the pane header (`astra-pane`) and its sub-agent list
 - In a split, unfocused headers fade icon, name and folder to 50%, back on hover; controls keep full opacity.
 - Terminal addresses never show here; Copy address is on the terminal and header menu (not on mod panes).
 - The branch follows the folder: its name in the dim 12px of the sidebar's readouts, `↑N` in `ansi2` and `↓N` in `ansi1`, each saying `2 commits to push` or `1 commit to pull` on hover. Git answers about the place first: until it does, and where the place is not a repository or its HEAD is detached, the header shows no branch and no arrows.
+- The agent in the pane says how much context it has used, in the dim 12px of the sidebar's readouts: `3.5k`, `812`, `1.2M`. It is read from the session file of the agent's directory, and the tooltip says so. A pane with no agent in it says nothing.
 
 ## Sub-agent button
 

@@ -6,6 +6,7 @@ import { h_flex, v_flex } from "gpui-base";
 import { panes, terminals, agents, spaces, props, run, theme, home, openOverlay, closeOverlay, settings, shared, setShared, layout, exec } from "herdr";
 import { namer, programOf } from "./name.js";
 import { branchFacts } from "./git.js";
+import { contextReadout, formatTokens } from "./context-readout.js";
 import { kidStatus, kidTree, subAgents } from "./tree.js";
 import { statusMark, STATUS_WORD, took } from "./status-mark.js";
 import { programIcon } from "./program.js";
@@ -53,6 +54,7 @@ export default class Pane extends View {
       return;
     }
     this.git = branchFacts({ exec });
+    this.readout = contextReadout({ exec, spaces: () => this.lists?.spaces ?? [], panes: () => this.lists?.panes ?? [] });
     this.hovered = false;
     stopsInit(this, cx);
   }
@@ -174,6 +176,11 @@ export default class Pane extends View {
       .when(behind > 0, (el) => el.child(tipMark(this, t, `ph-behind-${pane}`, commits(behind, "pull"), div().text_color(t.ansi1).child(`↓${behind}`))));
   }
 
+  contextTail(t, pane, used) {
+    return tipMark(this, t, `ph-context-${pane}`, "Context used by this agent (from its session file)",
+      div().flex_none().text_size(12).text_color(t.dim).child(formatTokens(used.tokens)));
+  }
+
   render(cx) {
     const t = theme();
     if (props()?.kids) return this.kidsMenu(t);
@@ -181,6 +188,7 @@ export default class Pane extends View {
     // Home has no header, mod or shell (docs/adr/0005): nothing to split, zoom or close, and Home itself tells where this is.
     if (!p || sp.find((s) => s.id === shared(KEY.home))?.tabs.some((c) => c.id === p.tab)) return div();
     const every = agents(), all = terminals(), named = namer({ terminals: all, spaces: sp, agents: every })(p);
+    this.lists = { spaces: sp, panes: ps };
     const pic = programIcon(programOf(p), 14, t.muted);
     // A name that is only the program's says what its icon already does.
     // With the Inbox the bar's breadcrumb names the agent in view: an agent's pane shown alone (its tab's only one, or zoomed)
@@ -199,6 +207,12 @@ export default class Pane extends View {
     const on = machineOf(p, sp), fact = p.branch ? this.git.forPlace(on, p.cwd) : null;
     const ready = p.branch ? this.git.settled(on, p.cwd) : null;
     if (ready && ready !== this.ready) { this.ready = ready; ready.then(() => cx.notify()); }
+    const who = every.find((a) => a.address === p.terminal);
+    const nums = who ? this.readout.read([who]) : null;
+    const used = who ? nums?.get(who.address) : null;
+    const pending = who ? this.readout.refresh([who]) : null;
+    // The readout's refresh hands out a new promise each call, so one answer is told once, not once a frame.
+    if (pending && !this.readoutTold) { this.readoutTold = true; pending.then(() => { this.readoutTold = false; cx.notify(); }); }
     // The buttons show with the keyboard on the header or one of them, as they do hovered: the header's the stop that gets there.
     const head = `pane-head-${pane}`, tools = ["r", "d", "z", "x"].map((k) => `ph-${k}-${pane}`), shown = this.hovered || within(this, [head, ...tools]);
     // The rounded frame paints the background; rectangular child fills would cover its corners.
@@ -217,6 +231,7 @@ export default class Pane extends View {
       .on_mouse_down("right", (_e, cx) => openMenu(this, "pane", { pane, terminal: p.terminal }, cx))
       .child(div().id(`ph-icon-${pane}`).size(16).mr(-4).flex_none().flex().items_center().justify_center().when(quiet, (el) => el.opacity(0.5)).when(Boolean(pic), (el) => el.child(pic)))
       .when(Boolean(name), (el) => el.child(div().id(`ph-name-${pane}`).min_w(0).truncate().font_medium().text_color(p.focused ? t.foreground : t.muted).when(quiet, (e) => e.opacity(0.5)).child(name)))
+      .when(Boolean(used), (el) => el.child(this.contextTail(t, pane, used)))
       .child(div().relative().flex_1().min_w(0).h_full().ml(6).flex().items_center()
         .child(div().id(`ph-folder-${pane}`).flex_1().min_w(0).flex().items_center().gap(6).pr(shown ? TOOLS_WIDTH : 12).text_color(t.dim).when(quiet, (el) => el.opacity(0.5))
           .child(div().flex_1().min_w(0).truncate().child(folder(p.cwd)))

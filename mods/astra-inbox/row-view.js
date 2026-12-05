@@ -1,6 +1,6 @@
 import { div, svg } from "gpui-kit";
 import { v_flex, h_flex, Popup } from "gpui-base";
-import { settings } from "herdr";
+import { settings, exec } from "herdr";
 import { namer } from "./name.js";
 import { projectMark } from "./project.js";
 import { glow, tip, tipMark } from "./tip.js";
@@ -15,6 +15,7 @@ import { ago } from "./row-model.js";
 import { openMenu } from "./menu.js";
 import { button, radiusOf } from "./button.js";
 import { worktreeLabel } from "./worktree.js";
+import { contextReadout, formatTokens } from "./context-readout.js";
 
 // The settle key: the tab bar holds it, so it works with the sidebar hidden too.
 const SETTLE = "astra-tabs.settle";
@@ -29,6 +30,11 @@ export function inboxRowView(view, t, model, actions, drag) {
   const { now, ps, sp, facts, state, viewing, running, woke, busy, pins, started, since, wake, hidden, napUntil, settledAt } = model;
   const { settle, unsettle, away, pick, unpinRow } = actions;
   const { dragging, plan, verb, badge, swept, row, open, sweepFrom, justDropped } = drag;
+  // The frame's own lists: the readout reads them, not a second copy of each.
+  view.lists = { spaces: sp, panes: ps };
+  const readout = (view.readout ??= contextReadout({ exec, spaces: () => view.lists?.spaces ?? [], panes: () => view.lists?.panes ?? [] }));
+  const drawn = [...model.pinned, ...model.out, ...model.busyRows];
+  const nums = readout.read(drawn);
   const zoom = Number(settings()?.zoom) || 1;
   const title = namer({ terminals: model.all, spaces: sp });
   const checkouts = view.worktrees.frame();
@@ -66,6 +72,12 @@ export function inboxRowView(view, t, model, actions, drag) {
     openMenu(view, a.mod ? "pane" : "agent", a.mod ? { pane: a.pane } : { address: a.address }, cx);
   };
   const gitMark = () => svg("mods/astra-inbox/icons/git-branch.svg").size(12).flex_none().text_color(t.muted);
+  const context = (a, ghost) => {
+    const used = nums.get(a.address);
+    if (!used) return div();
+    const el = div().text_size(12).text_color(t.dim).child(formatTokens(used.tokens));
+    return ghost ? el : tipMark(view, t, `context-${a.address}`, "Context used by this agent (from its session file)", el);
+  };
   // A row's details, as T3's thread card: on the row's right from its top. A 1px anchor just outside its top right corner, as
   // a Popup hangs from its trigger's bottom left; clamped at the window's bottom the card slides up and still clears the row.
   // A control lit in the row speaks for itself instead, as T3's group lets one tooltip up at a time: the card fades, up clear until the pointer goes.
@@ -178,6 +190,7 @@ export function inboxRowView(view, t, model, actions, drag) {
         // Lifted, a pin keeps its glyph only while it stays among the pins.
         .when(pins.includes(a.address) && (!ghost || plan?.section === "pinned" || !plan), (el) => el.child(pin(a, ghost)))
         .child(div().flex_1().min_w(0).truncate().child(a.space_name ?? ""))
+        .when(Boolean(nums.get(a.address)), (el) => el.child(context(a, ghost)))
         .child(corner))
       .child(h_flex().h(20).mt(4).gap(6).items_center()
         .child(div().flex_1().min_w(0).truncate().text_size(14).when(leads, (el) => el.font_medium())
@@ -231,5 +244,12 @@ export function inboxRowView(view, t, model, actions, drag) {
   };
 
 
-  return { card, slim, flushCheckouts: checkouts.flush };
+  // The frame's context arrives with the flush; the readout's refresh hands out a new promise each call, so one answer is told once.
+  const flush = (cx) => {
+    checkouts.flush(cx);
+    const pending = readout.refresh(drawn);
+    if (pending && !view.readoutTold) { view.readoutTold = true; pending.then(() => { view.readoutTold = false; cx.notify(); }); }
+  };
+
+  return { card, slim, flushCheckouts: flush };
 }

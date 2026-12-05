@@ -24,6 +24,9 @@ let agentList = [];
 let sidebar = { id: "root", children: [{ id: "sidebar-lists", active: "lists" }] };
 // What git says about the pane's place, and what it was asked.
 let gitAnswer = { code: 0, stdout: "2\t1\n", stderr: "" };
+// What the agent's session file says, as the context probe reads it: the index, the path, the file's tail.
+let sessionAnswer = { code: 0, stdout: "", stderr: "" };
+const usage = { type: "assistant", message: { role: "assistant", model: "claude-test", usage: { input_tokens: 1000, cache_read_input_tokens: 2000, cache_creation_input_tokens: 500 } } };
 const gitCalls = [];
 let props = { pane: "p2" };
 let pointer = { x: 50, y: 10 };
@@ -35,7 +38,7 @@ const env = {
   theme: () => ({ selected: "#123456", dim: "#777777", ansi1: "#ff5555", ansi2: "#55ff55" }), props: () => props, panes: () => { reads.panes++; return [pane, shell, notes]; }, shared: (k) => sharedValues[k] ?? null, home: () => "/home/me",
   // A new list each call, as Herdr gives (tree.js indexes each list once).
   terminals: () => { reads.terminals++; return [...terms]; }, agents: () => { reads.agents++; return agentList; }, spaces: () => { reads.spaces++; return [{ id: "s1", name: "project", machine: "vps", tabs: [tab] }]; }, layout: () => sidebar,
-  exec: (cmd, args, options) => { gitCalls.push([cmd, [...args], { ...options }]); return Promise.resolve().then(() => gitAnswer); },
+  exec: (cmd, args, options) => { gitCalls.push([cmd, [...args], { ...options }]); return Promise.resolve().then(() => cmd === "sh" ? sessionAnswer : gitAnswer); },
   run: (name, args) => calls.push([name, args]), openOverlay: (o) => calls.push(["overlay", o]), closeOverlay: (id) => calls.push(["close", id]), settings: () => ({ zoom: 1 }), setShared: (k, v) => { sharedValues[k] = v; },
   window: Object.assign(() => ({ platform: "macos", active: true }), { mouse_position: () => pointer, viewport_size: () => ({ width: 1000, height: 800 }) }),
 };
@@ -46,7 +49,8 @@ const tick = () => ticks.filter((w) => !w.gone).forEach((w) => w.fn(cx));
 const afters = [];
 const later = () => afters.splice(0).filter((w) => !w.gone).forEach((w) => w.fn(cx));
 const due = () => afters.filter((w) => !w.gone).map((w) => w.at - now);
-const cx = { notify() {}, stop_propagation() {}, focus_handle: () => ({ focus() {}, is_focused: () => false }), timer: {
+let notifies = 0;
+const cx = { notify() { notifies++; }, stop_propagation() {}, focus_handle: () => ({ focus() {}, is_focused: () => false }), timer: {
   every(ms, fn) { const w = { ms, fn, cancel() { w.gone = true; } }; ticks.push(w); return w; },
   after(ms, fn) { const w = { at: now + ms, fn, cancel() { w.gone = true; } }; afters.push(w); return w; } } };
 // The shared modules are inlined as the mod's own copies are.
@@ -55,7 +59,7 @@ function load(...files) {
     .replace(/^import .*;\r?\n/gm, "").replace(/export (function|const) /g, "$1 ").replace("export default class", "globalThis.Mod = class");
   const context = vm.createContext({ ...env });
   // Load the real synced helper, including the alias main.js imports.
-  vm.runInContext("(() => {\n" + ["color.js", "button.js", "trigger.js"].map((f) => fs.readFileSync(path.join(__dirname, f), "utf8")).join("\n").replace(/^import .*;\r?\n/gm, "").replace(/^export /gm, "") + "\nglobalThis.drawButton = button; globalThis.radiusOf = radiusOf; globalThis.DISABLED = DISABLED; globalThis.GROUP_GAP = GROUP_GAP; globalThis.trigger = trigger; globalThis.hang = hang;\n})();", context);
+  vm.runInContext("(() => {\n" + ["color.js", "button.js", "trigger.js", "context-facts.js", "context-readout.js"].map((f) => fs.readFileSync(path.join(__dirname, f), "utf8")).join("\n").replace(/^import .*;\r?\n/gm, "").replace(/^export /gm, "") + "\nglobalThis.drawButton = button; globalThis.radiusOf = radiusOf; globalThis.DISABLED = DISABLED; globalThis.GROUP_GAP = GROUP_GAP; globalThis.trigger = trigger; globalThis.hang = hang; globalThis.contextReadout = contextReadout; globalThis.formatTokens = formatTokens;\n})();", context);
   vm.runInContext(src, context, { filename: files.at(-1) });
   const mod = new context.Mod(); mod.init({}, cx);
   // Drawn with a cx, as Herdr draws it: a draw may arrange a one-shot.
@@ -431,6 +435,45 @@ async function branchCases() {
     head.render();
     assert.equal(thens, 1, "the same promise is told once, however many frames asked for it");
     await settle();
+  }
+  {
+    // The agent in this pane: how much context it has used, read from the session file of its directory.
+    pane.branch = null;
+    sessionAnswer = { code: 0, stdout: "0\x01/home/me/project\x01" + JSON.stringify(usage) + "\0", stderr: "" };
+    agentList = [{ address: "t2", pane: "p2", space: "s1", program: { key: "claude" } }];
+    const head = load(...parts);
+    head.render();
+    await settle();
+    assert.ok(strings(head.render()).includes("3.5k"), "the header says how much context the agent has used");
+    find(head.render(), "ph-context-p2").handlers.on_hover(true, cx);
+    find(head.render(), "tip-over-ph-context-p2").handlers.on_hover(true, cx);
+    later();
+    assert.ok(texts(find(head.render(), "tip-ph-context-p2")).includes("Context used by this agent (from its session file)"), "the readout says where its number comes from");
+    // One answer, one tell: however many frames asked for it, the answer is told once.
+    const fresh = load(...parts);
+    const facts = fresh.readout, wrapped = new Map();
+    let thens = 0;
+    const refresh = facts.refresh.bind(facts);
+    facts.refresh = (agents) => {
+      const promise = refresh(agents);
+      if (!promise) return null;
+      let told = wrapped.get(promise);
+      if (!told) { told = { then: (...a) => { thens++; return promise.then(...a); } }; wrapped.set(promise, told); }
+      return told;
+    };
+    fresh.render();
+    fresh.render();
+    fresh.render();
+    assert.equal(thens, 1, "the answer is told once, however many frames asked for it");
+    await settle();
+    // A pane with no agent in it says nothing: no number, and no probe.
+    const before = gitCalls.length;
+    agentList = [];
+    const plain = load(...parts);
+    plain.render();
+    await settle();
+    assert.ok(!strings(plain.render()).includes("3.5k"), "a pane with no agent in it says nothing");
+    assert.equal(gitCalls.length, before, "and is not asked about");
   }
   pane.branch = null;
   props = { pane: "missing" };

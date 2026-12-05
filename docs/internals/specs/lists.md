@@ -30,6 +30,7 @@ Spaces and Agents share the column equally, each at least 90px. Each heading is 
 - Rows 36px, radius 6, 1 apart, padding 8, gap 10, a 16px program slot.
 - The viewed and attention-needing agents stand out; others recede until hovered, working ones at 70%.
 - Before the status, time in state (`<1m`, `5m`, `3h`, `2d`, 12px). Hover cross-fades it to a pin control over 150ms.
+- Beside the time, how much context the agent has used: `3.5k`, `812`, `1.2M`, in the dim 12px of the sidebar's readouts. It is read from the session file of the agent's directory, so two agents in one directory share it, and the tooltip says so. A directory with no session file says nothing, not a zero.
 - No inline machine mark: the hover details card carries it.
 - With no space header above the row (sorted by priority, or pinned), the space's name follows the agent's, dim 12px, only where it fits whole; short of room it isn't drawn and the name takes the width.
 
