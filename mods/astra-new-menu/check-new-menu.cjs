@@ -861,6 +861,47 @@ openProps = {};
   assert.equal((await context.checkDelete.deleteSession({ agent: "opencode", path: "/Users/me/opencode.db", id: "ses_1" })).ok, false, "an OpenCode session is not deleted");
   sessionExec = null;
 
+  // A session's timeline: when each prompt ran, who spoke, and how long the reply took.
+  vm.runInContext("globalThis.checkTimeline = sessionTimeline", context);
+  const turns = {
+    "/sessions/codex.jsonl": [
+      { timestamp: "2026-12-05T10:00:00.000Z", type: "response_item", payload: { type: "message", role: "user", content: [{ type: "input_text", text: "Fix the flaky test" }] } },
+      { timestamp: "2026-12-05T10:00:30.000Z", type: "response_item", payload: { type: "message", role: "assistant", content: [{ type: "output_text", text: "Done." }] } },
+      { timestamp: "2026-12-05T10:00:42.000Z", type: "event_msg", payload: { type: "task_complete", duration_ms: 42000 } },
+    ],
+    "/sessions/claude.jsonl": [
+      { timestamp: "2026-12-05T11:00:00.000Z", type: "user", message: { role: "user", content: "Check the docs" } },
+      { timestamp: "2026-12-05T11:00:05.000Z", type: "assistant", message: { role: "assistant", content: [{ type: "text", text: "Reading." }] } },
+      { timestamp: "2026-12-05T11:00:20.000Z", type: "assistant", message: { role: "assistant", content: [{ type: "text", text: "All good." }] } },
+    ],
+    "/sessions/many.jsonl": Array.from({ length: 30 }, (_, i) => [
+      { timestamp: `2026-12-05T12:${String(i).padStart(2, "0")}:00.000Z`, type: "user", message: { role: "user", content: `Ask ${i}` } },
+      { timestamp: `2026-12-05T12:${String(i).padStart(2, "0")}:10.000Z`, type: "assistant", message: { role: "assistant", content: `Answer ${i}` } },
+    ]).flat(),
+  };
+  let timelineSize = 0;
+  sessionExec = (cmd, args) => {
+    if (cmd === "sh" && args[1].includes("wc -c")) {
+      const text = (turns[args.at(-1)] ?? []).map(JSON.stringify).join("\n");
+      return { code: 0, stdout: `${timelineSize || text.length}\n${text}\0` };
+    }
+  };
+  const timeline = async (file, agent) => kit.plain(await context.checkTimeline(file, agent));
+  const codex = await timeline("/sessions/codex.jsonl", "codex");
+  assert.deepEqual(codex.map(({ role, ms }) => [role, ms]), [["user", null], ["assistant", 42000]], "Codex's turn says how long it ran");
+  assert.equal(codex[0].at, Date.parse("2026-12-05T10:00:00.000Z"), "a line says when it was said");
+  assert.equal(codex[0].chars, "Fix the flaky test".length, "a line says how much was said");
+  const claude = await timeline("/sessions/claude.jsonl", "claude");
+  assert.deepEqual(claude.map(({ role, ms }) => [role, ms]), [["user", null], ["assistant", null], ["assistant", 20000]], "Claude's reply ends at its last record, less the prompt's time");
+  timelineSize = 2097152;
+  const long = await timeline("/sessions/claude.jsonl", "claude");
+  assert.deepEqual(long.at(-1), { at: null, role: "note", chars: 0, ms: null, text: "Earlier prompts weren't read" }, "a transcript past 1MB reads its tail and says the rest wasn't read");
+  timelineSize = 0;
+  const many = await timeline("/sessions/many.jsonl", "claude");
+  assert.equal(many.filter((entry) => entry.role !== "note").length, 50, "at most 50 lines are kept");
+  assert.deepEqual(many.at(-1), { at: null, role: "note", chars: 0, ms: null, text: "10 more" }, "and the lines left out are counted");
+  sessionExec = null;
+
   // The preview offers Delete, and asks in place before it goes.
   const pv = open();
   pv.sessions = { folder: null, items: [], loading: false, error: false };
