@@ -211,7 +211,7 @@ export default class Pane extends View {
     const nums = who ? this.readout.read([who]) : null;
     const used = who ? nums?.get(who.address) : null;
     const pending = who ? this.readout.refresh([who]) : null;
-    // The readout's refresh hands out a new promise each call, so one answer is told once, not once a frame.
+    // The probe in flight is one promise, so an answer is told once, not once a frame.
     if (pending && pending !== this.readoutReady) { this.readoutReady = pending; pending.then(() => cx.notify()); }
     // The buttons show with the keyboard on the header or one of them, as they do hovered: the header's the stop that gets there.
     const head = `pane-head-${pane}`, tools = ["r", "d", "z", "x"].map((k) => `ph-${k}-${pane}`), shown = this.hovered || within(this, [head, ...tools]);

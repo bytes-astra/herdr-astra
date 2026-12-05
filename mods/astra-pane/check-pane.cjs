@@ -466,6 +466,13 @@ async function branchCases() {
     fresh.render();
     assert.equal(thens, 1, "the answer is told once, however many frames asked for it");
     await settle();
+    // An agent whose directory has no session file says nothing: no number, and not a zero either.
+    sessionAnswer = { code: 0, stdout: "", stderr: "" };
+    const bare = load(...parts);
+    bare.render();
+    await settle();
+    assert.equal(find(bare.render(), "ph-context-p2"), null, "no session file: the header says no context");
+    assert.ok(!strings(bare.render()).includes("0"), "and no zero either");
     // A pane with no agent in it says nothing: no number, and no probe.
     const before = gitCalls.length;
     agentList = [];

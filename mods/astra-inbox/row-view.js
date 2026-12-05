@@ -244,7 +244,7 @@ export function inboxRowView(view, t, model, actions, drag) {
   };
 
 
-  // The frame's context arrives with the flush; the readout's refresh hands out a new promise each call, so one answer is told once.
+  // The frame's context arrives with the flush; the probe in flight is one promise, so an answer is told once.
   const flush = (cx) => {
     checkouts.flush(cx);
     const pending = readout.refresh(drawn);
