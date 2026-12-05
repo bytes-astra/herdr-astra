@@ -99,7 +99,7 @@ export function agentStatus(view, t, a, note = "", id) {
 
 export function agentEntries(view, t, cx, { list, all, shown, ps, sp, now, byPriority, facts, listed, groups }) {
   const viewing = (a) => facts.get(a.address).viewed;
-  // The rows never get the frame's context, so the list's own pointer events give the readout one; its refresh hands out a new promise each call, so one answer is told once.
+  // The rows never get the frame's context of their own; the list's frame passes it down.
   view.lists = { spaces: sp, panes: ps };
   const readout = (view.readout ??= contextReadout({ exec, spaces: () => view.lists?.spaces ?? [], panes: () => view.lists?.panes ?? [] }));
   const nums = readout.read(list);
