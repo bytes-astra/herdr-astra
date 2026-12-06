@@ -1,11 +1,10 @@
 // The space panel's Files view (docs/adr/0017): the active space's folder, read-only, the picked file beside its tree.
 // One copy serves every space, here or on another machine, each one's state kept by its id.
 import { View, div, svg, image } from "gpui-kit";
-import { v_flex, h_flex, InputState, Input, Editor, EditorState, TextView } from "gpui-base";
-import { checking, spaces, panes, home, nextCommand, exec, readTextFile, theme, settings, shared, setShared, appHome, window, props } from "herdr";
+import { v_flex, h_flex, InputState, Input, Editor, TextView } from "gpui-base";
+import { checking, spaces, panes, home, nextCommand, exec, theme, settings, shared, setShared, appHome, window, props } from "herdr";
 import * as fs from "fs/promises";
-import { Buffer } from "buffer";
-import { panelState, surfacesFor, closeSurface, openFile, navigateFolder } from "./panel.js";
+import { panelState, surfacesFor, closeSurface, navigateFolder } from "./panel.js";
 import { terminalFor, spaceFolder } from "./terminal-context.js";
 import { treeRows, treeIndex, pathEntries, sortEntries, treeKey, treeList, treeRow, revealRow } from "./file-tree.js";
 import { withNav, treeHead, navOpen, setNavOpen, holdWidth, NAV_NARROW, navShown } from "./nav-column.js";
@@ -19,13 +18,14 @@ import { opener, popupOpen, hang } from "./trigger.js";
 import { tip, hoverKept, glow } from "./tip.js";
 import { MENU_ROW } from "./menu-row.js";
 import { LIST, join, parseListing } from "./file-listing.js";
-import { IGNORED, PROBE, REMOTE_SEARCH, REMOTE_MAX, parentOf, nameOf, ancestors, filesRoot, parseIgnored, markIgnored, folderEntries, terms, narrows,
-  filterPaths, rankPaths, kindOf, languageOf, readProblem, failedRead, ticket } from "./model.js";
+import { IGNORED, REMOTE_SEARCH, REMOTE_MAX, parentOf, nameOf, ancestors, filesRoot, parseIgnored, markIgnored, folderEntries, terms, narrows,
+  filterPaths, rankPaths, kindOf, ticket } from "./model.js";
 import { alpha } from "./color.js";
 import { spaceState } from "./space-state.js";
+import { preview, editorStyle, AUTO_MAX, IDLE } from "./preview.js";
 
 const MOD = "mods/astra-files";
-const RESULTS = 200, REMOTE_IMAGE = 512 * 1024, TEXT_MAX = 1024 * 1024;
+const RESULTS = 200;
 // Expand all opens at most this many folders, leaving closed the ones Git ignores in their own repository (a nested clone's too), as T3's.
 // shortcut: a folder past it stays closed; list more in batches if a big repo wants it all.
 const EXPAND_MAX = 200;
@@ -42,21 +42,11 @@ const limited = async (fresh, read) => {
   reading++;
   try { return await read(); } finally { reading--; waiting.shift()?.(); }
 };
-// Herdr colors code on the UI thread, the whole file each time (~1.5 ms a KB), and a new editor starts at the top. Up to AUTO_MAX
-// characters a file is colored when opened; over SYNC_MAX it shows plain first and is colored once left alone, never once scrolled.
-// shortcut: it only moves the stall; drop it once the host colors off the UI thread.
-const SYNC_MAX = 16 * 1024, AUTO_MAX = 256 * 1024, IDLE = 300, SETTLED = 10000;
-// tabKey names one pick: the surface's instance and how many times it was revealed.
-const activeTab = (space) => { const s = surfacesFor(space); return s.tabs.find(t => t.id === s.active) ?? null; };
-const tabKey = (tab) => tab ? `${tab.id}:${tab.born}:${tab.reveal ?? 0}` : "";
 const CACHE = "cache/astra-files"; // under the app's home, where image() can read
-let lastImage = 0; // The host caches decoded images by path, even after the copied file is deleted.
 
 const GIT = ["--no-optional-locks", "-c", "core.fsmonitor=false"]; // keep reads from updating the index or filesystem-monitor state
 
 const zoom = () => Number(settings()?.zoom) || 1;
-const editorStyle = (t = theme(), font = settings().font_family) =>
-  JSON.stringify([t.ansi5, t.ansi2, t.dim, t.ansi4, t.ansi3, t.ansi1, t.ansi6, font]);
 
 const rootOkay = (s, sp) => (sp.machine ?? null) === (s.on ?? null) && filesRoot(sp, s.root, spaceFolder(sp, panes()), home()) === s.root;
 
@@ -87,7 +77,6 @@ export default class Files extends View {
     // The width the code is laid out at, behind its room while that moves (codeView, nav-column.js holdWidth).
     /** @type {{ at?: number, want?: number, run?: number }} */
     this.codeHold = {};
-    this.cached = new Set();
     // The state being worked for, and a count that moves each time that changes (going).
     this.awake = null; this.gen = 0;
     if (!checking()) cx.spawn(async () => { await exec("rm", ["-rf", `${appHome()}/${CACHE}`]).catch(() => null); });
@@ -121,13 +110,17 @@ export default class Files extends View {
     if (props()?.files) return closeMenu(this);
     this.sleep();
     stopsEnd(this);
-    await Promise.all([...this.cached].map((f) => fs.unlink(`${appHome()}/${f}`).catch(() => null)));
+    await Promise.all([...this.preview.cached].map((f) => fs.unlink(`${appHome()}/${f}`).catch(() => null)));
   }
 
   current() {
     const sp = spaces().find((s) => s.active);
     return sp ? this.states.get(sp.id) : null;
   }
+
+  // The surface's instance and how many times it was revealed: what one pick is.
+  activeTab(space) { const s = surfacesFor(space); return s.tabs.find(t => t.id === s.active) ?? null; }
+  tabKey(tab) { return tab ? `${tab.id}:${tab.born}:${tab.reveal ?? 0}` : ""; }
 
   // A space's state, made the first time and made again when its root moves; the latest one last. The FULL last keep all
   // they read; older ones only how they were being read, and read again when back.
@@ -143,10 +136,13 @@ export default class Files extends View {
   // A space let go of, keeping its file, open folders and search's words.
   slim(st) { return this.space.slim(st); }
 
-  // The modules this page is made of, each made when it is first needed (space-state.js).
+  // The modules this page is made of, each made when it is first needed (space-state.js, preview.js).
   /** @type {ReturnType<typeof spaceState> | undefined} */
   _space = undefined;
   get space() { return this._space ??= spaceState(this); }
+  /** @type {ReturnType<typeof preview> | undefined} */
+  _preview = undefined;
+  get preview() { return this._preview ??= preview(this, CACHE); }
 
   // It works only while it shows (works): the page in the open panel, for the active space. Shown, it reads at once; hidden,
   // answers still under way are dropped and nothing more is asked. A closed space's state goes.
@@ -163,7 +159,7 @@ export default class Files extends View {
     const st = sp && panel.open && panel.page === "files" ? this.stateFor(sp, ps ?? panes(), cx, drawing) : null;
     if (st?.flushReset && !drawing) st.flushReset();
     const cur = st ? surfacesFor(sp.id, panel.pages) : null;
-    const tab = st && !st.flushReset ? (cur.tabs.find(t => t.id === cur.active) ?? null) : null, key = tabKey(tab);
+    const tab = st && !st.flushReset ? (cur.tabs.find(t => t.id === cur.active) ?? null) : null, key = this.tabKey(tab);
     const file = tab?.folder ? null : tab?.path ?? null, folder = tab?.folder ? tab.path ?? "" : null;
     if (st && (st.seen !== key || st.file !== file || st.folder !== folder)) {
       // Bind the tab, its cached preview and tree selection before drawing. Only the work that needs the host waits.
@@ -184,7 +180,7 @@ export default class Files extends View {
       pick.queued = true;
       cx.timer.after(0, (cx) => {
         pick.queued = false;
-        if (st.pick !== pick || !this.going(st)() || tabKey(activeTab(st.id)) !== key) return;
+        if (st.pick !== pick || !this.going(st)() || this.tabKey(this.activeTab(st.id)) !== key) return;
         st.pick = null;
         if (file) this.loadPreview(st, file, cx);
         // A later tree move, too, owns the selection and any scroll or focus it requested.
@@ -339,9 +335,9 @@ export default class Files extends View {
     const parents = ancestors(path), latest = this.select(st, path || null);
     st.focus = path || null;
     this.changed(st);
-    const visible = this.going(st), tab = tabKey(activeTab(st.id));
+    const visible = this.going(st), tab = this.tabKey(this.activeTab(st.id));
     // The tab can change before Files is drawn again. The ticket also covers moves within the same tab.
-    const go = () => latest() && visible() && tabKey(activeTab(st.id)) === tab;
+    const go = () => latest() && visible() && this.tabKey(this.activeTab(st.id)) === tab;
     cx.spawn(async (cx) => {
       for (const p of parents) {
         if (!go()) return;
@@ -366,146 +362,19 @@ export default class Files extends View {
     this.reveal(st, path, cx, focus);
   }
 
-  // Selects the preview using memory only: safe during a draw, even when the file has never been read.
-  showPreview(st, rel, tab) {
-    const kept = st.previews.get(rel);
-    st.file = rel; st.fileBorn = tab?.born; st.folder = null; st.trail = null;
-    st.view = kept && kept.born === tab?.born ? kept.view : { loading: true };
-  }
-
-  open(st, rel, cx) {
-    st.flushReset?.();
-    openFile(rel);
-    // Opened here: what the panel shows now is this, not a pick to answer.
-    const tab = activeTab(st.id);
-    st.seen = tabKey(tab); st.pick = null;
-    this.showPreview(st, rel, tab);
-    this.changed(st);
-    cx.notify();
-    return this.loadPreview(st, rel, cx);
-  }
-
-  // Use the selected preview or read it; `again` checks for changes without replacing identical text.
-  loadPreview(st, rel, cx, again = false) {
-    const pending = this.fresh(st, "file"), id = `file:${rel}`, born = st.fileBorn, abs = join(st.root, rel), kind = kindOf(rel);
-    // A close or tab switch can reach the panel before Files syncs. Polling still reads for the instance Files was showing.
-    const fresh = () => {
-      if (!pending() || st.file !== rel) return false;
-      const tab = activeTab(st.id);
-      return tab?.id === id && tab.born === born && !tab.folder;
-    };
-    if (!fresh()) return;
-    if (!again && kind !== "image" && !st.view.loading) {
-      if (st.view.text !== undefined && !st.view.code && (kind === "text" || shared(KEY.markdown) === "code")) {
-        this.editor(st.view, rel, this.fits(st.view)); cx.notify();
-      }
-      // Plain, picked again: colored now, as it's opened.
-      else if (st.view.code && st.view.lang && !st.view.colored && this.fits(st.view)) {
-        st.view.scrolled = false; this.editor(st.view, rel, true); cx.notify();
-      }
-      this.keepPreview(st, rel, st.view); return;
-    }
-    return cx.spawn(async (cx) => {
-      if (!fresh()) return;
-      const view = await this.read(st, abs, rel, kind, fresh).catch(() => ({ problem: "This file can't be read." }));
-      if (view?.problem) view.failed = failedRead(view.problem);
-      if (!view) return;
-      if (!fresh()) { this.releasePreview(view); return; }
-      const old = st.view;
-      if (again && old && (view.text !== undefined ? view.text === old.text : view.problem && view.problem === old.problem)) return;
-      if (old?.image && old.image !== view.image) this.uncache(old.image);
-      // Asked to color, or scrolled while plain: still so for its new text, until it's opened again.
-      view.force = again && old?.force; view.scrolled = again && old?.scrolled;
-      if (view.text !== undefined && (kind === "text" || shared(KEY.markdown) === "code")) this.editor(view, rel, (!old?.code || this.small(view)) && this.fits(view));
-      if (old?.code) old.code.release();
-      st.view = view; this.keepPreview(st, rel, view);
-      // Rewritten: colored again only once it holds, so an agent writing it stalls the window once, not every read.
-      if (again && this.wantsColor(view)) this.colorLater(st, view, SETTLED, cx);
-      cx.notify();
-    });
-  }
-
-  releasePreview(view) { view?.code?.release(); if (view?.image) this.uncache(view.image); }
-
-  keepPreview(st, rel, view) {
-    st.previews.delete(rel); st.previews.set(rel, { born: st.fileBorn, view });
-    for (const [path, kept] of [...st.previews].slice(0, -3)) { this.releasePreview(kept.view); st.previews.delete(path); }
-  }
-
-  /** @returns {Promise<any>} */
-  async read(st, abs, rel, kind, fresh) {
-    let size = null;
-    if (st.on) {
-      const p = await exec("sh", ["-c", PROBE, "probe", abs], { on: st.on });
-      if (!fresh()) return null;
-      if (p.code !== 0) return { problem: "This file can't be read." };
-      const [bytes, nuls] = p.stdout.trim().split(" ").map(Number);
-      size = bytes;
-      if (kind !== "image" && bytes > TEXT_MAX) return { problem: "This file is larger than 1 MB, too large to preview." };
-      if (kind !== "image" && nuls > 0) return { problem: "This is a binary file, so there's no text to show." };
-    }
-    if (kind === "image") {
-      if (st.on && size > REMOTE_IMAGE) return { problem: `This image is larger than 512 KB, too large to bring over from ${st.on}.` };
-      lastImage = Math.max(Date.now(), lastImage + 1);
-      const name = `${CACHE}/${lastImage}-${nameOf(rel).replace(/[^\w.-]/g, "_")}`, dest = `${appHome()}/${name}`;
-      await fs.mkdir(`${appHome()}/${CACHE}`, { recursive: true }).catch(() => null);
-      if (!fresh()) return null;
-      if (st.on) {
-        const r = await exec("sh", ["-c", 'base64 < "$1"', "image", abs], { on: st.on, timeout: 60000 });
-        if (!fresh()) return null;
-        if (r.code !== 0) return { problem: "This image can't be read." };
-        await fs.writeFile(dest, Buffer.from(r.stdout.replace(/\s+/g, ""), "base64"));
-      } else {
-        const r = await exec("cp", [abs, dest]);
-        if (r.code !== 0) return { problem: "This image can't be read." };
-      }
-      if (!fresh()) { await fs.unlink(dest).catch(() => null); return null; }
-      this.cached.add(name);
-      return { image: name };
-    }
-    let text;
-    try { text = await readTextFile(abs, { on: st.on }); }
-    catch (e) { return { problem: readProblem(e) }; }
-    if (text === null) return { problem: "This file isn't there anymore." };
-    if (st.on && text.includes("\uFFFD")) return { problem: "This file isn't UTF-8 text, so there's nothing to show." };
-    return { text };
-  }
-
-  uncache(name) {
-    this.cached.delete(name);
-    fs.unlink(`${appHome()}/${name}`).catch(() => null);
-  }
-
-  // The view's code, wrapped as this page's Wrap choice says (store.js), which it notes: the editor takes it only when made.
-  // Colored if `color` and it has a language; else plain, for colorLater. Its old editor goes.
-  editor(view, rel, color) {
-    const t = theme(), old = view.code, font = /** @type {string} */ (settings().font_family);
-    view.wrap = wrapLines(); view.lang = languageOf(nameOf(rel));
-    view.colored = Boolean(view.lang) && color;
-    view.style = editorStyle(t, font);
-    view.code = EditorState.new({ language: view.colored ? view.lang : undefined, value: view.text, readonly: true, soft_wrap: view.wrap, font_family: font, font_size: 12,
-      syntax: { keyword: t.ansi5, string: t.ansi2, comment: t.dim, function: t.ansi4, type: t.ansi3, number: t.ansi1, constant: t.ansi6 } });
-    old?.release();
-  }
-
-  fits(v) { return Boolean(v.force || v.text.length <= AUTO_MAX); }
-  // Colored at once even where plain would do: a few ms.
-  small(v) { return v.text.length <= SYNC_MAX; }
-  // Plain code to color once left alone: not once scrolled, as the colored editor would start at the top.
-  wantsColor(v) { return Boolean(v?.code && v.lang && !v.colored && !v.scrolled && this.fits(v)); }
-
-  // Colored `ms` after the last call, if it's still what shows; else render asks again once it does.
-  colorLater(st, view, ms, cx) {
-    const stamp = view.stamp = (view.stamp ?? 0) + 1;
-    view.waiting = true;
-    cx.timer.after(ms, (cx) => {
-      if (view.stamp !== stamp) return;
-      view.waiting = false;
-      if (st.view !== view || this.current() !== st || !this.shown() || !this.wantsColor(view) || view.wrap !== wrapLines()) return cx.notify();
-      this.editor(view, st.file, true);
-      cx.notify();
-    });
-  }
+  // The file's content: what it says, the editor that shows it, when it is coloured (preview.js).
+  showPreview(st, rel, tab) { return this.preview.show(st, rel, tab); }
+  open(st, rel, cx) { return this.preview.open(st, rel, cx); }
+  loadPreview(st, rel, cx, again = false) { return this.preview.loadPreview(st, rel, cx, again); }
+  releasePreview(view) { return this.preview.release(view); }
+  keepPreview(st, rel, view) { return this.preview.keepPreview(st, rel, view); }
+  read(st, abs, rel, kind, fresh) { return this.preview.read(st, abs, rel, kind, fresh); }
+  uncache(name) { return this.preview.uncache(name); }
+  editor(view, rel, color) { return this.preview.editor(view, rel, color); }
+  fits(v) { return this.preview.fits(v); }
+  small(v) { return this.preview.small(v); }
+  wantsColor(v) { return this.preview.wantsColor(v); }
+  colorLater(st, view, ms, cx) { return this.preview.colorLater(st, view, ms, cx); }
 
   // Every term, case aside, ranked (model.js rankPaths): over the folder's whole list here, on the machine itself elsewhere. The words go in
   // with what they found (st.found), so results never show under another search's words; words not searched yet show as being searched.
