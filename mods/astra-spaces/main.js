@@ -42,6 +42,11 @@ export default class Spaces extends View {
         const command = await nextCommand();
         if (command === "focus") enter(this, cx, "space-new");
         // A machine heading's menu (astra-menu): its Connect.
+        // A folder holds spaces: assign one, start one from a space, fold or drop one (astra-menu's items).
+        else if (command.startsWith("assign:")) { const [space, folder] = command.slice(7).split(":"); this.assign(space, folder || null, cx); }
+        else if (command.startsWith("fold-space:")) this.newFolder(command.slice(11), cx);
+        else if (command.startsWith("fold-folder:")) this.toggleFolder(command.slice(12), cx);
+        else if (command.startsWith("delete-folder:")) this.deleteFolder(command.slice(14), cx);
         else if (command.startsWith("reconnect:")) {
           const name = command.slice("reconnect:".length), machine = this.machines.find(k => k.name === name) ?? this.reconnecting[name]?.machine;
           if (machine) this.reconnect(machine, cx);
@@ -181,10 +186,77 @@ export default class Spaces extends View {
   // The list's rows, each { key, h, el, ghost, m (its machine), r (a space's or repo's row) }; ghost() draws one
   // without the ids, handlers and labels the list uses.
   // `sp`, `ps`: the draw's one read of spaces() and panes().
+  // Folders are the layout's own grouping, kept where every mod can read them (astra-menu lists them in a space's menu).
+  folders() { return shared(KEY.folders) ?? []; }
+  setFolders(list) { setShared(KEY.folders, list); }
+
+  // One folder to a space: it leaves whichever it was in.
+  assign(spaceId, folderId, cx) {
+    const list = this.folders().map((f) => ({ ...f, spaces: f.spaces.filter((id) => id !== spaceId) }));
+    const into = folderId && list.find((f) => f.id === folderId);
+    if (into) into.spaces = [...into.spaces, spaceId];
+    this.setFolders(list);
+    cx.notify();
+  }
+
+  // A new folder takes the space it was made from, and its name.
+  newFolder(spaceId, cx) {
+    const s = spaces().find((w) => w.id === spaceId), name = s?.name ?? "Folder";
+    this.setFolders([...this.folders(), { id: `f${Date.now().toString(36)}`, name, color: monogramColor(name, false), spaces: [spaceId] }]);
+    cx.notify();
+  }
+
+  toggleFolder(id, cx) {
+    this.setFolders(this.folders().map((f) => (f.id === id ? { ...f, folded: !f.folded } : f)));
+    cx.notify();
+  }
+
+  // Deleting a folder only puts its spaces back at the top; the spaces stay.
+  deleteFolder(id, cx) {
+    this.setFolders(this.folders().filter((f) => f.id !== id));
+    cx.notify();
+  }
+
+  // A folder row where its first space was, its spaces after it; folded, only the space in view stays.
+  foldRows(rows) {
+    const list = this.folders();
+    if (!list.length) return rows;
+    const homeId = shared(KEY.home), of = new Map();
+    for (const f of list) for (const id of f.spaces) if (id !== homeId) of.set(id, f);
+    if (!of.size) return rows;
+    const out = [], done = new Set();
+    for (const r of rows) {
+      const f = of.get(r.w?.id);
+      if (!f) { out.push(r); continue; }
+      if (done.has(f.id)) { if (!f.folded || r.w.active) out.push(r); continue; }
+      done.add(f.id);
+      const mine = rows.filter((k) => of.get(k.w?.id)?.id === f.id), shown = f.folded ? mine.filter((k) => k.w.active) : mine;
+      out.push({ folder: f, w: { id: `folder-${f.id}`, name: f.name, machine: mine[0]?.w.machine ?? null }, kids: mine.length, hiding: mine.length - shown.length });
+      out.push(...shown);
+    }
+    return out;
+  }
+
+  folderRow(r, t, ps, ghost) {
+    const f = r.folder, id = `folder-${f.id}`, foldId = `${id}-fold`, hiding = r.hiding ?? 0, lit = this.hot === foldId ? t.foreground : t.dim;
+    const el = h_flex().h(ROW).flex_none().px(8).gap(10).items_center().rounded(8)
+      .child(div().flex_none().size(16).rounded(4).bg(alpha(f.color ?? t.dim, "cc")))
+      .child(div().flex_1().min_w(0).truncate().font_medium().text_color(t.foreground).child(maskText(f.name, "space")))
+      .child(h_flex().size(20).flex_none().items_center().justify_center()
+        .when(f.folded && hiding > 0, el2 => el2.child(div().text_size(12).text_color(t.dim).mr(-4).child(String(hiding))))
+        .child(foldArrow("astra-spaces", ghost ? null : foldId, !f.folded, 12, lit)));
+    return ghost ? el : stop(this, t, id, el.id(id)
+      .when(!this.drag?.moved, el2 => el2.hover(s => s.bg(t.hover)))
+      .role("button").accessibility_label(`${f.folded ? "Expand" : "Collapse"} ${f.name}`)
+      .on_hover(glow(this, foldId))
+      .on_click((_e, cx) => { this.toggleFolder(f.id, cx); cx.notify(); })
+      .on_mouse_down("right", (_e, cx) => openMenu(this, "folder", { id: f.id }, cx)), 8);
+  }
+
   grouped(t, sp, ps) {
-    const rows = this.order.rows(sp, ps), lifting = Boolean(this.drag?.moved), here = sp.find(s => s.active)?.machine ?? null;
-    const draw = (r, ghost) => r.head ? this.repoHead(r, t, ps, ghost) : this.row(r, t, ps, ghost);
-    const entry = (r) => ({ key: r.head ? r.w.id : `space-${r.w.id}`, h: PITCH, m: r.w.machine ?? null, r, el: draw(r), ghost: () => draw(r, true) });
+    const rows = this.foldRows(this.order.rows(sp, ps)), lifting = Boolean(this.drag?.moved), here = sp.find(s => s.active)?.machine ?? null;
+    const draw = (r, ghost) => r.folder ? this.folderRow(r, t, ps, ghost) : r.head ? this.repoHead(r, t, ps, ghost) : this.row(r, t, ps, ghost);
+    const entry = (r) => ({ key: r.folder ? `folder-${r.folder.id}` : r.head ? r.w.id : `space-${r.w.id}`, h: PITCH, m: r.w.machine ?? null, r, el: draw(r), ghost: () => draw(r, true) });
     const plain = (key, m, draw) => ({ key, h: PITCH, m, el: draw(false), ghost: () => draw(true) });
     const remote = [...new Set([...rows.map(r => r.w.machine).filter(Boolean), ...this.machines.filter(m => !m.temporary).map(m => m.name), ...Object.keys(this.reconnecting)])].sort();
     let known;

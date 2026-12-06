@@ -303,8 +303,16 @@ assert.deepEqual(choose({ tab: "space", target: { id: "s1" } }, "Close"), [["spa
 // A space's, a checkout's and a machine's.
 {
   const items = vm.runInContext("items", context), labels = (p, git = null) => JSON.parse(JSON.stringify(items(p, git).map((it) => it[0])));
-  assert.deepEqual(labels({ tab: "space", target: { id: "s1" } }), ["New tab", "Rename", "Copy path", "Close"]);
-  assert.deepEqual(labels({ tab: "space", target: { id: "s1" } }, "linked"), ["New tab", "Rename", "Copy path", "New worktree", "Open worktree", "Remove worktree", "Close"]);
+  assert.deepEqual(labels({ tab: "space", target: { id: "s1" } }), ["New tab", "Rename", "Copy path", "New folder", "Close"]);
+  assert.deepEqual(labels({ tab: "space", target: { id: "s1" } }, "linked"), ["New tab", "Rename", "Copy path", "New folder", "New worktree", "Open worktree", "Remove worktree", "Close"]);
+  // Folders: a space's menu lists them, and a folder's own menu folds or drops it.
+  state["astra-spaces.folders"] = [{ id: "f1", name: "Work", color: "#888", spaces: ["s1"] }];
+  assert.deepEqual(labels({ tab: "space", target: { id: "s1" } }), ["New tab", "Rename", "Copy path", "Move to Work", "New folder", "Remove from folder", "Close"]);
+  assert.deepEqual(choose({ tab: "space", target: { id: "s1" } }, "Move to Work"), [["astra-spaces.assign:s1:f1", {}]]);
+  assert.deepEqual(choose({ tab: "space", target: { id: "s1" } }, "New folder"), [["astra-spaces.fold-space:s1", {}]]);
+  assert.deepEqual(labels({ tab: "folder", target: { id: "f1" } }), ["Fold", "Delete folder"]);
+  assert.deepEqual(choose({ tab: "folder", target: { id: "f1" } }, "Delete folder"), [["astra-spaces.delete-folder:f1", {}]]);
+  delete state["astra-spaces.folders"];
   assert.deepEqual(choose({ tab: "space", target: { id: "s1" } }, "Copy path"), [["clipboard", "/work/s1"]], "where it is now");
   assert.deepEqual(labels({ tab: "checkout", target: { folder: "/work/r", machine: null } }), ["Open", "Copy path"]);
   assert.deepEqual(choose({ tab: "checkout", target: { folder: "/work/r", machine: null } }, "Open"), [["space.new", { folder: "/work/r", machine: "" }]]);
@@ -316,8 +324,8 @@ assert.deepEqual(choose({ tab: "space", target: { id: "s1" } }, "Close"), [["spa
   m.git = { folder: "/work/s1", machine: undefined, kind: "linked" };
   target = { tab: "space", target: { id: "s1" } };
   const tree = m.render(), rows = tree.items;
-  assert.deepEqual(rows.map((r) => r.items.length), [1, 2, 1, 2, 1, 2, 1], "a rule before Rename, New worktree and Remove worktree");
-  assert.deepEqual(rows.map((r) => r.items.at(-1).style.text_color), ["#fg", "#fg", "#fg", "#fg", "#fg", "#red", "#fg"]);
+  assert.deepEqual(rows.map((r) => r.items.length), [1, 2, 1, 1, 2, 1, 2, 1], "a rule before Rename, New worktree and Remove worktree");
+  assert.deepEqual(rows.map((r) => r.items.at(-1).style.text_color), ["#fg", "#fg", "#fg", "#fg", "#fg", "#fg", "#red", "#fg"]);
 }
 
 // New tab's key is cmd-t's only where that key acts, the space in view, as Settle's shows only on the agent in view.

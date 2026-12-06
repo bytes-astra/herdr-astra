@@ -3177,5 +3177,33 @@ async function checkInbox() {
     f.state["astra.maskNames"] = false;
     assert.ok(row().includes("Engineer"), "with the screen to itself, the repo is its own");
   }
+  {
+    // Folders: a space lives under its folder, a folded one keeps only the space in view, an empty one is not drawn,
+    // Home never goes in one, and dropping a folder only puts its spaces back at the top.
+    const f = fixture(256), sp = f.load("astra-spaces"), root = () => sp.render(cx);
+    const put = (folders) => { f.state["astra-spaces.folders"] = folders; };
+    put([{ id: "f1", name: "Work", color: "#888888", spaces: ["s1"] }]);
+    assert.ok(find(root(), "folder-f1"), "a folder with a space in it is drawn");
+    assert.ok(strings(find(root(), "folder-f1")).includes("Work"), "the folder says its name");
+    put([{ id: "f1", name: "Work", color: "#888888", spaces: ["s1"], folded: true }]);
+    assert.equal(find(root(), "space-s1"), null, "folded, the space inside is not drawn");
+    assert.ok(strings(find(root(), "folder-f1")).includes("1"), "and the folder says how many it hides");
+    put([{ id: "f1", name: "Work", color: "#888888", spaces: [] }]);
+    assert.equal(find(root(), "folder-f1"), null, "an empty folder is not drawn");
+    // Home stays at the top even when the record names it.
+    f.spaces().splice(1, 0, { id: "h", name: "Home", named: true, machine: null, tabs: [] });
+    f.state["astra-tabs.home"] = "h";
+    put([{ id: "f1", name: "Work", color: "#888888", spaces: ["h", "s1"], folded: true }]);
+    assert.equal(find(root(), "space-h"), null, "Home is not drawn in this list at all");
+    assert.ok(strings(find(root(), "folder-f1")).includes("1"), "and is not counted into a folder");
+    // Dropping a folder puts its spaces back; the spaces themselves stay. The queue must hold the command before the
+    // view starts: an empty one leaves it waiting on a promise that never settles.
+    const g = fixture(256);
+    g.state["astra-spaces.folders"] = [{ id: "f1", name: "Work", color: "#888888", spaces: ["s1"] }];
+    const after = g.load("astra-spaces");
+    after.deleteFolder("f1", cx);
+    assert.deepEqual(g.state["astra-spaces.folders"], [], "the folder is gone");
+    assert.ok(find(after.render(cx), "space-s1"), "and the space it held is back at the top");
+  }
   console.log("ok: sidebar widths, folds, pins, tree, shared hidden navigation, Settle/Undo in both modes, status suppression, a mod pane's return, Home.");
 })().catch(e => { console.error(e); process.exit(1); });

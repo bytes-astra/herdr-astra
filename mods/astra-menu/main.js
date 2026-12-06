@@ -3,7 +3,7 @@
 
 import { View, div, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
-import { checking, run, props, openOverlay, closeOverlay, theme, keys, terminals, agents, spaces, panes, focused, exec, setShared, layout, settings } from "herdr";
+import { checking, run, props, openOverlay, closeOverlay, theme, keys, terminals, agents, spaces, panes, focused, exec, setShared, shared, layout, settings } from "herdr";
 import { menuKeys, scrollList, propsLit } from "./list.js";
 import { menuRow, menuRule, menuHint, MENU_ROW } from "./menu-row.js";
 import { hoverRow, subLeft } from "./submenu.js";
@@ -169,12 +169,23 @@ function items(p, git) {
       const s = spaces().find((s) => s.id === tg.id);
       if (!s) return [];
       const folder = place(s);
+      const folders = shared("astra-spaces.folders") ?? [], inIt = folders.find((f) => f.spaces.includes(tg.id));
       return grouped(
         [["New tab", "tab.new", { space: tg.id }, newTabKey(s)]],
-        [["Rename", "space.rename", { id: tg.id }], ...(folder ? [["Copy path", "copy", { text: folder }]] : [])],
+        [["Rename", "space.rename", { id: tg.id }], ...(folder ? [["Copy path", "copy", { text: folder }]] : []),
+          // Folders are the sidebar's grouping, kept in shared state: a space goes into one, or starts one.
+          ...folders.map((f) => [`Move to ${f.name}`, `astra-spaces.assign:${tg.id}:${f.id}`, {}]),
+          ["New folder", `astra-spaces.fold-space:${tg.id}`, {}],
+          ...(inIt ? [["Remove from folder", `astra-spaces.assign:${tg.id}:`, {}]] : [])],
         git ? [["New worktree", "worktree", { space: tg.id, action: "new" }], ["Open worktree", "worktree", { space: tg.id, action: "open" }]] : [],
         [...(git === "linked" ? [["Remove worktree", "worktree", { space: tg.id, action: "remove" }]] : []), ["Close", "space.close", { id: tg.id }]],
       );
+    }
+    // A folder's own menu: fold it, or drop it — its spaces stay, back at the top.
+    case "folder": {
+      const f = (shared("astra-spaces.folders") ?? []).find((x) => x.id === tg.id);
+      if (!f) return [];
+      return grouped([[f.folded ? "Expand" : "Fold", `astra-spaces.fold-folder:${f.id}`, {}]], [["Delete folder", `astra-spaces.delete-folder:${f.id}`, {}]]);
     }
     // A repo's checkout with no space open: the dim row in Spaces, as T3's project folder (New thread, Copy path).
     case "checkout":
