@@ -22,7 +22,6 @@ Geometry, constants and edge rules of the Inbox sidebar (`astra-inbox`) and its 
 
 - Radius 6, padding 8. Lines 20/20/16 with gaps 4/2: 78px with all three. Cards 5 apart.
 - Line 1: space mark and name; at the right the state or time: Working with its duration, Failed, Approval, Input, Needs you, Done, otherwise age. Line 2: the agent's title. Optional line 3: branch, truncated in the middle, preceded by a 14px `FolderGit2` icon for a verified linked worktree.
-- Before the state, how much context the agent has used: `3.5k`, `812`, `1.2M`, in the dim 12px of the metadata line. It is read from the session file of the agent's directory, so two agents in one directory share it, and the tooltip says so. A directory with no session file says nothing, not a zero.
 - The program icon (60%) and the remote-machine mark end the metadata line, else the title line.
 - Titles of the viewed, needs-you and done agents are medium `foreground`; others normal `muted`, brightened on hover. Hover never moves anything.
 - Working cards are 70% until hovered or viewed.

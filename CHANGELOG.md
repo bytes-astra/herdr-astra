@@ -8,7 +8,6 @@ English · [中文](CHANGELOG.zh-CN.md)
 
 - The pane header says which branch the pane is on and how far it is from its own upstream: `main ↑2 ↓1`, the counts only when there are some, and nothing for a detached head, a folder outside a repository, or a branch with no upstream. It asks git at most once a minute per folder and never fetches.
 
-- Each agent's row in the sidebar, its Inbox card and its pane header say how much context it has used, read from the agent's own session file: an absolute token count, never a percentage, and nothing at all when there is no number to show.
 
 - Spaces can live in folders you make: a folder is named and coloured, folds, says how many spaces it hides, and holds only the spaces you put there. A space's menu moves it into one or starts one from it, and dropping a folder puts its spaces back at the top. Home never goes in one. A folder holding spaces on more than one machine opens once in each machine's group, with that machine's spaces under it.
 

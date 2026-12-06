@@ -8,7 +8,6 @@
 
 - 窗格头写出这个 pane 在哪个分支、离它自己的 upstream 有多远：`main ↑2 ↓1`，没有就不画数；detached、不在仓库里、没有 upstream 的分支都不画。分支照旧读 pane 报的，次数用 `git rev-list --left-right --count HEAD...@{upstream}` 查，每个目录最多一分钟一次，不 fetch。
 
-- 侧栏里每个 agent 的行、它的 Inbox 卡片和窗格头都写出它用掉多少 context，数从 agent 自己的 session 文件里读：只报绝对 token 数、不报百分比，读不到就不画。
 
 - Space 可以放进你自己建的文件夹：文件夹有名字和颜色，能折叠，折叠时写明藏了几个 space，只装你放进去的那些。space 的菜单能把它移进某个文件夹、或就地新建一个；删掉文件夹，里面的 space 回到顶层。Home 永远不会进文件夹。 文件夹里的 space 跨机器时，每台机器的分组里各有一个文件夹行，只列本机的那几个 space。
 

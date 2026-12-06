@@ -1,7 +1,7 @@
 // The agents list's rows and group headers, including their leaving ghosts.
 import { div, svg } from "gpui-kit";
 import { h_flex, Popup } from "gpui-base";
-import { run, exec } from "herdr";
+import { run } from "herdr";
 import { namer } from "./name.js";
 import { focusAgent } from "./zoom.js";
 import { kidStatus, kidTree } from "./tree.js";
@@ -17,7 +17,6 @@ import { pin } from "./pins.js";
 import { openMenu } from "./menu.js";
 import { button, radiusOf } from "./button.js";
 import { alpha } from "./color.js";
-import { contextReadout, formatTokens } from "./context-readout.js";
 
 // T3's one-line row and shelf or folder header, and its list's 1px between items (gap-px).
 const ROW = 36, HEAD = 32, HEAD_GAP = 8;
@@ -100,12 +99,6 @@ export function agentStatus(view, t, a, note = "", id) {
 
 export function agentEntries(view, t, cx, { list, all, shown, ps, sp, now, byPriority, facts, listed, groups }) {
   const viewing = (a) => facts.get(a.address).viewed;
-  // The rows never get the frame's context of their own; the list's frame passes it down.
-  view.lists = { spaces: sp, panes: ps };
-  const readout = (view.readout ??= contextReadout({ exec, spaces: () => view.lists?.spaces ?? [], panes: () => view.lists?.panes ?? [] }));
-  const nums = readout.read(list);
-  const pending = readout.refresh(list);
-  if (pending && pending !== view.readoutReady) { view.readoutReady = pending; pending.then(() => cx.notify()); }
   const withKids = (a) => {
     const subs = kidTree(all, a.address);
     const r = { key: a.address, h: ROW + STACK, el: () => row(a, subs), ghost: () => row(a, subs, true) };
@@ -165,13 +158,6 @@ export function agentEntries(view, t, cx, { list, all, shown, ps, sp, now, byPri
       ], { hide: Boolean(view.hot) }).ml(4)));
   };
 
-  const context = (a, ghost) => {
-    const used = nums.get(a.address);
-    if (!used) return div();
-    const el = div().text_size(12).text_color(t.dim).child(formatTokens(used.tokens));
-    return ghost ? el : tipMark(view, t, `context-${a.address}`, "Context used by this agent (from its session file)", el);
-  };
-
   const row = (a, subs = [], ghost) => {
     const pic = programIcon(a.program, 16, t.foreground);
     const more = detail.get(a.address);
@@ -206,7 +192,6 @@ export function agentEntries(view, t, cx, { list, all, shown, ps, sp, now, byPri
     const lead = (subs.length ? button(t, ghost ? undefined : iconId, { size: "tiny", surface: "row", label: view.isFolded(a.address) ? "Expand sub-agents" : "Collapse sub-agents", hot: !ghost && view.hot === iconId })
       : h_flex().size(16).flex_none().items_center().justify_center()).when(Boolean(pic), el => el.child(pic));
     const time = div().flex_none().text_size(12).text_color(t.dim).opacity(offer ? 0 : 1).transition("opacity", MOTION).when(Boolean(since), el => el.child(duration(now - since)));
-    const used = nums.get(a.address);
     const base = h_flex()
       .relative()
       .w_full().min_w(0)
@@ -231,9 +216,9 @@ export function agentEntries(view, t, cx, { list, all, shown, ps, sp, now, byPri
       .child(h_flex().when(!ghost, el => el.id(`controls-${a.address}`)).flex_none().items_center().gap(4)
         .when(subs.length > 0, el => el.child(fold(a, subs, ghost)))
         // The time and the pin share one slot, T3's corner, so hovering moves nothing else.
-        .child(ghost ? h_flex().h(24).min_w(32).flex_none().items_center().justify_end().gap(6).when(Boolean(used), (el) => el.child(context(a, ghost))).child(time)
+        .child(ghost ? h_flex().h(24).min_w(32).flex_none().items_center().justify_end().gap(6).child(time)
           : h_flex().id(`when-${a.address}`).relative().h(24).min_w(32).flex_none().items_center().justify_end().gap(6)
-            .when(Boolean(used), (el) => el.child(context(a, ghost)))
+            
             .child(time)
             .child(div().absolute().top(0).right(0).child(tip(view, t, pinId, isPinned ? "Unpin" : "Pin", pinButton()))))
         .child(agentStatus(view, t, { status: st }, fromKid ? " (sub-agent)" : "", ghost ? undefined : `status-${a.address}`)));

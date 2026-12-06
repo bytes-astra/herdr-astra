@@ -10,9 +10,7 @@ const inFlow = row => row.items.filter(n => !("absolute" in n.style));
 
 // A mod as Herdr would load it (kit.bundle), with the names mods import button.js's button and tint under.
 function bundle(dir) {
-  const own = (file, src, needs) => file === "button.js" ? kit.strip(src) + "\nconst drawButton = button, ghostTint = tint;"
-    // The readout's own names stay in its own scope.
-    : file === "context-readout.js" ? "const { contextReadout, formatTokens } = (() => {\n" + needs() + "\n" + kit.strip(src) + "\nreturn { contextReadout, formatTokens }; })();" : null;
+  const own = (file, src) => file === "button.js" ? kit.strip(src) + "\nconst drawButton = button, ghostTint = tint;" : null;
   const code = kit.bundle((file) => fs.readFileSync(path.join(dir, file), "utf8"), "main.js", own);
   // astra-tabs reads measured-text.js's named as namedLabel.
   return code.includes("namedLabel(") ? code + "\nconst namedLabel = named;" : code;

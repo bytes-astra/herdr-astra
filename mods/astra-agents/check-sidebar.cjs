@@ -1,4 +1,4 @@
-// The Agents list: a row says how much context its agent has used, read from the session file of its directory.
+// The Agents list: a shared screen names no space, in a row, a group's heading or the panel.
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
@@ -10,10 +10,6 @@ const element = kit.elements(), { find, strings } = kit;
 
 const calls = [], execs = [], timers = [];
 let agentList = [], termList = [], paneList = [], spaceList = [], sharedValues = {};
-// What the agent's session file says, as the context probe reads it: the index, the path, the file's tail.
-let session = { code: 0, stdout: "", stderr: "" };
-const usage = { type: "assistant", message: { role: "assistant", model: "claude-test", usage: { input_tokens: 1000, cache_read_input_tokens: 2000, cache_creation_input_tokens: 500 } } };
-const transcript = (cwd) => "0\x01" + cwd + "\x01" + JSON.stringify(usage) + "\0";
 
 let notifies = 0;
 const cx = {
@@ -44,9 +40,7 @@ const env = {
 };
 
 function load() {
-  const src = kit.bundle((name) => fs.readFileSync(path.join(__dirname, name), "utf8"), "main.js",
-    // The readout's own names stay in its own scope.
-    (name, src, needs) => name === "context-readout.js" ? "const { contextReadout, formatTokens } = (() => {\n" + needs() + "\n" + kit.strip(src) + "\nreturn { contextReadout, formatTokens }; })();" : null);
+  const src = kit.bundle((name) => fs.readFileSync(path.join(__dirname, name), "utf8"), "main.js");
   const context = vm.createContext({ ...env });
   vm.runInContext(src, context, { filename: "astra-agents/main.js" });
   const mod = new context.Mod();
@@ -69,34 +63,6 @@ function fixture(cwd) {
 }
 
 async function check() {
-  const mod = fixture("/work/one");
-  session = { code: 0, stdout: transcript("/work/one"), stderr: "" };
-  mod.render(mod.cx);
-  await new Promise(setImmediate);
-  const tree = mod.render(mod.cx);
-  assert.ok(strings(tree).includes("3.5k"), "the row says how much context the agent has used");
-  find(tree, "context-t1").handlers.on_hover(true, cx);
-  find(tree, "tip-over-context-t1").handlers.on_hover(true, cx);
-  later();
-  assert.ok(strings(find(mod.render(mod.cx), "tip-context-t1")).includes("Context used by this agent (from its session file)"), "the readout says where its number comes from");
-  // A row whose agent has no session file says nothing: the readout is not drawn at all, a zero neither.
-  const bare = fixture("/work/two");
-  session = { code: 0, stdout: "", stderr: "" };
-  bare.render(bare.cx);
-  await new Promise(setImmediate);
-  const quiet = bare.render(bare.cx);
-  assert.equal(find(quiet, "context-t1"), null, "no readout without a session file");
-  assert.ok(!strings(quiet).includes("3.5k"), "and no number either");
-  // One answer, one redraw: however many frames asked for it, the answer is told once.
-  const again = fixture("/work/three");
-  const drawn = again.render(again.cx);
-  find(drawn, "ag-t1").handlers.on_hover(true, cx);
-  again.render(again.cx);
-  again.render(again.cx);
-  const before = again.told();
-  await new Promise(setImmediate);
-  assert.equal(again.told() - before, 1, "the answer is told once, however many frames asked for it");
-
   // A shared screen names no space: the row's dim space is a placeholder, and back with the screen to itself.
   const masked = fixture("/work/one");
   sharedValues["agents.sort"] = "priority";
@@ -118,7 +84,7 @@ async function check() {
   sharedValues["astra.maskNames"] = false;
   sharedValues["agents.sort"] = "priority";
 
-  console.log("ok: the Agents rows say how much context each agent has used.");
+  console.log("ok: a shared screen names no space in the Agents list.");
 }
 
 check().catch((e) => { console.error(e); process.exit(1); });

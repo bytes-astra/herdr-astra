@@ -7,7 +7,7 @@
 ## 功能
 
 - **透明窗口**：侧栏、标签栏、终端窗格和 space 面板各有独立的圆角玻璃边框，10px 间距和半透明面板都能透出桌面，支持 T3 Code 明暗配色。
-- **读数**：窗格头写着这个 pane 在哪个分支、离它自己的 upstream 有多远（`main ↑2 ↓1`，没有就不画数；detached、不在仓库里、没有 upstream 的分支都不画），以及它的 agent 用掉多少 context——从 agent 自己的 session 文件读的绝对 token 数，不报百分比，读不到就不画。同一个数也在 agent 的 Inbox 卡片和 Agents 行上。窗格头的分支跟着目录走，分支和次数都不 fetch。
+- **读数**：窗格头写着这个 pane 在哪个分支、离它自己的 upstream 有多远（`main ↑2 ↓1`，没有就不画数；detached、不在仓库里、没有 upstream 的分支都不画）。窗格头的分支跟着目录走，次数不 fetch。
 - **文件夹**：space 可以放进你自己建的文件夹。space 的右键菜单把它移进某个文件夹、就地新建一个、或移出来；文件夹行能折叠，折叠时写明藏了几个 space，它自己的菜单能删掉它，里面的 space 回到顶层。Home 永远不会在文件夹里。 文件夹里的 space 分布在多台机器上时，每台机器的分组里各有一个文件夹行，只列本机的那几个 space。 文件夹行铺着一层很淡的底，名字比里面的 space 暗一档，右侧常显装了几个 space。
 - **屏幕分享**：`cmd-shift-m`（非 macOS 为 `Super+Shift+M`）把所有 space、agent、文件夹和机器的名字换成占位（`space`、`agent`、`machine`、`~/…`），再按一次恢复；Undo 通知写明当前是藏起还是恢复，重新启动总是从显示名字开始。分支名、程序名、计数和时间保留：它们说的是在做什么，不是在叫什么。
 - **Sessions**：从右侧面板选 **+ → Sessions**（也可在 Surface 菜单按 `S`）。默认 **This space**，匹配本机 Space 的原目录和子目录，不合并同仓库的其他 worktree；**This folder** 精确匹配当前终端目录；**All sessions** 跨本机目录，也是 New 中 `⌘R`（非 macOS 为 `Super+R`）的范围。每个范围最多列出最近 30 天内修改过的 30 条会话，支持 Codex、Claude Code、Pi、OMP、Grok 和 OpenCode；OpenCode 需要 `sqlite3`。按标题、目录或 agent 搜索；指向某条会话即可看到最近消息和 **Resume** 按钮（以文件保存的会话另有 **Delete**：Codex、Claude Code、Pi、OMP、Grok），按 Enter 或 **Resume** 在原目录恢复。原目录缺失时会说明并保留该行。**Delete** 会永久删除该会话的本地记录。右侧 Surface 可用 **Refresh sessions** 刷新，点标签的 `×` 关闭。
