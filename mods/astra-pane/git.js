@@ -32,7 +32,8 @@ export function branchFacts({ exec }) {
       if (p.gen !== gen) return;
       const parts = String(r?.stdout ?? "").trim().split(/\s+/);
       if (r?.code === 0 && parts.length === 2 && parts.every((n) => /^\d+$/.test(n))) changed(p, { ahead: Number(parts[0]), behind: Number(parts[1]) });
-      else if (r?.code === 128 && /no upstream/.test(r.stderr ?? "")) changed(p, { ahead: null, behind: null });
+      // Detached, git names no branch at all: there is nothing to count, and an old count would be a lie.
+      else if (r?.code === 128 && /no upstream|HEAD does not point to a branch/.test(r.stderr ?? "")) changed(p, { ahead: null, behind: null });
       else if (r?.code === 128 && /not a git repository/.test(r.stderr ?? "")) changed(p, null);
       // Any other failure keeps the last answer; it is asked again after the TTL.
       p.at = Date.now();

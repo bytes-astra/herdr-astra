@@ -68,6 +68,19 @@ async function check() {
     assert.equal(f.facts.forPlace(null, "/work/a"), null, "a folder that is no longer a repository has no difference to show, not the last one");
   }
   {
+    // Detached: git names no branch, so there is nothing to count; an old count would be a lie.
+    let answer = () => ({ code: 0, stdout: "2\t1\n", stderr: "" });
+    const f = fixture((...a) => answer(...a));
+    f.facts.forPlace(null, "/work/a");
+    await f.settle();
+    assert.deepEqual(plain(f.facts.forPlace(null, "/work/a")), { ahead: 2, behind: 1 }, "a branch with a difference");
+    answer = () => ({ code: 128, stdout: "", stderr: "fatal: HEAD does not point to a branch" });
+    f.at(1000000 + 61000);
+    f.facts.forPlace(null, "/work/a");
+    await f.settle();
+    assert.deepEqual(plain(f.facts.forPlace(null, "/work/a")), { ahead: null, behind: null }, "detached: the branch is drawn, the arrows are not, and no old count stays");
+  }
+  {
     let answer = () => ({ code: 0, stdout: "2\t1\n", stderr: "" });
     const f = fixture((...a) => answer(...a));
     f.facts.forPlace(null, "/work/a");
