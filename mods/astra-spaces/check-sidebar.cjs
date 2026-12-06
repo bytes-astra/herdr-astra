@@ -3201,6 +3201,10 @@ async function checkInbox() {
     put([{ id: "f1", name: "Work", color: "#888888", spaces: ["s0", "s1"] }]);
     assert.equal(count("space-s0"), 1, "one folder, two spaces: the first once");
     assert.equal(count("space-s1"), 1, "and the second once");
+    put([{ id: "f1", name: "Work", color: "#888888", spaces: ["s0", "s2"], folded: true }]);
+    assert.equal(count("space-s0"), 1, "folded, the space in view on this computer stays");
+    assert.equal(count("space-s2"), 0, "and the other machine's space is hidden with it");
+    assert.ok(strings(find(root(), "folder-f1-vps")).includes("1"), "whose folder row says how many it hides");
     // Home stays at the top even when the record names it.
     f.spaces().splice(1, 0, { id: "h", name: "Home", named: true, machine: null, tabs: [] });
     f.state["astra-tabs.home"] = "h";
