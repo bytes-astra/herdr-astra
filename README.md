@@ -17,6 +17,9 @@ I'd worked this way in T3 Code: what's running stays out of sight, what needs me
 ## Features
 
 - **Sessions**: browse the current folder, Space, or all local sessions from `+` in the right panel. Press `⌘R` (`Super+R` off macOS) in New to search across folders. Supports Codex, Claude Code, Pi, OMP, Grok and OpenCode with preview and Resume in the original folder.
+- **Readouts**: a pane header says the branch it is on and how far from its own upstream (`main ↑2 ↓1`, counts only when there are some), and how much context its agent has used, from the agent's own session file — the same count on its Inbox card and its Agents row.
+- **Folders**: spaces can live in folders you make, named and coloured, folding and saying how many they hide; a space's menu moves it in or starts one from it.
+- **Screen share** (`cmd-shift-m`): every space, agent, folder and machine name becomes a placeholder, and a launch starts with the names showing.
 - **Glass frames**: the sidebar, tab bar, terminal panes and space panel have separate rounded frames with a 10px gap.
 - **Inbox search** shows matching agents in a compact list. Use ↑ and ↓ to choose a result and Enter to open it.
 - **Inbox and Lists**: two sidebars, switched with `cmd-shift-l` or in Layout Settings. Inbox sorts agents by attention, with Settle, Snooze and Mark unread (putting an idle agent back to Done from its menu). **Settled** holds put-away agents, and **Filter by space** lists only spaces with Inbox entries or spaces already selected. Lists shows spaces and their agents.

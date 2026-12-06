@@ -6,6 +6,12 @@ English · [中文](CHANGELOG.zh-CN.md)
 
 - An agent with no title of its own is named after the work its session records: Claude Code's own session title first, then its first prompt, cut at 40 characters, in the sidebar, the tabs and the pane header alike. Codex's title drops the `| project` tail its space already names.
 
+- The pane header says which branch the pane is on and how far it is from its own upstream: `main ↑2 ↓1`, the counts only when there are some, and nothing for a detached head, a folder outside a repository, or a branch with no upstream. It asks git at most once a minute per folder and never fetches.
+
+- Each agent's row in the sidebar, its Inbox card and its pane header say how much context it has used, read from the agent's own session file: an absolute token count, never a percentage, and nothing at all when there is no number to show.
+
+- Spaces can live in folders you make: a folder is named and coloured, folds, says how many spaces it hides, and holds only the spaces you put there. A space's menu moves it into one or starts one from it, and dropping a folder puts its spaces back at the top. Home never goes in one.
+
 - A session in Sessions or New opens in place into its prompts: when each was said, who spoke, and how long the reply took, the last twenty with a count of what was left out. One session opens at a time, and the row grows to fit its lines.
 
 - `⌘⇧M` (`Super+Shift+M` off macOS) hides every space, agent, folder and machine name for a screen share, and pressing it again brings them back; the Undo notice says which way it went, and a launch starts with the names showing.
