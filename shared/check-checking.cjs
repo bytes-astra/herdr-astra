@@ -43,7 +43,7 @@ async function check(checking) {
     vm.runInContext(strip(fs.readFileSync(path.join(root, file), "utf8")).replace("export default class", "globalThis.Mod = class"), c);
     return c;
   };
-  const files = loadMod("mods/astra-files/main.js", ["space-state.js", "preview.js", "search.js", "listing.js"]), view = new files.Mod();
+  const files = loadMod("mods/astra-files/main.js", ["space-state.js", "preview.js", "search.js", "listing.js", "folder-tree.js"]), view = new files.Mod();
   // LaunchServices is exercised separately below, with its real implementation.
   files.installedTargets = async () => ["Finder"];
   view.init({}, cx);

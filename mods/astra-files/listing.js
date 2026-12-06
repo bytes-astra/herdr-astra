@@ -4,9 +4,6 @@ import { exec, window } from "herdr";
 import { LIST, join, parseListing } from "./file-listing.js";
 import { IGNORED, ancestors, parseIgnored, markIgnored, kindOf } from "./model.js";
 
-// Expand all opens at most this many folders, leaving closed the ones Git ignores in their own repository (a nested clone's too), as T3's.
-// shortcut: a folder past it stays closed; list more in batches if a big repo wants it all.
-export const EXPAND_MAX = 200;
 const LOCAL_EVERY = 5000, REMOTE_EVERY = 10000, SLOWEST = 60000;
 // Herdr runs each exec with two pipes and leaves a GUI app at launchd's 256 open files, so listing every folder Expand all opened
 // at once fails with "Too many open files". Reads go READ_AT_ONCE at a time, across every space this copy reads.

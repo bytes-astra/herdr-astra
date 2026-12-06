@@ -6,7 +6,7 @@ import { checking, spaces, panes, home, nextCommand, exec, theme, settings, shar
 import * as fs from "fs/promises";
 import { panelState, surfacesFor, closeSurface, navigateFolder } from "./panel.js";
 import { terminalFor, spaceFolder } from "./terminal-context.js";
-import { treeRows, treeIndex, pathEntries, sortEntries, treeKey, treeList, treeRow, revealRow } from "./file-tree.js";
+import { treeKey, treeList, treeRow, revealRow } from "./file-tree.js";
 import { withNav, treeHead, navOpen, setNavOpen, holdWidth, NAV_NARROW, navShown } from "./nav-column.js";
 import { MENU_W, FOLDER_H, MENU_CLOSED, openMenu, closeMenus, rowItems, launch, initMenu, closeMenu, menuView } from "./menus.js";
 import { KEY, wrapLines, setWrapLines } from "./store.js";
@@ -18,12 +18,13 @@ import { opener, popupOpen, hang } from "./trigger.js";
 import { tip, hoverKept, glow } from "./tip.js";
 import { MENU_ROW } from "./menu-row.js";
 import { join } from "./file-listing.js";
-import { parentOf, nameOf, ancestors, filesRoot, folderEntries, kindOf, ticket } from "./model.js";
+import { parentOf, nameOf, filesRoot, kindOf, ticket } from "./model.js";
 import { alpha } from "./color.js";
 import { spaceState } from "./space-state.js";
 import { preview, editorStyle, AUTO_MAX, IDLE } from "./preview.js";
 import { searching } from "./search.js";
-import { listing, EXPAND_MAX } from "./listing.js";
+import { listing } from "./listing.js";
+import { folderTree } from "./folder-tree.js";
 
 const MOD = "mods/astra-files";
 const TREE_WAIT = 150;
@@ -132,6 +133,9 @@ export default class Files extends View {
   /** @type {ReturnType<typeof listing> | undefined} */
   _listing = undefined;
   get listing() { return this._listing ??= listing(this); }
+  /** @type {ReturnType<typeof folderTree> | undefined} */
+  _tree = undefined;
+  get trees() { return this._tree ??= folderTree(this); }
 
   // It works only while it shows (works): the page in the open panel, for the active space. Shown, it reads at once; hidden,
   // answers still under way are dropped and nothing more is asked. A closed space's state goes.
@@ -223,61 +227,9 @@ export default class Files extends View {
   recheck(st, cx, returning = false, quiet = false) { return this.listing.recheck(st, cx, returning, quiet); }
 
 
-  toggle(st, path, cx) {
-    this.supersedeReveal(st);
-    ticket(st, "expand"); st.expanding = false; st.expandAll = false;
-    const row = this.rows(st).find(r => r.path === path), top = row?.top ?? path;
-    const chain = [...new Set([top, ...ancestors(path).filter(p => p.startsWith(`${top}/`)), path])];
-    if (st.query.trim()) {
-      st.searchClosed ??= new Set();
-      if (row?.open) st.searchClosed.add(top); else for (const p of chain) st.searchClosed.delete(p);
-      this.changed(st); cx.notify(); return;
-    }
-    if (st.expanded.has(path)) for (const p of chain) st.expanded.delete(p);
-    else {
-      for (const p of chain) st.expanded.add(p);
-      // A folder holding just a folder opens with it, as the tree shows them as one row.
-      const go = this.fresh(st, "expand");
-      cx.spawn(async (cx) => {
-        for (let p = path, kids; p && go(); p = kids?.length === 1 && kids[0].dir ? join(p, kids[0].name) : null) {
-          await this.list(st, p);
-          if (!go()) return;
-          kids = st.entries.get(p);
-          if (kids?.length === 1 && kids[0].dir) st.expanded.add(join(p, kids[0].name));
-        }
-        if (!go()) return;
-        this.changed(st);
-        cx.notify();
-      });
-    }
-    this.changed(st);
-    cx.notify();
-  }
-
-  // Opens the folders down to `path` (a file's, or a folder lit until the next click) and brings its row into view; `focus`,
-  // the person went there from the tree or the breadcrumbs, so the tree takes the keyboard.
-  reveal(st, path, cx, focus = false) {
-    const parents = ancestors(path), latest = this.select(st, path || null);
-    st.focus = path || null;
-    this.changed(st);
-    const visible = this.going(st), tab = this.tabKey(this.activeTab(st.id));
-    // The tab can change before Files is drawn again. The ticket also covers moves within the same tab.
-    const go = () => latest() && visible() && this.tabKey(this.activeTab(st.id)) === tab;
-    cx.spawn(async (cx) => {
-      for (const p of parents) {
-        if (!go()) return;
-        if (!st.entries.has(p)) await this.list(st, p);
-      }
-      if (!go()) return;
-      for (const p of parents) st.expanded.add(p);
-      this.changed(st);
-      const id = `astra-files-tree-${st.id}`;
-      if (path) revealRow(this, id, path); else this.scrollTop = { ...this.scrollTop, [id]: 0 };
-      if (focus) this.treeHandle.focus();
-      cx.notify();
-    });
-    cx.notify();
-  }
+  // The tree's shape: which folders are open, which row is picked (folder-tree.js).
+  toggle(st, path, cx) { return this.trees.toggle(st, path, cx); }
+  reveal(st, path, cx, focus = false) { return this.trees.reveal(st, path, cx, focus); }
 
   // A file shown from a command or breadcrumb menu: the search cleared, the file open, the tree on it.
   pick(st, path, cx, focus = false) {
@@ -328,18 +280,8 @@ export default class Files extends View {
     this.sync(cx, true);
   }
 
-  rows(st) {
-    if (st.rows) return st.rows;
-    let rows;
-    const results = this.found(st)?.results;
-    if (results) {
-      const kids = pathEntries(results);
-      rows = treeRows(p => sortEntries(kids.get(p) ?? []), p => !st.searchClosed?.has(p), true);
-    }
-    else rows = treeRows(folderEntries(st), p => st.expanded.has(p), true);
-    st.index = treeIndex(rows);
-    return st.rows = rows;
-  }
+  rows(st) { return this.trees.rows(st); }
+  select(st, path) { return this.trees.select(st, path); }
 
   // This space's reveal ticket and queued scroll live only for this run.
   supersedeReveal(st) {
@@ -347,8 +289,6 @@ export default class Files extends View {
     if (this.treeReveal[id] !== undefined) revealRow(this, id, undefined);
     return ticket(st, "reveal");
   }
-
-  select(st, path) { st.selected = path; return this.supersedeReveal(st); }
 
   /** @param {any} state */
   control(t, id, icon, label, press, state = {}) {
@@ -517,38 +457,8 @@ export default class Files extends View {
       .when(folders > 0, el => el.child(this.control(t, "astra-files-fold-all", this.allExpanded(st) ? "chevrons-down-up" : "chevrons-up-down", this.allExpanded(st) ? "Collapse all" : "Expand all", cx => this.foldAll(st, cx))));
   }
 
-  // Collapse all while any folder is open; else open every folder, Git-ignored ones aside, EXPAND_MAX at most.
-  allExpanded(st) { this.rows(st); return Boolean(st.expandAll || st.index.allExpanded); }
-
-  foldAll(st, cx) {
-    this.supersedeReveal(st);
-    const collapse = this.allExpanded(st);
-    st.expandAll = !collapse;
-    const go = this.fresh(st, "expand"); // Collapse invalidates the in-flight expansion before any awaited read can reopen a folder.
-    st.expanding = !collapse;
-    const results = this.found(st)?.results;
-    if (results) { st.expanding = false; st.searchClosed = collapse ? new Set([...pathEntries(results).keys()].filter(Boolean)) : new Set(); this.changed(st); cx.notify(); return; }
-    if (collapse) { st.expanded.clear(); this.changed(st); cx.notify(); return; }
-    cx.notify();
-    cx.spawn(async (cx) => {
-      const queue = [""];
-      for (let n = 0; queue.length && n < EXPAND_MAX && go();) {
-        const batch = queue.splice(0, Math.min(4, EXPAND_MAX - n));
-        n += batch.length;
-        await Promise.all(batch.map(async rel => {
-          if (!go()) return;
-          if (!st.entries.has(rel)) await this.list(st, rel);
-          if (!go()) return;
-          if (rel) st.expanded.add(rel);
-          for (const e of st.entries.get(rel) ?? []) if (e.dir && !st.ignored.has(join(rel, e.name))) queue.push(join(rel, e.name));
-        }));
-      }
-      if (!go()) return;
-      st.expanding = false;
-      this.changed(st);
-      cx.notify();
-    });
-  }
+  allExpanded(st) { return this.trees.allExpanded(st); }
+  foldAll(st, cx) { return this.trees.foldAll(st, cx); }
 
   // A folder that couldn't be listed, at its row's end: `ansi1` words (t3-tokens: the destructive color is text only), the reason
   // on hover; a click reads it again, and doesn't open or close it.

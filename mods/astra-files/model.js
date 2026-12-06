@@ -3,6 +3,9 @@
 import { join } from "./file-listing.js";
 
 export const REMOTE_MAX = 1000; // another machine sends at most this many matches, the first it finds; they're ranked here
+// Expand all opens at most this many folders, leaving closed the ones Git ignores in their own repository (a nested clone's too), as T3's.
+// shortcut: a folder past it stays closed; list more in batches if a big repo wants it all.
+export const EXPAND_MAX = 200;
 
 export const parentOf = (p) => p.includes("/") ? p.slice(0, p.lastIndexOf("/")) : "";
 export const nameOf = (p) => p.slice(p.lastIndexOf("/") + 1);
