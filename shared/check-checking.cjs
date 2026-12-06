@@ -35,7 +35,15 @@ async function check(checking) {
     vm.runInContext(strip(fs.readFileSync(path.join(root, file), "utf8")).replace("export default class", "globalThis.Mod = class"), c);
     return c;
   };
-  const files = load("mods/astra-files/main.js"), view = new files.Mod();
+  // A mod with its own modules (mods/astra-files): each file in one scope, as Herdr loads them, imports gone.
+  const loadMod = (file, modules) => {
+    const c = vm.createContext({ ...env });
+    const dir = path.dirname(file);
+    for (const name of modules) vm.runInContext(strip(fs.readFileSync(path.join(root, dir, name), "utf8")), c);
+    vm.runInContext(strip(fs.readFileSync(path.join(root, file), "utf8")).replace("export default class", "globalThis.Mod = class"), c);
+    return c;
+  };
+  const files = loadMod("mods/astra-files/main.js", ["space-state.js"]), view = new files.Mod();
   // LaunchServices is exercised separately below, with its real implementation.
   files.installedTargets = async () => ["Finder"];
   view.init({}, cx);

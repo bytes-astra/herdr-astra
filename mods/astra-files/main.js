@@ -5,7 +5,7 @@ import { v_flex, h_flex, InputState, Input, Editor, EditorState, TextView } from
 import { checking, spaces, panes, home, nextCommand, exec, readTextFile, theme, settings, shared, setShared, appHome, window, props } from "herdr";
 import * as fs from "fs/promises";
 import { Buffer } from "buffer";
-import { panelState, surfacesFor, closeSurface, openFile, navigateFolder, resetFilesTabs } from "./panel.js";
+import { panelState, surfacesFor, closeSurface, openFile, navigateFolder } from "./panel.js";
 import { terminalFor, spaceFolder } from "./terminal-context.js";
 import { treeRows, treeIndex, pathEntries, sortEntries, treeKey, treeList, treeRow, revealRow } from "./file-tree.js";
 import { withNav, treeHead, navOpen, setNavOpen, holdWidth, NAV_NARROW, navShown } from "./nav-column.js";
@@ -22,6 +22,7 @@ import { LIST, join, parseListing } from "./file-listing.js";
 import { IGNORED, PROBE, REMOTE_SEARCH, REMOTE_MAX, parentOf, nameOf, ancestors, filesRoot, parseIgnored, markIgnored, folderEntries, terms, narrows,
   filterPaths, rankPaths, kindOf, languageOf, readProblem, failedRead, ticket } from "./model.js";
 import { alpha } from "./color.js";
+import { spaceState } from "./space-state.js";
 
 const MOD = "mods/astra-files";
 const RESULTS = 200, REMOTE_IMAGE = 512 * 1024, TEXT_MAX = 1024 * 1024;
@@ -48,7 +49,6 @@ const SYNC_MAX = 16 * 1024, AUTO_MAX = 256 * 1024, IDLE = 300, SETTLED = 10000;
 // tabKey names one pick: the surface's instance and how many times it was revealed.
 const activeTab = (space) => { const s = surfacesFor(space); return s.tabs.find(t => t.id === s.active) ?? null; };
 const tabKey = (tab) => tab ? `${tab.id}:${tab.born}:${tab.reveal ?? 0}` : "";
-const FULL = 3; // the spaces last shown that keep all they read; older ones keep their file, open folders and search
 const CACHE = "cache/astra-files"; // under the app's home, where image() can read
 let lastImage = 0; // The host caches decoded images by path, even after the copied file is deleted.
 
@@ -59,11 +59,6 @@ const editorStyle = (t = theme(), font = settings().font_family) =>
   JSON.stringify([t.ansi5, t.ansi2, t.dim, t.ansi4, t.ansi3, t.ansi1, t.ansi6, font]);
 
 const rootOkay = (s, sp) => (sp.machine ?? null) === (s.on ?? null) && filesRoot(sp, s.root, spaceFolder(sp, panes()), home()) === s.root;
-
-function blank(sp, root = sp.folder) {
-  return { id: sp.id, root, on: sp.machine ?? null, git: undefined, entries: new Map(), expanded: new Set(), ignored: new Set(),
-    version: 0, file: null, folder: null, trail: null, view: null, previews: new Map(), selected: null, focus: null, query: "", found: null, paths: null, loading: new Set(), errors: new Map() };
-}
 
 export default class Files extends View {
   init(_props, cx) {
@@ -136,63 +131,22 @@ export default class Files extends View {
 
   // A space's state, made the first time and made again when its root moves; the latest one last. The FULL last keep all
   // they read; older ones only how they were being read, and read again when back.
-  stateFor(sp, ps = panes(), cx = null, drawing = false) {
-    let st = this.states.get(sp.id);
-    const on = sp.machine ?? null, nextRoot = filesRoot(sp, st?.root ?? null, spaceFolder(sp, ps), home());
-    const moved = Boolean(st && (st.root !== nextRoot || st.on !== on));
-    if (!st || moved) {
-      if (st) this.drop(st);
-      st = blank(sp, nextRoot);
-      if (moved) this.resetSpace(sp, st, cx, drawing);
-    }
-    else if ([...this.states.keys()].at(-1) === sp.id) return st;
-    this.states.delete(sp.id);
-    this.states.set(sp.id, st);
-    for (const old of [...this.states.values()].slice(0, -FULL)) this.states.set(old.id, this.slim(old));
-    return st;
-  }
+  stateFor(sp, ps = panes(), cx = null, drawing = false) { return this.space.stateFor(sp, ps, cx, drawing); }
 
   // Root moved for `sp`: clear tree scroll/reveal state, drop stale file/folder tabs, close menus and clear search.
   // When called during render(), defer host writes (setShared, InputState.set_value) to the next tick and suppress stale tabs on this frame.
-  resetSpace(sp, st, cx, drawing) {
-    const treeId = `astra-files-tree-${sp.id}`;
-    delete this.treeReveal[treeId];
-    if (this.scrollTop && treeId in this.scrollTop) {
-      const next = { ...this.scrollTop };
-      delete next[treeId];
-      this.scrollTop = next;
-    }
-    const finish = () => {
-      st.flushReset = null;
-      resetFilesTabs(sp.id);
-      closeMenus();
-      if (spaces().some(s => s.active && s.id === sp.id) && this.search.value() !== st.query) this.search.set_value(st.query);
-    };
-    if (drawing && cx) {
-      st.flushReset = finish;
-      cx.timer.after(0, (cx) => {
-        if (this.states.get(sp.id) !== st || !st.flushReset) return;
-        st.flushReset();
-        cx.notify();
-      });
-    } else {
-      finish();
-      if (!drawing && cx) cx.notify();
-    }
-  }
+  resetSpace(sp, st, cx, drawing) { return this.space.resetSpace(sp, st, cx, drawing); }
 
   // What `st` read let go, for whatever still holds it too (a read under way): its editor, image and lists.
-  drop(st) {
-    for (const v of new Set([st.view, ...[...st.previews.values()].map(p => p.view)])) this.releasePreview(v);
-    st.previews.clear();
-    Object.assign(st, { view: null, entries: new Map(), ignored: new Set(), rows: null, index: null, paths: null, lower: null, last: null, found: null });
-  }
+  drop(st) { return this.space.drop(st); }
 
   // A space let go of, keeping its file, open folders and search's words.
-  slim(st) {
-    this.drop(st);
-    return Object.assign(blank({ id: st.id, folder: st.root, machine: st.on }, st.root), { file: st.file, folder: st.folder, trail: st.trail, fileBorn: st.fileBorn, seen: st.seen, expanded: new Set(st.expanded), selected: st.selected, focus: st.focus, query: st.query });
-  }
+  slim(st) { return this.space.slim(st); }
+
+  // The modules this page is made of, each made when it is first needed (space-state.js).
+  /** @type {ReturnType<typeof spaceState> | undefined} */
+  _space = undefined;
+  get space() { return this._space ??= spaceState(this); }
 
   // It works only while it shows (works): the page in the open panel, for the active space. Shown, it reads at once; hidden,
   // answers still under way are dropped and nothing more is asked. A closed space's state goes.
