@@ -26,6 +26,7 @@
 
 - `st` 仍是共享可变记录，两个模块改同一个字段的可能性照旧。真正的解法是把它拆成几个独立对象，那是重写而不是拆分。
 - 模块之间零 import 是**约定**，代码本身不强制。将来有人直接 import，环会回来。
+- **经 view 到达的调用，静态分析看不见。** 一个模块调兄弟模块（`view.listing.list(st, p)`）时，import 图里没有这条边，所以 codegraph 这类工具报的 blast radius 和调用者列表是**不完整的**：它只算 import 到的和本文件内的。`grep 'view\.listing'` 找得到，调用图找不到。改动一个模块的方法时，别只信工具报的影响面。
 - 五个新文件各有一个工厂，每个工厂是一层间接。`view.preview.load(st, rel, cx)` 比 `this.loadPreview(st, rel, cx)` 长。
 - `check-files.cjs` 把所有文件拼进同一个 vm 作用域，顶层名必须全局唯一；每多一个文件，这个约束就多一分要小心的余地。
 
