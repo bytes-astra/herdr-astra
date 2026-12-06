@@ -76,6 +76,20 @@ export function projectMark(mod, s, size, t, ps, follow) {
     .child(text);
 }
 
+// A folder's mark: its own colour's wash and the name's first letter, as a space's mark spells its name. Masked, the
+// plain tile a masked space gets.
+export function folderMark(mod, name, color, size, t, ps) {
+  if (maskOn()) return h_flex().size(size).flex_none().rounded(size / 4).bg(alpha(t.dim, "24")).items_center().justify_center()
+    .text_size(size * 8.25 / 16).text_color(t.dim).child("\u00b7");
+  const text = monogram(name);
+  // Nothing to spell: T3's plain folder.
+  if (!text) return h_flex().size(size).flex_none().items_center().justify_center()
+    .child(svg(`${mod}/icons/folder.svg`).size(size).text_color(color));
+  return h_flex().size(size).flex_none().rounded(size / 4).bg(alpha(color, "24")).items_center().justify_center()
+    .font_family(fontOf(ps)).font_bold().text_size(size * 8.25 / 16).text_color(color)
+    .child(text);
+}
+
 // T3's well-known places (ProjectFaviconResolver), less the .icns ones an image here can't be.
 const PLACES = ["favicon.svg", "favicon.ico", "favicon.png", "public/favicon.svg", "public/favicon.ico", "public/favicon.png",
   "app/favicon.ico", "app/favicon.png", "app/icon.svg", "app/icon.png", "app/icon.ico", "src/favicon.ico", "src/favicon.svg",

@@ -5,7 +5,7 @@ import { View, div, svg } from "gpui-kit";
 import { foldArrow, planMotion, flying, leavingRows } from "./motion.js";
 import { v_flex, h_flex } from "gpui-base";
 import { checking, spaces, machines, panes, focused, run, openOverlay, exec, hc, theme, shared, setShared, watchFolder, window, layout, nextCommand } from "herdr";
-import { projectMark, monogramColor } from "./project.js";
+import { projectMark, monogramColor, folderMark } from "./project.js";
 import { maskOn, maskText } from "./mask.js";
 import { newSpaceButton } from "./new-space.js";
 import { repoFacts } from "./repos.js";
@@ -199,10 +199,11 @@ export default class Spaces extends View {
     cx.notify();
   }
 
-  // A new folder takes the space it was made from, and its name.
+  // A new folder takes the space it was made from, and its name; it leaves whichever folder it was in.
   newFolder(spaceId, cx) {
     const s = spaces().find((w) => w.id === spaceId), name = s?.name ?? "Folder";
-    this.setFolders([...this.folders(), { id: `f${Date.now().toString(36)}`, name, color: monogramColor(name, false), spaces: [spaceId] }]);
+    const list = this.folders().map((f) => ({ ...f, spaces: f.spaces.filter((id) => id !== spaceId) }));
+    this.setFolders([...list, { id: `f${Date.now().toString(36)}`, name, color: monogramColor(name, false), spaces: [spaceId] }]);
     cx.notify();
   }
 
@@ -243,7 +244,7 @@ export default class Spaces extends View {
   folderRow(r, t, ps, ghost) {
     const f = r.folder, id = r.w.id, foldId = `${id}-fold`, hiding = r.hiding ?? 0, lit = this.hot === foldId ? t.foreground : t.dim;
     const el = h_flex().h(ROW).flex_none().px(8).gap(10).items_center().rounded(8)
-      .child(div().flex_none().size(16).rounded(4).bg(alpha(f.color ?? t.dim, "cc")))
+      .child(div().flex_none().child(folderMark("mods/astra-spaces", f.name, f.color ?? t.dim, 16, t, ps)))
       .child(div().flex_1().min_w(0).truncate().font_medium().text_color(t.foreground).child(maskText(f.name, "space")))
       .child(h_flex().size(20).flex_none().items_center().justify_center()
         .when(f.folded && hiding > 0, el2 => el2.child(div().text_size(12).text_color(t.dim).mr(-4).child(String(hiding))))

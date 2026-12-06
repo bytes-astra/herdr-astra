@@ -3212,6 +3212,22 @@ async function checkInbox() {
     assert.equal(count("space-s0"), 0, "and this computer's space is hidden");
     assert.ok(strings(find(root(), "folder-f1")).includes("1"), "whose folder row says how many it hides");
     f.spaces().forEach((s) => { s.active = s.id === "s0"; });
+    // A folder's mark spells its own name, as a space's does, and a masked one is the plain tile a masked space gets.
+    put([{ id: "f1", name: "Work", color: "#2563eb", spaces: ["s0"] }]);
+    assert.ok(strings(find(root(), "folder-f1")).includes("W"), "the folder's mark spells its first letter");
+    f.state["astra.maskNames"] = true;
+    assert.ok(strings(find(root(), "folder-f1")).includes("\u00b7"), "masked, a plain tile stands in for the letter");
+    assert.ok(!strings(find(root(), "folder-f1")).includes("W"), "and spells nothing");
+    f.state["astra.maskNames"] = false;
+    // A new folder takes the space it was made from, out of the folder it was in.
+    const n = fixture(256);
+    n.state["astra-spaces.folders"] = [{ id: "f1", name: "Work", color: "#888888", spaces: ["s1"] }];
+    const nv = n.load("astra-spaces");
+    nv.newFolder("s1", cx);
+    const made = n.state["astra-spaces.folders"];
+    assert.equal(made.length, 2, "a second folder");
+    assert.deepEqual(plain(made[0].spaces), [], "the space left the one it was in");
+    assert.deepEqual(plain(made[1].spaces), ["s1"], "and is the new one's");
     // Home stays at the top even when the record names it.
     f.spaces().splice(1, 0, { id: "h", name: "Home", named: true, machine: null, tabs: [] });
     f.state["astra-tabs.home"] = "h";
