@@ -10,7 +10,7 @@ English · [中文](CHANGELOG.zh-CN.md)
 
 - Each agent's row in the sidebar, its Inbox card and its pane header say how much context it has used, read from the agent's own session file: an absolute token count, never a percentage, and nothing at all when there is no number to show.
 
-- Spaces can live in folders you make: a folder is named and coloured, folds, says how many spaces it hides, and holds only the spaces you put there. A space's menu moves it into one or starts one from it, and dropping a folder puts its spaces back at the top. Home never goes in one.
+- Spaces can live in folders you make: a folder is named and coloured, folds, says how many spaces it hides, and holds only the spaces you put there. A space's menu moves it into one or starts one from it, and dropping a folder puts its spaces back at the top. Home never goes in one. A folder holding spaces on more than one machine opens once in each machine's group, with that machine's spaces under it.
 
 - A session in Sessions or New opens in place into its prompts: when each was said, who spoke, and how long the reply took, the last twenty with a count of what was left out. One session opens at a time, and the row grows to fit its lines.
 

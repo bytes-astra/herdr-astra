@@ -3190,6 +3190,17 @@ async function checkInbox() {
     assert.ok(strings(find(root(), "folder-f1")).includes("1"), "and the folder says how many it hides");
     put([{ id: "f1", name: "Work", color: "#888888", spaces: [] }]);
     assert.equal(find(root(), "folder-f1"), null, "an empty folder is not drawn");
+    // A folder can hold spaces on two machines: each machine's group opens its own folder row, holding that
+    // machine's spaces, and no space is drawn twice.
+    const count = (id) => walk(root()).filter((n) => n.key === id).length;
+    put([{ id: "f1", name: "Work", color: "#888888", spaces: ["s0", "s2"] }]);
+    assert.equal(count("folder-f1"), 1, "this computer's own folder row");
+    assert.equal(count("folder-f1-vps"), 1, "and the folder's row on the other machine");
+    assert.equal(count("space-s0"), 1, "a space under its folder is drawn once");
+    assert.equal(count("space-s2"), 1, "and so is the one on the other machine");
+    put([{ id: "f1", name: "Work", color: "#888888", spaces: ["s0", "s1"] }]);
+    assert.equal(count("space-s0"), 1, "one folder, two spaces: the first once");
+    assert.equal(count("space-s1"), 1, "and the second once");
     // Home stays at the top even when the record names it.
     f.spaces().splice(1, 0, { id: "h", name: "Home", named: true, machine: null, tabs: [] });
     f.state["astra-tabs.home"] = "h";

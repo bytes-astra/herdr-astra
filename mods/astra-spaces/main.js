@@ -217,28 +217,31 @@ export default class Spaces extends View {
     cx.notify();
   }
 
-  // A folder row where its first space was, its spaces after it; folded, only the space in view stays.
+  // A folder row where its first space was, its spaces after it; folded, only the space in view stays. A folder
+  // holding spaces on two machines opens once in each machine's group, holding that machine's own spaces.
   foldRows(rows) {
     const list = this.folders();
     if (!list.length) return rows;
     const homeId = shared(KEY.home), of = new Map();
     for (const f of list) for (const id of f.spaces) if (id !== homeId) of.set(id, f);
     if (!of.size) return rows;
-    const out = [], done = new Set();
+    const out = [], opened = new Set();
     for (const r of rows) {
       const f = of.get(r.w?.id);
       if (!f) { out.push(r); continue; }
-      if (done.has(f.id)) { if (!f.folded || r.w.active) out.push(r); continue; }
-      done.add(f.id);
-      const mine = rows.filter((k) => of.get(k.w?.id)?.id === f.id), shown = f.folded ? mine.filter((k) => k.w.active) : mine;
-      out.push({ folder: f, w: { id: `folder-${f.id}`, name: f.name, machine: mine[0]?.w.machine ?? null }, kids: mine.length, hiding: mine.length - shown.length });
+      const m = r.w.machine ?? null, tag = JSON.stringify([f.id, m]);
+      // Its spaces came with its row already: once each, in their folder's own order.
+      if (opened.has(tag)) continue;
+      opened.add(tag);
+      const mine = rows.filter((k) => of.get(k.w?.id)?.id === f.id && (k.w.machine ?? null) === m), shown = f.folded ? mine.filter((k) => k.w.active) : mine;
+      out.push({ folder: f, w: { id: `folder-${f.id}${m ? "-" + m : ""}`, name: f.name, machine: m }, kids: mine.length, hiding: mine.length - shown.length });
       out.push(...shown);
     }
     return out;
   }
 
   folderRow(r, t, ps, ghost) {
-    const f = r.folder, id = `folder-${f.id}`, foldId = `${id}-fold`, hiding = r.hiding ?? 0, lit = this.hot === foldId ? t.foreground : t.dim;
+    const f = r.folder, id = r.w.id, foldId = `${id}-fold`, hiding = r.hiding ?? 0, lit = this.hot === foldId ? t.foreground : t.dim;
     const el = h_flex().h(ROW).flex_none().px(8).gap(10).items_center().rounded(8)
       .child(div().flex_none().size(16).rounded(4).bg(alpha(f.color ?? t.dim, "cc")))
       .child(div().flex_1().min_w(0).truncate().font_medium().text_color(t.foreground).child(maskText(f.name, "space")))
@@ -256,7 +259,7 @@ export default class Spaces extends View {
   grouped(t, sp, ps) {
     const rows = this.foldRows(this.order.rows(sp, ps)), lifting = Boolean(this.drag?.moved), here = sp.find(s => s.active)?.machine ?? null;
     const draw = (r, ghost) => r.folder ? this.folderRow(r, t, ps, ghost) : r.head ? this.repoHead(r, t, ps, ghost) : this.row(r, t, ps, ghost);
-    const entry = (r) => ({ key: r.folder ? `folder-${r.folder.id}` : r.head ? r.w.id : `space-${r.w.id}`, h: PITCH, m: r.w.machine ?? null, r, el: draw(r), ghost: () => draw(r, true) });
+    const entry = (r) => ({ key: r.folder || r.head ? r.w.id : `space-${r.w.id}`, h: PITCH, m: r.w.machine ?? null, r, el: draw(r), ghost: () => draw(r, true) });
     const plain = (key, m, draw) => ({ key, h: PITCH, m, el: draw(false), ghost: () => draw(true) });
     const remote = [...new Set([...rows.map(r => r.w.machine).filter(Boolean), ...this.machines.filter(m => !m.temporary).map(m => m.name), ...Object.keys(this.reconnecting)])].sort();
     let known;
