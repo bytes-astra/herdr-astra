@@ -18,14 +18,13 @@ import { opener, popupOpen, hang } from "./trigger.js";
 import { tip, hoverKept, glow } from "./tip.js";
 import { MENU_ROW } from "./menu-row.js";
 import { LIST, join, parseListing } from "./file-listing.js";
-import { IGNORED, REMOTE_SEARCH, REMOTE_MAX, parentOf, nameOf, ancestors, filesRoot, parseIgnored, markIgnored, folderEntries, terms, narrows,
-  filterPaths, rankPaths, kindOf, ticket } from "./model.js";
+import { IGNORED, parentOf, nameOf, ancestors, filesRoot, parseIgnored, markIgnored, folderEntries, kindOf, ticket } from "./model.js";
 import { alpha } from "./color.js";
 import { spaceState } from "./space-state.js";
 import { preview, editorStyle, AUTO_MAX, IDLE } from "./preview.js";
+import { searching } from "./search.js";
 
 const MOD = "mods/astra-files";
-const RESULTS = 200;
 // Expand all opens at most this many folders, leaving closed the ones Git ignores in their own repository (a nested clone's too), as T3's.
 // shortcut: a folder past it stays closed; list more in batches if a big repo wants it all.
 const EXPAND_MAX = 200;
@@ -43,8 +42,6 @@ const limited = async (fresh, read) => {
   try { return await read(); } finally { reading--; waiting.shift()?.(); }
 };
 const CACHE = "cache/astra-files"; // under the app's home, where image() can read
-
-const GIT = ["--no-optional-locks", "-c", "core.fsmonitor=false"]; // keep reads from updating the index or filesystem-monitor state
 
 const zoom = () => Number(settings()?.zoom) || 1;
 
@@ -143,6 +140,9 @@ export default class Files extends View {
   /** @type {ReturnType<typeof preview> | undefined} */
   _preview = undefined;
   get preview() { return this._preview ??= preview(this, CACHE); }
+  /** @type {ReturnType<typeof searching> | undefined} */
+  _searching = undefined;
+  get searching() { return this._searching ??= searching(this); }
 
   // It works only while it shows (works): the page in the open panel, for the active space. Shown, it reads at once; hidden,
   // answers still under way are dropped and nothing more is asked. A closed space's state goes.
@@ -376,75 +376,13 @@ export default class Files extends View {
   wantsColor(v) { return this.preview.wantsColor(v); }
   colorLater(st, view, ms, cx) { return this.preview.colorLater(st, view, ms, cx); }
 
-  // Every term, case aside, ranked (model.js rankPaths): over the folder's whole list here, on the machine itself elsewhere. The words go in
-  // with what they found (st.found), so results never show under another search's words; words not searched yet show as being searched.
-  find(st, query, cx, quiet = false) {
-    query = query.slice(0, 256);
-    this.setQuery(st, query);
-    const words = terms(query), fresh = this.fresh(st, "search");
-    if (!quiet) { this.changed(st); cx.notify(); }
-    if (!words.length || !fresh()) return;
-    return cx.spawn(async (cx) => {
-      await cx.sleep(200);
-      if (!fresh()) return;
-      const done = (found) => {
-        const next = { query, ...found };
-        if (quiet && JSON.stringify(next) === JSON.stringify(st.found)) return;
-        st.found = next; this.changed(st); cx.notify();
-      };
-      let found, more = false;
-      if (st.on) {
-        const r = await exec("sh", ["-c", REMOTE_SEARCH, "search", query], { cwd: st.root, on: st.on }).catch(() => null);
-        if (!fresh()) return;
-        if (!r || r.code !== 0) return done({ error: "Files can't be searched. Click to retry." });
-        found = r.stdout.split("\n").filter(Boolean);
-        more = found.length >= REMOTE_MAX;
-      } else {
-        if (!st.paths) {
-          const r = st.git
-            ? await exec("git", [...GIT, "ls-files", "-co", "--exclude-standard", "-z"], { cwd: st.root }).catch(() => null)
-            : await exec("sh", ["-c", "find . -name .git -prune -o -type f -print | sed 's|^\\./||' | head -n 200000"], { cwd: st.root }).catch(() => null);
-          if (!fresh()) return;
-          if (!r || r.code !== 0) return done({ error: "Files can't be searched. Click to retry." });
-          st.paths = r.stdout.split(st.git ? "\0" : "\n").filter(Boolean);
-          st.lower = st.paths.map((p) => p.toLowerCase());
-          st.last = null;
-        }
-        const from = narrows(query, st.last?.query) ? st.last.idx : null;
-        const idx = await filterPaths(st.lower, words, from, () => cx.sleep(0), fresh);
-        if (!idx) return;
-        st.last = { query, idx };
-        found = idx.map((i) => st.paths[i]);
-      }
-      const ranked = await rankPaths(found, words, RESULTS, () => cx.sleep(0));
-      if (!fresh()) return;
-      done({ results: ranked.map(path => ({ path })), total: found.length, more });
-    });
-  }
+  // The words in the search field: what they match and what they matched last (search.js).
+  find(st, query, cx, quiet = false) { return this.searching.find(st, query, cx, quiet); }
+  setQuery(st, query) { return this.searching.setQuery(st, query); }
+  clearSearch(st) { return this.searching.clear(st); }
+  syncSearch(st, cx) { return this.searching.sync(st, cx); }
+  found(st) { return this.searching.found(st); }
 
-  setQuery(st, query) {
-    if (st.query === query) return;
-    this.supersedeReveal(st); st.searchClosed = new Set(); ticket(st, "expand"); st.expanding = false; st.expandAll = false;
-    st.query = query;
-  }
-
-  clearSearch(st) {
-    this.setQuery(st, ""); st.found = null;
-  }
-
-  // Draw the model's words now. Updating the native field waits until after the draw and uses the latest space and query.
-  syncSearch(st, cx) {
-    if (this.search.value() === st.query || this.searchQueued) return;
-    this.searchQueued = true;
-    cx.timer.after(0, cx => {
-      this.searchQueued = false;
-      const current = this.inPanel() && this.current();
-      if (!current || this.search.value() === current.query) return;
-      this.search.set_value(current.query); cx.notify();
-    });
-  }
-
-  found(st) { return st.query.trim() && st.found?.query === st.query ? st.found : null; }
 
   // The menus' place: the space and tab they act on (menus.js closes one once they don't show).
   source(st) { return { space: st.id, tab: spaces().find(s => s.id === st.id)?.tabs.find(t => t.active)?.id, root: st.root, on: st.on }; }
