@@ -3228,6 +3228,13 @@ async function checkInbox() {
     assert.equal(made.length, 2, "a second folder");
     assert.deepEqual(plain(made[0].spaces), [], "the space left the one it was in");
     assert.deepEqual(plain(made[1].spaces), ["s1"], "and is the new one's");
+    // A folder reads as a band: its own faint ground, a name quieter than the spaces it holds, its count always.
+    put([{ id: "f1", name: "Work", color: "#2563eb", spaces: ["s0", "s1"] }]);
+    const nameNode = (id) => walk(find(root(), id)).find((n) => n.items?.includes("Work"));
+    assert.equal(find(root(), "folder-f1").style.bg, f.theme().foreground + "0a", "a folder row sits on its own faint ground");
+    assert.equal(find(root(), "space-s1").style.bg, undefined, "a space row has none");
+    assert.equal(nameNode("folder-f1").style.text_color, f.theme().muted, "the folder's name is quieter than the rows it holds");
+    assert.ok(strings(find(root(), "folder-f1")).includes("2"), "and it says how many spaces it holds, open or folded");
     // Home stays at the top even when the record names it.
     f.spaces().splice(1, 0, { id: "h", name: "Home", named: true, machine: null, tabs: [] });
     f.state["astra-tabs.home"] = "h";

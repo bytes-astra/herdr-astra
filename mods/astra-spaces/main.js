@@ -243,11 +243,13 @@ export default class Spaces extends View {
 
   folderRow(r, t, ps, ghost) {
     const f = r.folder, id = r.w.id, foldId = `${id}-fold`, hiding = r.hiding ?? 0, lit = this.hot === foldId ? t.foreground : t.dim;
-    const el = h_flex().h(ROW).flex_none().px(8).gap(10).items_center().rounded(8)
+    const kids = r.kids ?? 0, count = f.folded ? hiding : kids;
+    // A band, not a row: its own faint ground and a quieter name, so the spaces it holds read as what it holds.
+    const el = h_flex().h(ROW).flex_none().px(8).gap(10).items_center().rounded(8).bg(alpha(t.foreground, "0a"))
       .child(div().flex_none().child(folderMark("mods/astra-spaces", f.name, f.color ?? t.dim, 16, t, ps)))
-      .child(div().flex_1().min_w(0).truncate().font_medium().text_color(t.foreground).child(maskText(f.name, "space")))
+      .child(div().flex_1().min_w(0).truncate().font_medium().text_color(t.muted).child(maskText(f.name, "space")))
       .child(h_flex().size(20).flex_none().items_center().justify_center()
-        .when(f.folded && hiding > 0, el2 => el2.child(div().text_size(12).text_color(t.dim).mr(-4).child(String(hiding))))
+        .when(count > 0, el2 => el2.child(div().text_size(12).text_color(t.dim).mr(2).child(String(count))))
         .child(foldArrow("astra-spaces", ghost ? null : foldId, !f.folded, 12, lit)));
     return ghost ? el : stop(this, t, id, el.id(id)
       .when(!this.drag?.moved, el2 => el2.hover(s => s.bg(t.hover)))
