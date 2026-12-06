@@ -64,17 +64,6 @@ for file do
   printf '\\0'
 done`;
 
-// The whole transcript, as QuickJS interrupts big work: past a megabyte only its tail is read.
-const TIMELINE_BYTES = 1048576;
-const TIMELINE_LIMIT = 50;
-const READ_TIMELINE = `
-bytes=$1; shift
-for file do
-  printf '%s\\n' "$(wc -c < "$file" 2>/dev/null | tr -d ' ')"
-  tail -c "$bytes" "$file" 2>/dev/null
-  printf '\\0'
-done`;
-
 // Sessions name their own work; the sidebar and panes take that name when nothing better is there.
 function publishTitles(sessions) {
   const titles = {};
@@ -179,53 +168,6 @@ export async function recentSessions(folder = null, descendants = false, isCurre
   }
   const kept = result.sort((left, right) => right.updated - left.updated).slice(0, LIMIT);
   publishTitles(kept);
-  return kept;
-}
-
-// Each prompt's line and its reply's: when it was said, how much, and how long the reply took (null when nothing says).
-function timelineOf(entries, agent) {
-  const out = [];
-  let promptAt = null, replyAt = null, reply = -1;
-  const atOf = (row) => {
-    const value = row?.timestamp;
-    if (typeof value === "number") return value < 1e12 ? value * 1000 : value;
-    if (typeof value !== "string") return null;
-    const at = Date.parse(value);
-    return Number.isFinite(at) ? at : null;
-  };
-  const close = () => {
-    if (reply >= 0 && out[reply].ms === null && promptAt !== null && replyAt !== null) out[reply].ms = Math.max(0, replyAt - promptAt);
-  };
-  for (const row of entries) {
-    if (agent === "codex" && row?.type === "event_msg" && row.payload?.type === "task_complete") {
-      const p = row.payload;
-      const ms = Number.isFinite(p.duration_ms) ? p.duration_ms
-        : Number.isFinite(p.started_at) && Number.isFinite(p.completed_at) ? Math.round((p.completed_at - p.started_at) * 1000) : null;
-      if (reply >= 0 && ms !== null && out[reply].ms === null) out[reply].ms = ms;
-      continue;
-    }
-    const message = messageOf(row, agent), at = atOf(row);
-    if (message?.role === "user") { close(); promptAt = at; replyAt = null; reply = -1; }
-    else if ((message?.role === "assistant" || (agent === "claude" && row?.type === "assistant" && !row.isSidechain)) && at !== null) replyAt = at;
-    if (!message) continue;
-    out.push({ at, role: message.role, chars: message.text.length, ms: null });
-    if (message.role === "assistant") reply = out.length - 1;
-  }
-  close();
-  return out;
-}
-
-export async function sessionTimeline(path, agent) {
-  if (agent === "opencode" || !path) return [];
-  const file = agent === "grok" ? path.replace(/summary\.json$/, "chat_history.jsonl") : path;
-  const result = await exec("sh", ["-c", READ_TIMELINE, "sh", String(TIMELINE_BYTES), file], { timeout: 8000 });
-  if (result.code !== 0) throw new Error(result.stderr || "The session's transcript could not be read");
-  const cut = result.stdout.indexOf("\n"), size = Number(result.stdout.slice(0, cut).trim());
-  const entries = timelineOf(rows(cut < 0 ? "" : result.stdout.slice(cut + 1).replace(/\0+$/, "")), agent);
-  const kept = entries.length > TIMELINE_LIMIT ? entries.slice(-TIMELINE_LIMIT) : entries;
-  const note = (text) => ({ at: null, role: "note", chars: 0, ms: null, text });
-  if (kept.length < entries.length) kept.push(note(`${entries.length - kept.length} more`));
-  if (Number.isFinite(size) && size > TIMELINE_BYTES) kept.push(note("Earlier prompts weren't read"));
   return kept;
 }
 

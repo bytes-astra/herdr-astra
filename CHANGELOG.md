@@ -11,8 +11,6 @@ English · [中文](CHANGELOG.zh-CN.md)
 
 - Spaces can live in folders you make: a folder is named and coloured, folds, says how many spaces it hides, and holds only the spaces you put there. A space's menu moves it into one or starts one from it, and dropping a folder puts its spaces back at the top. Home never goes in one. A folder holding spaces on more than one machine opens once in each machine's group, with that machine's spaces under it.
 
-- A session in Sessions or New opens in place into its prompts: when each was said, who spoke, and how long the reply took, the last twenty with a count of what was left out. One session opens at a time, and the row grows to fit its lines.
-
 - `⌘⇧M` (`Super+Shift+M` off macOS) hides every space, agent, folder and machine name for a screen share, and pressing it again brings them back; the Undo notice says which way it went, and a launch starts with the names showing.
 
 - The Inbox and Actions are no longer published on their own: they live in this layout, and the branches that only made sense when a mod stood alone (its own Settle and Undo commands, its own Home, its own menus, its own undo notice) are gone. The Settle key belongs to the tab bar, the Undo notice belongs to the sidebar footer, and putting the agent in view away lands on Home.
