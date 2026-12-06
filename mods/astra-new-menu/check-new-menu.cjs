@@ -962,6 +962,10 @@ openProps = {};
     assert.ok(shown.includes(clock) && shown.includes("You") && shown.includes("42s"), "an expanded session says when each prompt ran and how long it took");
     find(rows(), "session-open-session:codex:s1").handlers.on_click({}, cx);
     assert.deepEqual(kit.strings(rows()).filter((s) => s.includes(clock)), [], "closing it takes the prompts away again");
+    // A session's own title is a name too: a shared screen shows the placeholder, as the sidebar does.
+    state["astra.maskNames"] = true;
+    assert.deepEqual(kit.strings(rows()).filter((s) => s.includes("Fix the flaky test")), [], "a shared screen hides the session's own title");
+    state["astra.maskNames"] = false;
     sessionExec = null;
   }
 

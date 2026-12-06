@@ -480,7 +480,7 @@ export default class NewMenu extends View {
   previewView(t) {
     const { session, messages, loading, error, confirming } = this.preview;
     return v_flex().id("session-preview").px(16).pb(8).gap(4).min_w(0)
-      .child(div().truncate().font_medium().text_color(t.foreground).child(session.title))
+      .child(div().truncate().font_medium().text_color(t.foreground).child(maskText(session.title, "agent")))
       .child(div().truncate().text_size(12).text_color(t.dim).child(shownFolder(session.folder)))
       .children(messages.map(({ role, text }) => div().when(!this.surface, el => el.truncate()).text_color(t.muted).child(`${role === "user" ? "You" : SESSION_LABELS[session.agent]}: ${text}`)))
       .when(!messages.length && !error, (el) => el.child(div().text_color(t.dim).child(loading ? "Loading preview…" : "No recent messages to preview.")))
@@ -500,7 +500,7 @@ export default class NewMenu extends View {
     // Another machine's folder is said whole: `~` here is this computer's home. An empty one on a live remote space is its home.
     const sub = session ? `${SESSION_LABELS[session.agent]} · ${shownFolder(session.folder)}` : entry ? (entry.machine ? (folder ? maskText(folder, "dir") : "~") : shownFolder(folder)) : item.sub;
     const title = session?.title ?? entry?.name ?? item.name;
-    const shown = session ? title : project ? maskText(title, "dir") : entry ? maskText(title, "space") : maskText(item.name, "machine");
+    const shown = session ? maskText(title, "agent") : project ? maskText(title, "dir") : entry ? maskText(title, "space") : maskText(item.name, "machine");
     return h_flex().id(item.key).w_full().h(this.surface ? SURFACE_ROW : ROW).px(8).py(6).gap(8).rounded(4).items_center().flex_none()
       .role("button").accessibility_label(title)
       .when(on, el => el.bg(t.selected))
@@ -554,7 +554,7 @@ export default class NewMenu extends View {
         Popup.new(`session-card-${item.key}`, div()).absolute().top(-1).left(-1).size(1).anchor("top_right")
           .when(this.hoverKey === item.key, pop => pop.content(
             v_flex().id(`session-details-${item.key}`).max_w(340).p(12).gap(6).rounded(6).border(1).border_color(t.border).bg(t.chrome).shadow_xl().text_size(12).line_height("16px")
-              .child(div().font_medium().text_color(t.foreground).child(title))
+              .child(div().font_medium().text_color(t.foreground).child(maskText(title, "agent")))
               .child(h_flex().gap(6).items_center().text_color(t.dim)
                 .child(sessionIcon(session.agent, t.muted))
                 .child(div().min_w(0).truncate().child(`${SESSION_LABELS[session.agent]} · ${shownFolder(session.folder)}`)))
