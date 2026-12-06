@@ -800,6 +800,44 @@ async function searchMatchesWords() {
   assert.equal(find(root, "row-a.js"), null, "from no search: not the whole tree under the words");
 }
 
+// On another machine the search is a script there, and its answer is what shows; the words and the results still have to agree.
+async function remoteSearch() {
+  const { view, cx, w, settle, send } = makePage({ spaces: [space("s1", "/r", true, "vps")] });
+  w.runExec = (cmd, args) => {
+    if (cmd === "sh" && args[1] === m.REMOTE_SEARCH) return { code: 0, stdout: "src/a.js\nsrc/b.js\n" };
+    return undefined;
+  };
+  view.render(cx); await settle();
+  send("search:src"); await settle();
+  const st = view.current();
+  assert.deepEqual(plain(st.found.results.map((r) => r.path)), ["src/a.js", "src/b.js"], "the other machine's answer is what shows");
+  assert.equal(st.found.total, 2, "and how many it found");
+  assert.equal(st.found.more, false, "fewer than the machine's cap: there is no more");
+  assert.equal(st.paths, null, "nothing is listed here for a search made there");
+}
+
+// A narrower word is searched inside the last matches: same answer, and the words and the result still agree.
+async function searchNarrows() {
+  const { view, cx, w, settle, send } = makePage();
+  view.render(cx); await settle();
+  const st = view.current();
+  st.paths = Array.from({ length: 12000 }, (_, i) => `src/f${i}.js`);
+  st.lower = st.paths.map((p) => p.toLowerCase());
+  st.last = null;
+  send("search:src"); await settle();
+  assert.equal(st.last.query, "src", "the first search's words are recorded with its matches");
+  assert.equal(st.last.idx.length, 12000, "and it saw every path");
+  // Narrower: the filter is handed the last matches, so its answer is indexes into those, remapped back to paths.
+  send("search:src/f1"); await settle();
+  assert.equal(st.last.query, "src/f1", "the narrower word is the one recorded");
+  assert.ok(st.last.idx.length < 12000, "only those that hold the narrower word");
+  assert.ok(st.last.idx.every((i) => st.lower[i].includes("src/f1")), "and each one really holds it");
+  assert.ok(st.last.idx.every((i) => st.paths[i].startsWith("src/")), "the indexes are paths' own, not the last matches'");
+  // A word that does not extend the last one is looked for afresh, not inside what it found.
+  send("search:zzz"); await settle();
+  assert.equal(st.last.idx.length, 0, "a word nothing holds finds nothing");
+}
+
 // A page that shows in a window behind still reads what it draws as waiting, once: its tree, a file still loading. A slow one
 // says so. Nothing there is refreshed until the window is in front.
 async function behindFirstRead() {
@@ -1455,6 +1493,8 @@ async function editorStyleRefresh() {
   await treeLoadingDelay();
   await latePreview();
   await searchMatchesWords();
+  await remoteSearch();
+  await searchNarrows();
   await behindFirstRead();
   await idleTick();
   await menus();
